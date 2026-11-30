@@ -526,8 +526,8 @@ export function PropertyMgmtForm() {
             Property &amp; Apartment Management Onboarding
           </h3>
           <p className="text-xs text-[#6E6E73]">
-            Partner with Lifestyle Boutique (Homes) to manage your Abuja duplex,
-            apartment, or residential block.
+            Partner with Lifestyle Home to manage your Abuja duplex, apartment,
+            or residential block.
           </p>
         </div>
       </div>

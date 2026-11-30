@@ -2,7 +2,7 @@
   "name": "lifestyleng",
   "version": "1.0.0",
   "private": true,
-  "description": "LifestyleNG.com — Unified E-Commerce, Telecom, Hospitality & Logistics Platform for Lifestyle Corporate Networks Ltd.",
+  "description": "lifestyleng.org — Lifestyle Collections, Lifestyle Connectivity, Lifestyle Home & Lifestyle Logistics by Lifestyle Corporate Networks Ltd.",
   "engines": {
     "node": ">=20.9.0"
   },

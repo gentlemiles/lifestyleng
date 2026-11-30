@@ -15,7 +15,7 @@ import type {
   StayPropertyView,
 } from '@/types';
 
-const CURRENT_SEED_VERSION = 2;
+const CURRENT_SEED_VERSION = 3;
 
 export interface CmsDatabaseState {
   seedVersion?: number;
@@ -114,43 +114,45 @@ const DEFAULT_PAGES: CmsPageConfig[] = [
     path: '/',
     pageName: 'Homepage (/)',
     heroEyebrow: 'Wear It • Connect It • Stay in It • Move with It',
-    heroHeadline: 'Fashion, Fiber, Stays & Cars in Abuja.',
+    heroHeadline: 'Fashion, Connectivity, Stays & Mobility in Abuja.',
     heroDescription:
-      'Shop menswear and leather goods at our Wuye store, check MTN FibreX home internet, book our 4-bedroom Kaura duplex, or hire a chauffeur-driven car.',
-    primaryCtaText: 'Shop New Arrivals',
+      'Shop menswear and leather goods at Lifestyle Collections, check MTN FibreX with Lifestyle Connectivity, book our 4-bedroom Kaura duplex, or hire a chauffeur through Lifestyle Logistics.',
+    primaryCtaText: 'Shop Lifestyle Collections',
     primaryCtaHref: '/shop/clothes',
-    secondaryCtaText: 'Explore Services',
+    secondaryCtaText: 'Explore Divisions',
     secondaryCtaHref: '#services',
-    announcementText:
-      'Suite 83 / Block B70, H&A Plaza, Wuye, Abuja • 24-Hour Return Policy from Receipt',
+    announcementText: '',
     heroTiles: [
       {
-        id: 'tile-wuye',
-        label: 'Wuye Boutique',
+        id: 'tile-collections',
+        label: 'Lifestyle Collections',
+        subtitle: 'Menswear, footwear & leather goods',
         imageUrl:
           'https://lh3.googleusercontent.com/aida-public/AB6AXuAl7IfgBa4_j7Svf1aBlGZZYudSQ6ex1UhlSfAa0pHzaJQ_9wxGPfhiFQBVQH5DnXDRNl-nzqFObFITardgt7h1B0irH7fZBIAB_UHxztlCf_GUy36IPSwsP3By5dX3FCd1qJ0-GzYgqDoX9zYfCnswuBfyhWbikpC8d16W-4EJEqKoaFmwmUKMdmD_mGBFeLDX4PA56UHjXJ_s7-KrD5Dai5o1E8D-WKBLa-XfHLQ',
         href: '/shop/clothes',
       },
       {
-        id: 'tile-mtn',
-        label: 'MTN Services',
-        subtitle: 'Up to 250 Mbps • FibreX & 5G Routers',
+        id: 'tile-connectivity',
+        label: 'Lifestyle Connectivity',
+        subtitle: 'FibreX broadband & 5G routers',
         imageUrl:
           'https://images.unsplash.com/photo-1544197150-b99a580bb7a8?auto=format&fit=crop&w=1000&q=85',
         href: '/mtn-services/fibrex',
       },
       {
-        id: 'tile-carhire',
-        label: 'Car Hire & Airport Pickup',
+        id: 'tile-home',
+        label: 'Lifestyle Home',
+        subtitle: '4-bedroom Kaura duplex & stays',
+        imageUrl: '/images/stays/prince-and-princess/living-room-hero.jpg',
+        href: '/stays',
+      },
+      {
+        id: 'tile-logistics',
+        label: 'Lifestyle Logistics',
+        subtitle: 'Chauffeur car hire & airport pickup',
         imageUrl:
           'https://lh3.googleusercontent.com/aida-public/AB6AXuBmKgbZlpIx1HeNKCcL6fhBhJWCcmX1zwBT51WesX6fW5tausNeOqvB-n6h6SV-wQloPOhJGkIC5kGvhl6Z-g_1Zb9wxvZQ7W2o1wANttJIbTHY3wa_SpRo6WmP8qybamg0WkeucjcPYYNSsH9cOhh_QS5z3kVGL77iWn5m8Tz1HYuMfNcn3QkVzbqBOYuavnRKraDn9XKNYmdqaElY96Y_jb9ZZ4G38GlvPgnPt_s',
         href: '/car-hire',
-      },
-      {
-        id: 'tile-kaura',
-        label: 'Kaura 4-Bedroom Duplex',
-        imageUrl: '/images/stays/prince-and-princess/living-room-hero.jpg',
-        href: '/stays',
       },
     ],
     customSections: [],
@@ -158,62 +160,56 @@ const DEFAULT_PAGES: CmsPageConfig[] = [
   },
   {
     path: '/shop/clothes',
-    pageName: 'Wuye Fashion Boutique (/shop/clothes)',
-    heroEyebrow:
-      'Suite 83 / Block B70, H&A Plaza, Wuye, Abuja • Open Mon–Sat 9am–7pm',
-    heroHeadline: 'Wuye Store Collection',
+    pageName: 'Lifestyle Collections (/shop/clothes)',
+    heroEyebrow: 'Lifestyle Collections • Wuye, Abuja',
+    heroHeadline: 'Lifestyle Collections',
     heroDescription:
-      'Order online for same-day Abuja delivery or pick up free in store. Returns and exchanges are accepted within 24 hours of receipt.',
+      'Menswear, leather footwear, bags, and accessories available for Abuja delivery or free in-store pickup.',
     primaryCtaText: 'Shop All Items',
     primaryCtaHref: '/shop/clothes',
-    announcementText:
-      'Free Click-and-Collect pickup at Suite 83, H&A Plaza, Wuye (₦0)',
+    announcementText: '',
     heroTiles: [],
     customSections: [],
     updatedAt: new Date().toISOString(),
   },
   {
     path: '/mtn-services/fibrex',
-    pageName: 'MTN Services Hub (/mtn-services/fibrex)',
-    heroEyebrow: 'Lifestyle MTN Services • Abuja',
-    heroHeadline: 'MTN FibreX Home Internet & 5G Hardware',
+    pageName: 'Lifestyle Connectivity (/mtn-services/fibrex)',
+    heroEyebrow: 'Lifestyle Connectivity • Abuja',
+    heroHeadline: 'MTN FibreX Internet & 5G Hardware',
     heroDescription:
-      'Check if MTN FibreX is available in your Abuja estate, book home installation, or order 5G broadband routers and pocket MiFis for delivery or Wuye store pickup.',
+      'Check MTN FibreX availability in your Abuja estate, arrange home or office installation, or order 5G broadband routers and pocket MiFis.',
     primaryCtaText: 'CHECK FIBREX AVAILABILITY IN MY AREA',
     primaryCtaHref: '#fibrex-checker-card',
-    announcementText:
-      'Coverage, installation, speed and service availability are subject to MTN confirmation.',
+    announcementText: '',
     heroTiles: [],
     customSections: [],
     updatedAt: new Date().toISOString(),
   },
   {
     path: '/stays',
-    pageName: 'Shortlet & Apartments (/stays)',
-    heroEyebrow:
-      'House 43, 1st Crescent, Off Drive 2, Prince & Princess Estate, First gate, opposite Kaura Market, Kaura District',
+    pageName: 'Lifestyle Home (/stays)',
+    heroEyebrow: 'Lifestyle Home • Prince & Princess Estate, Kaura',
     heroHeadline: '4-Bedroom Shortlet Duplex',
     heroDescription:
-      '4 rooms all en-suite (2 double beds, 4 single beds • max 8 persons • no pets allowed). Can be rented per room or as the whole apartment.',
+      'Four en-suite bedrooms available individually or as a whole apartment in Kaura District, Abuja.',
     primaryCtaText: 'List Your Property for Management',
     primaryCtaHref: '#property-management',
-    announcementText:
-      '4 rooms all en-suite • 2 double beds • 4 single beds • Max 8 persons • No pets allowed • Rent per room or whole apartment',
+    announcementText: '',
     heroTiles: [],
     customSections: [],
     updatedAt: new Date().toISOString(),
   },
   {
     path: '/car-hire',
-    pageName: 'Car Hire & Logistics (/car-hire)',
+    pageName: 'Lifestyle Logistics (/car-hire)',
     heroEyebrow: 'Lifestyle Logistics • Abuja & Nationwide',
     heroHeadline: 'Chauffeur Car Hire & Airport Transfers',
     heroDescription:
-      'Hire a driver-operated sedan, Prado SUV, or passenger van in Abuja. We recommend booking at least 2 hours in advance for city rides, Nnamdi Azikiwe Airport (ABV) pickups, and inter-state trips across all 36 states.',
+      'Driver-operated sedans, Prado SUVs, and passenger vans for Abuja city rides, Nnamdi Azikiwe Airport (ABV) pickups, inter-state charters across all 36 states, and parcel dispatch.',
     primaryCtaText: 'BOOK A CAR ON WHATSAPP',
     primaryCtaHref: '#car-hire-console',
-    announcementText:
-      'Minimum 2 hours advance notice recommended for guaranteed vehicle staging.',
+    announcementText: '',
     heroTiles: [],
     customSections: [],
     updatedAt: new Date().toISOString(),
@@ -221,10 +217,10 @@ const DEFAULT_PAGES: CmsPageConfig[] = [
   {
     path: '/about',
     pageName: 'About Us (/about)',
-    heroEyebrow: 'Lifestyle Corporate Networks Ltd. • RC-1849204',
-    heroHeadline: 'Four Practical Services Under One Abuja Company.',
+    heroEyebrow: 'Lifestyle Corporate Networks Ltd.',
+    heroHeadline: 'Four Services Under One Abuja Company.',
     heroDescription:
-      'Headquartered at Plot 12, Corporate Avenue, Garki, Abuja, Lifestyle Corporate Networks Ltd. runs four divisions built for residents, business travelers, and companies in the FCT.',
+      'Headquartered in Garki, Abuja, Lifestyle Corporate Networks Ltd. operates Lifestyle Collections, Lifestyle Connectivity, Lifestyle Home, and Lifestyle Logistics.',
     primaryCtaText: 'View Locations & Phones',
     primaryCtaHref: '/contact',
     heroTiles: [],
@@ -237,7 +233,7 @@ const DEFAULT_PAGES: CmsPageConfig[] = [
     heroEyebrow: 'Abuja Locations & Phone Lines',
     heroHeadline: 'Visit or Call Us',
     heroDescription:
-      'Stop by our Wuye store, visit our Garki office, or call and message us on WhatsApp.',
+      'Stop by Lifestyle Collections in Wuye, visit our Garki office, or reach our Abuja team by phone and WhatsApp.',
     primaryCtaText: 'Chat on WhatsApp',
     primaryCtaHref: 'https://wa.me/2348064912969',
     heroTiles: [],
@@ -247,10 +243,10 @@ const DEFAULT_PAGES: CmsPageConfig[] = [
   {
     path: '/faqs',
     pageName: 'FAQs (/faqs)',
-    heroEyebrow: 'Abuja Store & Service Support',
+    heroEyebrow: 'Support & Policies',
     heroHeadline: 'Frequently Asked Questions',
     heroDescription:
-      'Answers about our Wuye store, 24-hour return policy, MTN Services, Kaura 4-bedroom duplex, and car hire.',
+      'Answers about Lifestyle Collections, returns, Lifestyle Connectivity, Lifestyle Home, and Lifestyle Logistics.',
     primaryCtaText: 'Chat on WhatsApp',
     primaryCtaHref: 'https://wa.me/2348064912969',
     heroTiles: [],
@@ -391,63 +387,111 @@ function normalizeStayProperty(
   };
 }
 
+function upgradePersistedPages(
+  persistedPages: CmsPageConfig[] | undefined,
+  defaultPages: CmsPageConfig[],
+  persistedVersion: number
+): CmsPageConfig[] {
+  if (!Array.isArray(persistedPages) || persistedPages.length === 0) {
+    return defaultPages;
+  }
+  if (persistedVersion >= CURRENT_SEED_VERSION) {
+    return persistedPages;
+  }
+
+  return defaultPages.map((defaultPage) => {
+    const existing = persistedPages.find((p) => p.path === defaultPage.path);
+    if (!existing) return defaultPage;
+    return {
+      ...defaultPage,
+      customSections: Array.isArray(existing.customSections)
+        ? existing.customSections
+        : [],
+    };
+  });
+}
+
+function hydratePartialCmsState(
+  parsed: Partial<CmsDatabaseState>
+): { state: CmsDatabaseState; upgraded: boolean } {
+  const initial = createInitialState();
+  const persistedVersion =
+    typeof parsed.seedVersion === 'number' ? parsed.seedVersion : 1;
+
+  let products: ProductCatalogItem[] = Array.isArray(parsed.products)
+    ? parsed.products
+    : initial.products;
+  let upgraded = persistedVersion < CURRENT_SEED_VERSION;
+
+  if (
+    persistedVersion < CURRENT_SEED_VERSION &&
+    Array.isArray(parsed.products)
+  ) {
+    const existingIds = new Set(products.map((p) => p.id));
+    const existingSlugs = new Set(products.map((p) => p.slug));
+    const missingSeeds = initial.products.filter(
+      (seedItem) =>
+        !existingIds.has(seedItem.id) && !existingSlugs.has(seedItem.slug)
+    );
+    if (missingSeeds.length > 0) {
+      products = [...missingSeeds, ...products];
+    }
+    const seedById = new Map(initial.products.map((p) => [p.id, p]));
+    products = products.map((product) => {
+      const seedMatch = seedById.get(product.id);
+      if (
+        seedMatch &&
+        (product.description.includes('Suite 83 / Block B70, H&A Plaza') ||
+          product.description.includes('Wuye Plaza') ||
+          product.description.includes('Wuye Atelier'))
+      ) {
+        return {
+          ...product,
+          description: seedMatch.description,
+          specifications: seedMatch.specifications,
+        };
+      }
+      return product;
+    });
+    upgraded = true;
+  }
+
+  return {
+    state: {
+      seedVersion: CURRENT_SEED_VERSION,
+      products,
+      categories: Array.isArray(parsed.categories)
+        ? parsed.categories
+        : initial.categories,
+      stayCategories:
+        Array.isArray(parsed.stayCategories) &&
+        parsed.stayCategories.length > 0
+          ? parsed.stayCategories
+          : initial.stayCategories,
+      stayProperties: Array.isArray(parsed.stayProperties)
+        ? parsed.stayProperties.map((p) => normalizeStayProperty(p))
+        : initial.stayProperties,
+      fleetVehicles: Array.isArray(parsed.fleetVehicles)
+        ? parsed.fleetVehicles
+        : initial.fleetVehicles,
+      pages: upgradePersistedPages(parsed.pages, initial.pages, persistedVersion),
+    },
+    upgraded,
+  };
+}
+
 export function readCmsStore(): CmsDatabaseState {
   try {
     if (fs.existsSync(STORE_FILE_PATH)) {
       const raw = fs.readFileSync(STORE_FILE_PATH, 'utf8');
       const parsed = JSON.parse(raw) as Partial<CmsDatabaseState>;
-      const initial = createInitialState();
+      const { state, upgraded } = hydratePartialCmsState(parsed);
 
-      const persistedVersion =
-        typeof parsed.seedVersion === 'number' ? parsed.seedVersion : 1;
-
-      let products: ProductCatalogItem[] = Array.isArray(parsed.products)
-        ? parsed.products
-        : initial.products;
-
-      let shouldPersistUpgrade = false;
-
-      if (
-        persistedVersion < CURRENT_SEED_VERSION &&
-        Array.isArray(parsed.products)
-      ) {
-        const existingIds = new Set(products.map((p) => p.id));
-        const existingSlugs = new Set(products.map((p) => p.slug));
-        const missingSeeds = initial.products.filter(
-          (seedItem) =>
-            !existingIds.has(seedItem.id) && !existingSlugs.has(seedItem.slug)
-        );
-        if (missingSeeds.length > 0) {
-          products = [...missingSeeds, ...products];
-        }
-        shouldPersistUpgrade = true;
+      if (upgraded) {
+        writeCmsStore(state);
       }
 
-      const hydrated: CmsDatabaseState = {
-        seedVersion: CURRENT_SEED_VERSION,
-        products,
-        categories: Array.isArray(parsed.categories)
-          ? parsed.categories
-          : initial.categories,
-        stayCategories:
-          Array.isArray(parsed.stayCategories) &&
-          parsed.stayCategories.length > 0
-            ? parsed.stayCategories
-            : initial.stayCategories,
-        stayProperties: Array.isArray(parsed.stayProperties)
-          ? parsed.stayProperties.map((p) => normalizeStayProperty(p))
-          : initial.stayProperties,
-        fleetVehicles: Array.isArray(parsed.fleetVehicles)
-          ? parsed.fleetVehicles
-          : initial.fleetVehicles,
-        pages: Array.isArray(parsed.pages) ? parsed.pages : initial.pages,
-      };
-
-      if (shouldPersistUpgrade) {
-        writeCmsStore(hydrated);
-      }
-
-      return hydrated;
+      return state;
     }
   } catch {
     // Fallback to initial seed state if file is unreadable
@@ -505,58 +549,6 @@ async function ensureCmsStateTable(): Promise<void> {
     )
   `;
   pgSchemaEnsured = true;
-}
-
-function hydratePartialCmsState(
-  parsed: Partial<CmsDatabaseState>
-): { state: CmsDatabaseState; upgraded: boolean } {
-  const initial = createInitialState();
-  const persistedVersion =
-    typeof parsed.seedVersion === 'number' ? parsed.seedVersion : 1;
-
-  let products: ProductCatalogItem[] = Array.isArray(parsed.products)
-    ? parsed.products
-    : initial.products;
-  let upgraded = false;
-
-  if (
-    persistedVersion < CURRENT_SEED_VERSION &&
-    Array.isArray(parsed.products)
-  ) {
-    const existingIds = new Set(products.map((p) => p.id));
-    const existingSlugs = new Set(products.map((p) => p.slug));
-    const missingSeeds = initial.products.filter(
-      (seedItem) =>
-        !existingIds.has(seedItem.id) && !existingSlugs.has(seedItem.slug)
-    );
-    if (missingSeeds.length > 0) {
-      products = [...missingSeeds, ...products];
-    }
-    upgraded = true;
-  }
-
-  return {
-    state: {
-      seedVersion: CURRENT_SEED_VERSION,
-      products,
-      categories: Array.isArray(parsed.categories)
-        ? parsed.categories
-        : initial.categories,
-      stayCategories:
-        Array.isArray(parsed.stayCategories) &&
-        parsed.stayCategories.length > 0
-          ? parsed.stayCategories
-          : initial.stayCategories,
-      stayProperties: Array.isArray(parsed.stayProperties)
-        ? parsed.stayProperties.map((p) => normalizeStayProperty(p))
-        : initial.stayProperties,
-      fleetVehicles: Array.isArray(parsed.fleetVehicles)
-        ? parsed.fleetVehicles
-        : initial.fleetVehicles,
-      pages: Array.isArray(parsed.pages) ? parsed.pages : initial.pages,
-    },
-    upgraded,
-  };
 }
 
 export async function readCmsStoreAsync(): Promise<CmsDatabaseState> {

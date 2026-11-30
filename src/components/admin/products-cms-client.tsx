@@ -705,8 +705,8 @@ export function ProductsCmsClient({
                           </span>
                           <span className="mt-0.5 block text-[10px] text-neutral-500">
                             {product.division === 'FASHION_BOUTIQUE'
-                              ? 'Wuye Boutique'
-                              : 'MTN Services'}
+                              ? 'Lifestyle Collections'
+                              : 'Lifestyle Connectivity'}
                           </span>
                         </td>
 
@@ -859,8 +859,9 @@ export function ProductsCmsClient({
                   Storefront Categories ({categories.length})
                 </h2>
                 <p className="mt-1 text-xs text-neutral-500">
-                  Create, rename, or remove categories across the Wuye Boutique
-                  and MTN Services pages. For apartment categories, open the{' '}
+                  Create, rename, or remove categories across Lifestyle
+                  Collections and Lifestyle Connectivity. For apartment
+                  categories, open the{' '}
                   <Link
                     href="/admin/stays"
                     className="font-semibold text-neutral-950 underline"
@@ -898,8 +899,8 @@ export function ProductsCmsClient({
                   }
                   className="sm:col-span-3 rounded border border-neutral-300 bg-white px-3 py-2"
                 >
-                  <option value="FASHION_BOUTIQUE">Wuye Boutique</option>
-                  <option value="MTN_SERVICES">MTN Services</option>
+                  <option value="FASHION_BOUTIQUE">Lifestyle Collections</option>
+                  <option value="MTN_SERVICES">Lifestyle Connectivity</option>
                 </select>
                 <input
                   type="text"
@@ -1124,14 +1125,16 @@ export function ProductsCmsClient({
                     }}
                     className="mt-1 w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-xs text-neutral-900"
                   >
-                    <option value="CLOTHING">Clothing (Wuye Boutique)</option>
-                    <option value="SHOES">Shoes (Wuye Boutique)</option>
-                    <option value="BAGS">Bags (Wuye Boutique)</option>
+                    <option value="CLOTHING">
+                      Clothing (Lifestyle Collections)
+                    </option>
+                    <option value="SHOES">Shoes (Lifestyle Collections)</option>
+                    <option value="BAGS">Bags (Lifestyle Collections)</option>
                     <option value="ACCESSORIES">
-                      Accessories (Wuye Boutique)
+                      Accessories (Lifestyle Collections)
                     </option>
                     <option value="MTN_HARDWARE">
-                      MTN 5G Routers &amp; MiFis
+                      MTN 5G Routers &amp; MiFis (Lifestyle Connectivity)
                     </option>
                   </select>
                 </div>

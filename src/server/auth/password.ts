@@ -106,7 +106,7 @@ export async function verifyAdminCredentials(params: {
 
   // 2. Check environment-configured admin credentials (Hostinger hPanel Environment Variables)
   const configuredEmail = (
-    process.env.ADMIN_EMAIL?.trim() || 'admin@lifestyleng.com'
+    process.env.ADMIN_EMAIL?.trim() || 'admin@lifestyleng.org'
   ).toLowerCase();
   const configuredHash = process.env.ADMIN_PASSWORD_HASH?.trim();
   const configuredPlain = process.env.ADMIN_PASSWORD?.trim();

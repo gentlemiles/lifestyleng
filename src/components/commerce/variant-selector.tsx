@@ -31,7 +31,7 @@ export function VariantSelector({
             {selectedVariant.availableStock <= 0
               ? 'Currently Out of Stock'
               : selectedVariant.wuyeFloorStock > 0
-                ? `${selectedVariant.wuyeFloorStock} at Wuye Boutique Floor`
+                ? `${selectedVariant.wuyeFloorStock} in Wuye Store`
                 : `${selectedVariant.availableStock} Available Online`}
           </span>
         ) : null}
@@ -77,7 +77,7 @@ export function VariantSelector({
       {variants.some((v) => v.availableStock <= 0) ? (
         <a
           href={buildWhatsAppUrl(
-            `Hello Lifestyle Boutique (Suite 83, H&A Plaza, Wuye, Abuja), please notify me when ${productTitle} is restocked.`
+            `Hello Lifestyle Collections (Suite 83, H&A Plaza, Wuye, Abuja), please notify me when ${productTitle} is restocked.`
           )}
           target="_blank"
           rel="noopener noreferrer"

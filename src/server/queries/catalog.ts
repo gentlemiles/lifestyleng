@@ -72,7 +72,7 @@ export async function getStorefrontPageConfig(
     store.pages[0] ?? {
       path: pagePath,
       pageName: pagePath,
-      heroEyebrow: 'LifestyleNG.com',
+      heroEyebrow: 'lifestyleng.org',
       heroHeadline: 'Lifestyle Corporate Networks Ltd.',
       heroDescription: 'Wear It. Connect It. Stay in It. Move with It.',
       primaryCtaText: 'Shop Store',

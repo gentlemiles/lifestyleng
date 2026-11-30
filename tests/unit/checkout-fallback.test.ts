@@ -18,7 +18,7 @@ describe('Zero-Trust Checkout, Empty Cart Guard & Sandbox/Manual Payment Fallbac
     ] as const) {
       const parsed = createCheckoutSessionSchema.safeParse({
         customerName: 'Amaka Obi',
-        customerEmail: 'amaka@example.com',
+        customerEmail: 'amaka@lifestyleng.org',
         customerPhone: '+2348064912969',
         fulfillmentType: 'WUYE_IN_STORE_PICKUP',
         paymentProvider,
@@ -32,7 +32,7 @@ describe('Zero-Trust Checkout, Empty Cart Guard & Sandbox/Manual Payment Fallbac
     const res = await initializeCheckoutAction(
       {
         customerName: 'Amaka Obi',
-        customerEmail: 'amaka@example.com',
+        customerEmail: 'amaka@lifestyleng.org',
         customerPhone: '+2348064912969',
         fulfillmentType: 'WUYE_IN_STORE_PICKUP',
         paymentProvider: 'BANK_TRANSFER',
@@ -50,7 +50,7 @@ describe('Zero-Trust Checkout, Empty Cart Guard & Sandbox/Manual Payment Fallbac
     const res = await initializeCheckoutAction(
       {
         customerName: 'Amaka Obi',
-        customerEmail: 'amaka@example.com',
+        customerEmail: 'amaka@lifestyleng.org',
         customerPhone: '08064912969',
         fulfillmentType: 'WUYE_IN_STORE_PICKUP',
         paymentProvider: 'BANK_TRANSFER',
@@ -73,7 +73,7 @@ describe('Zero-Trust Checkout, Empty Cart Guard & Sandbox/Manual Payment Fallbac
     const res = await initializeCheckoutAction(
       {
         customerName: 'Tunde Bello',
-        customerEmail: 'tunde@example.com',
+        customerEmail: 'tunde@lifestyleng.org',
         customerPhone: '+2348064912969',
         fulfillmentType: 'ABUJA_DOORSTEP_DELIVERY',
         shippingAddress: {
@@ -100,7 +100,7 @@ describe('Zero-Trust Checkout, Empty Cart Guard & Sandbox/Manual Payment Fallbac
     const pstkRes = await initializeCheckoutAction(
       {
         customerName: 'Chidi Nnaji',
-        customerEmail: 'chidi@example.com',
+        customerEmail: 'chidi@lifestyleng.org',
         customerPhone: '+2348064912969',
         fulfillmentType: 'WUYE_IN_STORE_PICKUP',
         paymentProvider: 'PAYSTACK',
@@ -117,7 +117,7 @@ describe('Zero-Trust Checkout, Empty Cart Guard & Sandbox/Manual Payment Fallbac
     const flwRes = await initializeCheckoutAction(
       {
         customerName: 'Chidi Nnaji',
-        customerEmail: 'chidi@example.com',
+        customerEmail: 'chidi@lifestyleng.org',
         customerPhone: '+2348064912969',
         fulfillmentType: 'WUYE_IN_STORE_PICKUP',
         paymentProvider: 'FLUTTERWAVE',
@@ -139,7 +139,7 @@ describe('Zero-Trust Checkout, Empty Cart Guard & Sandbox/Manual Payment Fallbac
       propertyId: '31111111-1111-4111-8111-111111111101',
       roomId: 'room-kaura-deluxe-1',
       guestName: 'Ngozi Eze',
-      guestEmail: 'ngozi@example.com',
+      guestEmail: 'ngozi@lifestyleng.org',
       guestPhone: '+2348064912969',
       bookingMode: 'SHORT_LET',
       checkInDate: '2026-12-01',

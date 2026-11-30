@@ -23,7 +23,7 @@ export default function CustomerBookingsPage() {
       <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
         <div className="rounded-[22px] border border-black/[0.06] bg-white p-5 space-y-2">
           <span className="text-[11px] font-bold uppercase text-[#008080]">
-            Lifestyle Boutique (Homes)
+            Lifestyle Home
           </span>
           <h2 className="font-display text-base font-bold text-[#1D1D1F]">
             4-Bedroom Luxury Duplex — Kaura
@@ -47,13 +47,13 @@ export default function CustomerBookingsPage() {
 
         <div className="rounded-[22px] border border-black/[0.06] bg-white p-5 space-y-2">
           <span className="text-[11px] font-bold uppercase text-[#008080]">
-            Lifestyle MTN Services
+            Lifestyle Connectivity
           </span>
           <h2 className="font-display text-base font-bold text-[#1D1D1F]">
             MTN FibreX Unlimited Coverage Check
           </h2>
           <p className="text-xs text-[#6E6E73]">
-            Subject to MTN confirmation • Verification in progress
+            Verification in progress with MTN
           </p>
         </div>
       </div>

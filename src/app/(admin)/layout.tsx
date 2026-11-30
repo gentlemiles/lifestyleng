@@ -19,7 +19,7 @@ const ADMIN_NAV_LINKS = [
   { href: '/admin/stays', label: 'Apartments' },
   { href: '/admin/logistics', label: 'Car Hire Fleet' },
   { href: '/admin/orders', label: 'Orders & 24h Returns' },
-  { href: '/admin/mtn', label: 'MTN Leads' },
+  { href: '/admin/mtn', label: 'Connectivity Leads' },
 ] as const;
 
 export default async function AdminLayout({

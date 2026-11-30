@@ -13,8 +13,7 @@ import { CmsCustomSections } from '@/components/layout/cms-custom-sections';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title:
-    '4-Bedroom Duplex in Kaura, Abuja | Short-Let & Furnished Stays — LifestyleNG',
+  title: 'Lifestyle Home — 4-Bedroom Duplex & Furnished Stays in Kaura, Abuja',
   description:
     'Book our 4-Bedroom Duplex at House 43, 1st Crescent, Off Drive 2, Prince & Princess Estate, First gate, opposite Kaura Market, Kaura District, Abuja — rent individual rooms or the whole apartment.',
 };

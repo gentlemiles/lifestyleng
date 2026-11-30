@@ -268,7 +268,7 @@ export const returnRequests = pgTable('return_requests', {
   resolvedAt: timestamp('resolved_at', { withTimezone: true }),
 });
 
-// --- 4. LIFESTYLE BOUTIQUE (HOMES) (/stays) ---
+// --- 4. LIFESTYLE HOME (/stays) ---
 export const stayProperties = pgTable('stay_properties', {
   id: uuid('id').defaultRandom().primaryKey(),
   slug: text('slug').notNull().unique(),
@@ -443,7 +443,7 @@ export const logisticsShipments = pgTable('logistics_shipments', {
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });
 
-// --- 6. LIFESTYLE MTN SERVICES (/mtn-services/fibrex) ---
+// --- 6. LIFESTYLE CONNECTIVITY (/mtn-services/fibrex) ---
 export const fibrexEnquiries = pgTable('fibrex_enquiries', {
   id: uuid('id').defaultRandom().primaryKey(),
   referenceCode: text('reference_code').notNull().unique(),

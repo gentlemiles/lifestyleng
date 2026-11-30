@@ -12,21 +12,21 @@ describe('Admin Session Tokens & Password Hashing', () => {
   it('signs and verifies a valid HMAC-SHA256 admin session token', async () => {
     const token = await createSessionToken({
       sub: 'admin-1',
-      email: 'admin@lifestyleng.com',
+      email: 'admin@lifestyleng.org',
       role: 'SUPER_ADMIN',
       ttlSeconds: 3600,
     });
 
     const payload = await verifySessionToken(token);
     expect(payload).not.toBeNull();
-    expect(payload?.email).toBe('admin@lifestyleng.com');
+    expect(payload?.email).toBe('admin@lifestyleng.org');
     expect(payload?.role).toBe('SUPER_ADMIN');
   });
 
   it('rejects tampered or expired session tokens', async () => {
     const token = await createSessionToken({
       sub: 'admin-1',
-      email: 'admin@lifestyleng.com',
+      email: 'admin@lifestyleng.org',
       role: 'ADMIN',
       ttlSeconds: 3600,
     });
@@ -35,7 +35,7 @@ describe('Admin Session Tokens & Password Hashing', () => {
 
     const expired = await createSessionToken({
       sub: 'admin-1',
-      email: 'admin@lifestyleng.com',
+      email: 'admin@lifestyleng.org',
       role: 'ADMIN',
       ttlSeconds: -10,
     });

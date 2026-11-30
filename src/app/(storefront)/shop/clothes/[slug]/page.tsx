@@ -21,7 +21,7 @@ export default async function ProductDetailPage({
     <div className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 sm:py-12">
       <nav className="text-xs text-[#6E6E73]">
         <Link href="/shop/clothes" className="hover:text-[#1D1D1F]">
-          ← Back to Wuye Store Collection
+          ← Back to Lifestyle Collections
         </Link>
       </nav>
       <ProductDetailClient product={product} />

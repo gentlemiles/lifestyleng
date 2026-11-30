@@ -36,12 +36,12 @@ export function AppleFooter() {
               Abuja Locations
             </p>
             <p className="leading-relaxed">
-              <strong className="text-[#1B1B1D]">Wuye Boutique:</strong> Suite
-              83 / Block B70, H&amp;A Plaza, Wuye, Abuja
+              <strong className="text-[#1B1B1D]">Lifestyle Collections:</strong>{' '}
+              Suite 83, H&amp;A Plaza, Wuye, Abuja
             </p>
             <p className="leading-relaxed">
-              <strong className="text-[#1B1B1D]">Kaura Shortlet:</strong>{' '}
-              4-Bedroom Duplex, Prince &amp; Princess Estate, Kaura, Abuja
+              <strong className="text-[#1B1B1D]">Lifestyle Home:</strong>{' '}
+              Prince &amp; Princess Estate, Kaura District, Abuja
             </p>
           </div>
 
@@ -62,12 +62,12 @@ export function AppleFooter() {
               </li>
               <li>
                 <a href="tel:+2349134275487" className="hover:text-[#1B1B1D]">
-                  {OFFICIAL_DISPLAY_PHONES.SECONDARY_1} (MTN FibreX Desk)
+                  {OFFICIAL_DISPLAY_PHONES.SECONDARY_1} (Connectivity Desk)
                 </a>
               </li>
               <li>
                 <a href="tel:+2348125326496" className="hover:text-[#1B1B1D]">
-                  {OFFICIAL_DISPLAY_PHONES.SECONDARY_2} (Stays &amp; Car Hire)
+                  {OFFICIAL_DISPLAY_PHONES.SECONDARY_2} (Home &amp; Logistics)
                 </a>
               </li>
             </ul>
@@ -80,7 +80,7 @@ export function AppleFooter() {
             <ul className="grid grid-cols-2 gap-1.5">
               <li>
                 <Link href="/shop/clothes" className="hover:text-[#1B1B1D]">
-                  Wuye Boutique
+                  Lifestyle Collections
                 </Link>
               </li>
               <li>
@@ -88,17 +88,17 @@ export function AppleFooter() {
                   href="/mtn-services/fibrex"
                   className="hover:text-[#1B1B1D]"
                 >
-                  MTN Services
+                  Lifestyle Connectivity
                 </Link>
               </li>
               <li>
                 <Link href="/stays" className="hover:text-[#1B1B1D]">
-                  Kaura Shortlet
+                  Lifestyle Home
                 </Link>
               </li>
               <li>
                 <Link href="/car-hire" className="hover:text-[#1B1B1D]">
-                  Car Hire
+                  Lifestyle Logistics
                 </Link>
               </li>
               <li>
@@ -108,7 +108,7 @@ export function AppleFooter() {
               </li>
               <li>
                 <Link href="/account/orders" className="hover:text-[#1B1B1D]">
-                  24h Returns
+                  Orders &amp; Returns
                 </Link>
               </li>
               <li>
@@ -125,15 +125,9 @@ export function AppleFooter() {
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col justify-between gap-3 border-t border-black/[0.06] pt-6 text-[11px] text-[#74777F] sm:flex-row">
-          <p>
-            © {new Date().getFullYear()} Lifestyle Corporate Networks Ltd.
-            Returns accepted within 24 hours of receipt in original condition.
-          </p>
-          <p>
-            MTN FibreX coverage &amp; installation are subject to MTN
-            confirmation.
-          </p>
+        <div className="mt-10 flex flex-col justify-between gap-2 border-t border-black/[0.06] pt-6 text-[11px] text-[#74777F] sm:flex-row sm:items-center">
+          <p>© {new Date().getFullYear()} Lifestyle Home</p>
+          <p>lifestyleng.org • Abuja, Nigeria</p>
         </div>
       </div>
     </footer>

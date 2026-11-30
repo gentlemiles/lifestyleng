@@ -51,7 +51,7 @@ export function ProductDetailClient({
   const isOutOfStock = selectedVariant.availableStock <= 0;
 
   const whatsappReserveUrl = buildWhatsAppUrl(
-    `Hello Lifestyle Boutique (Suite 83 / Block B70, H&A Plaza, Wuye, Abuja),\n\nI would like to reserve/enquire about:\n• Product: ${
+    `Hello Lifestyle Collections (Suite 83 / Block B70, H&A Plaza, Wuye, Abuja),\n\nI would like to reserve/enquire about:\n• Product: ${
       product.title
     }\n• Variant: ${selectedVariant.title} (SKU: ${
       selectedVariant.sku
@@ -191,18 +191,16 @@ export function ProductDetailClient({
           </a>
         </div>
 
-        {/* Strict 24-Hour Return Policy Notice */}
-        <div className="rounded-[16px] border border-black/[0.06] bg-white p-4 space-y-2 text-xs">
+        {/* Return & Exchange Policy */}
+        <div className="rounded-[16px] border border-black/[0.06] bg-white p-4 space-y-1.5 text-xs">
           <div className="flex items-center gap-2 font-semibold text-[#1D1D1F]">
             <ShieldAlert className="h-4 w-4 text-[#B45309]" />
-            <span>Mandatory 24-Hour Return &amp; Exchange Policy</span>
+            <span>Returns &amp; Size Exchanges</span>
           </div>
           <p className="text-[#6E6E73] leading-relaxed">
-            Per Lifestyle Boutique corporate policy, returns or size exchanges
-            must be initiated within{' '}
-            <strong className="text-[#1D1D1F]">24 hours of receipt</strong>{' '}
-            (delivery handover or Wuye in-store pickup) in unworn condition with
-            original tags intact.
+            Returns or size exchanges can be requested within{' '}
+            <strong className="text-[#1D1D1F]">24 hours of receipt</strong> for
+            unworn items with original tags intact.
           </p>
         </div>
       </div>

@@ -399,7 +399,7 @@ export function PagesCmsClient({
                 <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-700">
                   Hero Banner Imagery &amp; Cards ({heroTiles.length})
                 </h3>
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   {heroTiles.map((tile, idx) => (
                     <div
                       key={tile.id}
@@ -419,8 +419,17 @@ export function PagesCmsClient({
                         onChange={(e) =>
                           handleHeroTileChange(idx, { label: e.target.value })
                         }
-                        placeholder="Tile Caption"
+                        placeholder="Branch / Tile Title"
                         className="w-full rounded border border-neutral-300 bg-white px-2.5 py-1.5 text-xs font-medium"
+                      />
+                      <input
+                        type="text"
+                        value={tile.subtitle ?? ''}
+                        onChange={(e) =>
+                          handleHeroTileChange(idx, { subtitle: e.target.value })
+                        }
+                        placeholder="Short Subtitle"
+                        className="w-full rounded border border-neutral-300 bg-white px-2.5 py-1.5 text-xs"
                       />
                       <input
                         type="text"

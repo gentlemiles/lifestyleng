@@ -13,7 +13,7 @@ export const SEED_FASHION_PRODUCTS: ProductCatalogItem[] = [
     title: 'Classic Leather Loafers',
     subtitle: 'Footwear > Men • Handcrafted black calfskin slip-on loafers.',
     description:
-      'Full-grain leather upper with cushioned insole and non-slip rubber sole. Made for formal and smart-casual wear. Available for Abuja delivery or free pickup at Suite 83 / Block B70, H&A Plaza, Wuye, Abuja.',
+      'Full-grain leather upper with cushioned insole and non-slip rubber sole, crafted for formal and smart-casual wear.',
     basePriceKobo: 3950000, // ₦39,500 sale price
     compareAtPriceKobo: 4500000, // ₦45,000 regular price
     images: [
@@ -27,7 +27,7 @@ export const SEED_FASHION_PRODUCTS: ProductCatalogItem[] = [
       Outsole: 'Cushioned Insole & Non-Slip Rubber Sole',
       Weight: '0.8 kg',
       BoutiqueLocation: 'Suite 83 / Block B70, H&A Plaza, Wuye, Abuja',
-      ReturnPolicy: 'Strict 24-Hour Return & Exchange Guarantee Upon Receipt',
+      ReturnPolicy: '24-hour return or size exchange from receipt (unworn with tags)',
     },
     isWuyePickupEligible: true,
     variants: [
@@ -55,7 +55,7 @@ export const SEED_FASHION_PRODUCTS: ProductCatalogItem[] = [
     title: 'Minimalist Canvas Tote',
     subtitle: 'Bags > Unisex • Heavy-duty 16oz organic cotton everyday tote.',
     description:
-      'Reinforced stitching with internal zippered laptop pocket (fits up to 15-inch laptops) and magnetic snap closure. Available for Abuja delivery or free pickup at Suite 83 / Block B70, H&A Plaza, Wuye, Abuja.',
+      'Reinforced stitching with an internal zippered 15-inch laptop pocket and magnetic snap closure for daily carry.',
     basePriceKobo: 1800000, // ₦18,000
     compareAtPriceKobo: null,
     images: [
@@ -68,7 +68,7 @@ export const SEED_FASHION_PRODUCTS: ProductCatalogItem[] = [
       Compartment: 'Internal Zippered 15" Laptop Pocket & Magnetic Snap Closure',
       Weight: '0.4 kg',
       BoutiqueLocation: 'Suite 83 / Block B70, H&A Plaza, Wuye, Abuja',
-      ReturnPolicy: 'Strict 24-Hour Return & Exchange Guarantee Upon Receipt',
+      ReturnPolicy: '24-hour return or size exchange from receipt (unworn with tags)',
     },
     isWuyePickupEligible: true,
     variants: [
@@ -96,7 +96,7 @@ export const SEED_FASHION_PRODUCTS: ProductCatalogItem[] = [
     title: 'Signature Heavyweight Tee',
     subtitle: 'Apparel > T-Shirts • 300gsm boxy-fit cotton t-shirt in 3 sizes.',
     description:
-      'Pre-shrunk 100% combed cotton t-shirt with ribbed crewneck collar and dropped shoulders. Available in sizes M, L, and XL for delivery or free pickup at Suite 83 / Block B70, H&A Plaza, Wuye, Abuja.',
+      'Pre-shrunk 100% combed cotton t-shirt with a ribbed crewneck collar and relaxed dropped shoulders in sizes M, L, and XL.',
     basePriceKobo: 1950000, // ₦19,500 starting sale price
     compareAtPriceKobo: 2200000, // ₦22,000 regular price
     images: [
@@ -109,7 +109,7 @@ export const SEED_FASHION_PRODUCTS: ProductCatalogItem[] = [
       Fit: 'Boxy Fit • Ribbed Crewneck & Dropped Shoulders',
       Weight: '0.3 kg (M/L) • 0.35 kg (XL)',
       BoutiqueLocation: 'Suite 83 / Block B70, H&A Plaza, Wuye, Abuja',
-      ReturnPolicy: 'Strict 24-Hour Return & Exchange Guarantee Upon Receipt',
+      ReturnPolicy: '24-hour return or size exchange from receipt (unworn with tags)',
     },
     isWuyePickupEligible: true,
     variants: [
@@ -162,7 +162,7 @@ export const SEED_FASHION_PRODUCTS: ProductCatalogItem[] = [
     title: 'Structured Linen Safari Jacket',
     subtitle: 'Outerwear · Atelier • 100% Breathable Linen • Desert Sand',
     description:
-      'Unstructured beige linen safari jacket tailored with dual pleated flap chest pockets and horn buttons. Vetted for immediate concierge fitting at Suite 83 / Block B70, H&A Plaza, Wuye, Abuja or same-day FCT dispatch.',
+      'Unstructured beige linen safari jacket tailored with dual pleated flap chest pockets and horn buttons.',
     basePriceKobo: 4850000, // ₦48,500
     compareAtPriceKobo: 5600000,
     images: [
@@ -173,7 +173,7 @@ export const SEED_FASHION_PRODUCTS: ProductCatalogItem[] = [
       Fabric: '100% Breathable Italian Linen',
       Cut: 'Relaxed Executive Cut',
       BoutiqueLocation: 'Suite 83 / Block B70, H&A Plaza, Wuye, Abuja',
-      ReturnPolicy: 'Strict 24-Hour Return & Exchange Guarantee Upon Receipt',
+      ReturnPolicy: '24-hour return or size exchange from receipt (unworn with tags)',
     },
     isWuyePickupEligible: true,
     variants: [
@@ -226,7 +226,7 @@ export const SEED_FASHION_PRODUCTS: ProductCatalogItem[] = [
     title: 'Merino Knit Polo',
     subtitle: 'Knitwear · Bestseller • Obsidian Black · Ultra-fine 18-Gauge',
     description:
-      'Fine-gauge knit obsidian black merino wool polo shirt with mother-of-pearl buttons and crisp ribbed collar. Stocked at Suite 83 / Block B70, H&A Plaza, Wuye, Abuja.',
+      'Fine-gauge knit obsidian black merino wool polo shirt with mother-of-pearl buttons and a crisp ribbed collar.',
     basePriceKobo: 3800000, // ₦38,000
     compareAtPriceKobo: null,
     images: [
@@ -236,7 +236,7 @@ export const SEED_FASHION_PRODUCTS: ProductCatalogItem[] = [
       Category: 'Knitwear (Bestseller)',
       Material: 'Ultra-Fine 18-Gauge Merino Wool',
       BoutiqueLocation: 'Suite 83 / Block B70, H&A Plaza, Wuye, Abuja',
-      ReturnPolicy: 'Strict 24-Hour Return & Exchange Guarantee Upon Receipt',
+      ReturnPolicy: '24-hour return or size exchange from receipt (unworn with tags)',
     },
     isWuyePickupEligible: true,
     variants: [
@@ -274,7 +274,7 @@ export const SEED_FASHION_PRODUCTS: ProductCatalogItem[] = [
     title: 'Tailored Italian Cotton Trousers',
     subtitle: 'Trousers · Menswear • Cream · Relaxed Taper & Double Pleat',
     description:
-      'Refined Italian cotton tailored trousers featuring forward double pleats, extended tab waistband, and sharp pressed crease. Available for private fitting at Wuye Plaza.',
+      'Refined Italian cotton tailored trousers featuring forward double pleats, extended tab waistband, and a sharp pressed crease.',
     basePriceKobo: 5400000, // ₦54,000
     compareAtPriceKobo: null,
     images: [
@@ -421,7 +421,7 @@ export const SEED_FASHION_PRODUCTS: ProductCatalogItem[] = [
     title: 'Burnished Venetian Loafers',
     subtitle: 'Footwear · Handcrafted • Deep Oxblood · Calfskin Insole & Vibram Sole',
     description:
-      'Burnished oxblood leather Venetian loafers with hand-stitched apron details, supple calfskin lining, and low-profile Vibram outsoles. Available for fitting at Suite 83, H&A Plaza, Wuye.',
+      'Burnished oxblood leather Venetian loafers with hand-stitched apron details, supple calfskin lining, and low-profile Vibram outsoles.',
     basePriceKobo: 7400000, // ₦74,000
     compareAtPriceKobo: 8500000,
     images: [
@@ -535,7 +535,7 @@ export const SEED_FASHION_PRODUCTS: ProductCatalogItem[] = [
     title: 'Polarized Titanium & Acetate Navigator Sunglasses',
     subtitle: 'Accessories · Eyewear • UV400 Anti-Reflective Lens • Hand-Polished Frame',
     description:
-      'Featherweight Japanese titanium bridge paired with tortoise-shell Mazzucchelli acetate temples. Includes protective hard leather case at our Wuye Atelier.',
+      'Featherweight Japanese titanium bridge paired with tortoise-shell Mazzucchelli acetate temples, complete with a protective leather case.',
     basePriceKobo: 5800000, // ₦58,000
     compareAtPriceKobo: 6800000,
     images: [
@@ -863,7 +863,7 @@ export const SEED_STAY_PROPERTIES: StayPropertyView[] = [
     monthlyRateKobo: 180000000, // ₦1,800,000 / month
     cautionDepositKobo: 3000000, // ₦30,000
     aboutIntro:
-      'Modern 2-bedroom corporate suite in Wuye District, positioned three minutes from our Suite 83, H&A Plaza boutique.',
+      'Modern 2-bedroom corporate suite in Wuye District, three minutes from H&A Plaza.',
     ourPromise:
       'Reliable corporate comfort with uninterrupted solar hybrid power and fiber connectivity.',
     amenityGroups: [

@@ -21,27 +21,32 @@ function resolveSiteUrl(): string {
   if (raw && /^https?:\/\//i.test(raw)) {
     return raw.replace(/\/+$/, '');
   }
-  return 'https://lifestyleng.com';
+  return 'https://lifestyleng.org';
 }
 
 const SITE_URL = resolveSiteUrl();
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
+  alternates: {
+    canonical: '/',
+  },
   title: {
     default:
-      'LifestyleNG.com — Wear It. Connect It. Stay in It. Move with It. | Lifestyle Corporate Networks Ltd.',
-    template: '%s | LifestyleNG.com (Abuja, Nigeria)',
+      'LifestyleNG — Wear It. Connect It. Stay in It. Move with It. | Lifestyle Corporate Networks Ltd.',
+    template: '%s | LifestyleNG',
   },
   description:
-    'Official multi-service platform for Lifestyle Corporate Networks Ltd. (Plot 12, Corporate Avenue, Garki, Abuja): Lifestyle Boutique (Homes) at Prince & Princess Estate Kaura, Lifestyle Boutique (Fashion) at Suite 83 H&A Plaza Wuye, Lifestyle Logistics (Car Hire, Airport Transfers & Haulage), and Lifestyle MTN Services (FibreX Unlimited & Telecom Store).',
+    'Lifestyle Corporate Networks Ltd. in Abuja, Nigeria: Lifestyle Collections (fashion, footwear & leather goods), Lifestyle Connectivity (MTN FibreX & 5G routers), Lifestyle Home (4-bedroom Kaura duplex & furnished stays), and Lifestyle Logistics (chauffeur car hire, airport transfers & haulage).',
   keywords: [
     'LifestyleNG',
+    'lifestyleng.org',
     'Lifestyle Corporate Networks Ltd',
-    'Shortlet in Kaura Abuja',
+    'Lifestyle Collections Abuja',
+    'Lifestyle Connectivity Abuja',
+    'Lifestyle Home Kaura Abuja',
+    'Lifestyle Logistics Abuja',
     'Prince and Princess Estate 4 Bedroom Duplex',
-    'Boutique in Wuye Abuja',
-    'Suite 83 H&A Plaza Wuye',
     'Car Hire in Abuja',
     'Abuja Airport Transfer',
     'MTN FibreX Availability Abuja',
@@ -61,14 +66,13 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'en_NG',
     url: SITE_URL,
-    siteName: 'LifestyleNG.com',
-    title:
-      'LifestyleNG.com — Wear It. Connect It. Stay in It. Move with It.',
+    siteName: 'LifestyleNG',
+    title: 'LifestyleNG — Wear It. Connect It. Stay in It. Move with It.',
     description:
-      'Lifestyle Corporate Networks Ltd. — Wuye Fashion Boutique, MTN FibreX & 5G Hardware, Kaura 4-Bedroom Shortlet Duplex, and Abuja Chauffeur Car Hire.',
+      'Lifestyle Collections, Lifestyle Connectivity, Lifestyle Home, and Lifestyle Logistics in Abuja, Nigeria.',
     images: [
       {
-        url: '/images/lcn-logo-full.png',
+        url: `${SITE_URL}/images/lcn-logo-full.png`,
         width: 946,
         height: 225,
         alt: 'Lifestyle Corporate Networks Ltd. — Corporate • Connectivity • Solutions',
@@ -77,10 +81,10 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'LifestyleNG.com — Lifestyle Corporate Networks Ltd.',
+    title: 'LifestyleNG — Lifestyle Corporate Networks Ltd.',
     description:
-      'Wear It. Connect It. Stay in It. Move with It. Official multi-service Abuja platform.',
-    images: ['/images/lcn-logo-full.png'],
+      'Lifestyle Collections, Lifestyle Connectivity, Lifestyle Home, and Lifestyle Logistics in Abuja, Nigeria.',
+    images: [`${SITE_URL}/images/lcn-logo-full.png`],
   },
 };
 
@@ -91,7 +95,7 @@ const structuredDataJsonLd = {
       '@type': 'Organization',
       '@id': `${SITE_URL}/#organization`,
       name: 'Lifestyle Corporate Networks Ltd.',
-      alternateName: 'LifestyleNG.com',
+      alternateName: 'lifestyleng.org',
       url: SITE_URL,
       logo: `${SITE_URL}/images/lcn-logo-full.png`,
       slogan: 'Wear It. Connect It. Stay in It. Move with It.',
@@ -126,7 +130,7 @@ const structuredDataJsonLd = {
     {
       '@type': 'ClothingStore',
       '@id': `${SITE_URL}/shop/clothes#store`,
-      name: 'Lifestyle Boutique (Fashion) — Wuye Flagship',
+      name: 'Lifestyle Collections — Wuye Flagship',
       parentOrganization: { '@id': `${SITE_URL}/#organization` },
       telephone: '+234-806-491-2969',
       address: {
@@ -140,12 +144,13 @@ const structuredDataJsonLd = {
     {
       '@type': 'LodgingBusiness',
       '@id': `${SITE_URL}/stays#lodging`,
-      name: 'Lifestyle Boutique (Homes) — Prince & Princess Estate 4-Bedroom Luxury Duplex',
+      name: 'Lifestyle Home — Prince & Princess Estate 4-Bedroom Luxury Duplex',
       parentOrganization: { '@id': `${SITE_URL}/#organization` },
       telephone: '+234-806-491-2969',
       address: {
         '@type': 'PostalAddress',
-        streetAddress: 'Prince & Princess Estate, Kaura District',
+        streetAddress:
+          'House 43, 1st Crescent, Off Drive 2, Prince & Princess Estate, First gate, opposite Kaura Market, Kaura District',
         addressLocality: 'Abuja',
         addressRegion: 'FCT',
         addressCountry: 'NG',

@@ -8,44 +8,44 @@ export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title:
-    'Contact & Locations — Wuye Store, Kaura Duplex & Garki Office | LifestyleNG',
+    'Contact & Locations — Lifestyle Collections, Lifestyle Home & Garki Office',
   description:
-    'Visit Lifestyle Corporate Networks Ltd. at Suite 83 / Block B70, H&A Plaza, Wuye; Prince & Princess Estate, Kaura; or Plot 12, Corporate Avenue, Garki, Abuja. Phone: +234 806 491 2969.',
+    'Visit Lifestyle Corporate Networks Ltd. in Wuye, Prince & Princess Estate in Kaura, or Plot 12, Corporate Avenue, Garki, Abuja. Phone: +234 806 491 2969.',
 };
 
 const PHYSICAL_LOCATIONS = [
   {
     district: 'Wuye District',
-    title: 'Wuye Fashion Boutique',
+    title: 'Lifestyle Collections',
     address: 'Suite 83 / Block B70, H&A Plaza, Wuye District, Abuja, FCT.',
     image:
       'https://lh3.googleusercontent.com/aida-public/AB6AXuCaHczmVVxHJ7im1_w5o8TZSo1XBZ7VOwn7h7TD2LFt3SJ8Xqq0kZNY9imEIbzesz_GSdKXdS2Eh-PUL7mNON6-rqw7YebyGWJ68nmq-i9yCvJ5jWKEnuB6gNwZ-1f1huDTGygyyyjoMbmwHuNAwitbpghBxUQ2BQiKoVEk5se_Ws6QqfpolqOqudiO5Ym7zoQuuhhfc89p9Cigt4lah6SKrb8lcbMlAS4j8S31oVE',
     hours: 'Mon–Sat: 9:00 AM – 7:00 PM',
-    note: 'In-store shopping, free pickup (₦0) & 24-hour returns',
+    note: 'In-store shopping, private fittings & free order pickup (₦0)',
     mapUrl: 'https://maps.google.com/?q=H%26A+Plaza+Wuye+Abuja',
     phone: '+2348064912969',
   },
   {
     district: 'Kaura District',
-    title: '4-Bedroom Shortlet Duplex',
+    title: 'Lifestyle Home — Kaura Duplex',
     address:
       'House 43, 1st Crescent, Off Drive 2, Prince & Princess Estate, First gate, opposite Kaura Market, Kaura District.',
     image: '/images/stays/prince-and-princess/exterior-front.jpg',
     hours: 'Check-in 2:00 PM • Check-out 11:00 AM',
-    note: 'Nightly short-lets & monthly furnished stays',
+    note: 'Individual en-suite rooms & full-apartment furnished stays',
     mapUrl:
       'https://maps.google.com/?q=Prince+and+Princess+Estate+Kaura+Abuja',
     phone: '+2348125326496',
   },
   {
     district: 'Garki District',
-    title: 'Corporate Office',
+    title: 'Corporate Headquarters',
     address:
       'Lifestyle Corporate Networks Ltd., Plot 12, Corporate Avenue, Garki, Abuja.',
     image:
       'https://lh3.googleusercontent.com/aida-public/AB6AXuCG3PYFQXYvMAhdOd5cCPdBJ_v2_nna325gwCgdrud6anLWT-2lPGotkzs6E0v3GbRFPd-r2rVdwVVMAGUo5o1WmiCUiLiI-YeqAvvdNl8gq8CoPpAouxaALXMQ5VVqrmWdwI-6hk-w8hh3-EA8Iw-vEyfgC-a8Vj5HsZlAWycZSb-nfxqOniwP6GyXspleaqNTb05mBMcKshZADJkPbcO6Gll8XzaiKhwdlzx7Ux0',
     hours: 'Mon–Fri: 8:30 AM – 5:30 PM',
-    note: 'Administration, MTN FibreX & B2B distribution',
+    note: 'Administration, Lifestyle Connectivity & corporate accounts',
     mapUrl: 'https://maps.google.com/?q=Garki+Abuja+Nigeria',
     phone: '+2349134275487',
   },
@@ -129,7 +129,7 @@ export default async function ContactPage() {
         <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3">
           <div className="rounded-xl bg-[#FAFAFC] p-4 space-y-2">
             <p className="text-xs font-semibold text-[#44474E]">
-              Primary WhatsApp &amp; Wuye Boutique
+              Primary WhatsApp &amp; Lifestyle Collections
             </p>
             <p className="font-display text-lg font-bold text-[#1B1B1D] tabular-nums">
               {OFFICIAL_DISPLAY_PHONES.PRIMARY}
@@ -149,7 +149,7 @@ export default async function ContactPage() {
 
           <div className="rounded-xl bg-[#FAFAFC] p-4 space-y-2">
             <p className="text-xs font-semibold text-[#44474E]">
-              MTN FibreX &amp; Routers Desk
+              Lifestyle Connectivity Desk
             </p>
             <p className="font-display text-lg font-bold text-[#1B1B1D] tabular-nums">
               {OFFICIAL_DISPLAY_PHONES.SECONDARY_1}
@@ -159,13 +159,13 @@ export default async function ContactPage() {
               className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.1] bg-white px-4 py-2 text-xs font-semibold text-[#1B1B1D]"
             >
               <Phone className="h-3.5 w-3.5" />
-              Call FibreX Desk
+              Call Connectivity Desk
             </a>
           </div>
 
           <div className="rounded-xl bg-[#FAFAFC] p-4 space-y-2">
             <p className="text-xs font-semibold text-[#44474E]">
-              Kaura Shortlet &amp; Car Hire Desk
+              Lifestyle Home &amp; Logistics Desk
             </p>
             <p className="font-display text-lg font-bold text-[#1B1B1D] tabular-nums">
               {OFFICIAL_DISPLAY_PHONES.SECONDARY_2}
@@ -175,7 +175,7 @@ export default async function ContactPage() {
               className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.1] bg-white px-4 py-2 text-xs font-semibold text-[#1B1B1D]"
             >
               <Phone className="h-3.5 w-3.5" />
-              Call Stays &amp; Fleet
+              Call Home &amp; Fleet
             </a>
           </div>
         </div>

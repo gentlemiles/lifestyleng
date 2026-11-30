@@ -8,9 +8,9 @@ import { CmsCustomSections } from '@/components/layout/cms-custom-sections';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'About Us — Lifestyle Corporate Networks Ltd. | Abuja, Nigeria',
+  title: 'About Us — Lifestyle Corporate Networks Ltd.',
   description:
-    'Learn about Lifestyle Corporate Networks Ltd. (Plot 12, Corporate Avenue, Garki, Abuja) and our four Abuja divisions: Fashion, Homes, Logistics, and MTN Services.',
+    'Learn about Lifestyle Corporate Networks Ltd. in Abuja and our four divisions: Lifestyle Collections, Lifestyle Connectivity, Lifestyle Home, and Lifestyle Logistics.',
 };
 
 export default async function AboutPage() {
@@ -36,23 +36,22 @@ export default async function AboutPage() {
         <div className="flex flex-col justify-between rounded-2xl border border-black/[0.06] bg-white p-7">
           <div className="space-y-2">
             <span className="text-xs font-semibold text-[#006A6A]">
-              Suite 83 / Block B70, H&amp;A Plaza, Wuye
+              Wuye, Abuja
             </span>
             <h2 className="font-display text-xl font-bold text-[#1B1B1D]">
-              Lifestyle Boutique (Fashion)
+              Lifestyle Collections
             </h2>
             <p className="text-sm text-[#44474E]">
-              Menswear, Italian leather shoes, bags, and accessories stocked in
-              our Wuye store. Order online for same-day Abuja delivery or walk
-              in to try items on. Returns are accepted within 24 hours of
-              receipt.
+              Menswear, Italian leather footwear, bags, and accessories stocked
+              at our Wuye store. Order online for same-day Abuja delivery or
+              visit in person for fittings.
             </p>
           </div>
           <Link
             href="/shop/clothes"
             className="mt-6 inline-flex items-center gap-1.5 text-xs font-bold text-[#006A6A] hover:underline"
           >
-            <span>Shop Wuye Store</span>
+            <span>Shop Lifestyle Collections</span>
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
@@ -60,10 +59,10 @@ export default async function AboutPage() {
         <div className="flex flex-col justify-between rounded-2xl border border-black/[0.06] bg-white p-7">
           <div className="space-y-2">
             <span className="text-xs font-semibold text-[#745B00]">
-              Subject to MTN Confirmation
+              Abuja Fiber &amp; 5G
             </span>
             <h2 className="font-display text-xl font-bold text-[#1B1B1D]">
-              Lifestyle MTN Services
+              Lifestyle Connectivity
             </h2>
             <p className="text-sm text-[#44474E]">
               We help Abuja residents and offices check MTN FibreX coverage,
@@ -86,20 +85,19 @@ export default async function AboutPage() {
               Prince &amp; Princess Estate, Kaura District
             </span>
             <h2 className="font-display text-xl font-bold text-[#1B1B1D]">
-              Lifestyle Boutique (Homes)
+              Lifestyle Home
             </h2>
             <p className="text-sm text-[#44474E]">
               Short-let and monthly furnished stays anchored by our 4-bedroom
-              duplex in Kaura (4 rooms all en-suite, 2 double beds, 4 single
-              beds, max 8 persons, no pets allowed, rent per room or whole
-              apartment), plus property management for Abuja landlords.
+              duplex in Kaura (available per room or as the whole apartment),
+              plus property management for Abuja landlords.
             </p>
           </div>
           <Link
             href="/stays"
             className="mt-6 inline-flex items-center gap-1.5 text-xs font-bold text-[#006A6A] hover:underline"
           >
-            <span>View Kaura Duplex</span>
+            <span>Explore Lifestyle Home</span>
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>

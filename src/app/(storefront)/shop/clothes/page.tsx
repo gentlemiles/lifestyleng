@@ -10,10 +10,9 @@ import { CmsCustomSections } from '@/components/layout/cms-custom-sections';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title:
-    'Lifestyle Boutique (Fashion) — Wuye Flagship Store | Suite 83, H&A Plaza, Wuye, Abuja',
+  title: 'Lifestyle Collections — Menswear, Footwear & Leather Goods in Abuja',
   description:
-    'Shop ready-to-wear tailoring, Italian leather shoes, bags, and accessories online or reserve a private fitting at Suite 83 / Block B70, H&A Plaza, Wuye, Abuja. Strict 24-hour return policy from receipt.',
+    'Shop ready-to-wear menswear, Italian leather footwear, bags, and accessories online or visit Lifestyle Collections at Suite 83, H&A Plaza, Wuye, Abuja.',
 };
 
 export default async function ShopClothesPage({

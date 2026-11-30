@@ -1,5 +1,5 @@
 # ==============================================================================
-# LifestyleNG.com — Hostinger LiteSpeed / Apache Configuration (.htaccess)
+# lifestyleng.org — Hostinger LiteSpeed / Apache Configuration (.htaccess)
 # Parent Organization: Lifestyle Corporate Networks Ltd. (Abuja, Nigeria)
 #
 # HOSTINGER DEPLOYMENT NOTES:
@@ -29,9 +29,9 @@ Options -Indexes
   RewriteCond %{HTTP:X-Forwarded-Proto} !https [NC]
   RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
-  # 2. Optional canonical apex domain redirect (uncomment once lifestyleng.com DNS is active)
-  # RewriteCond %{HTTP_HOST} ^www\.lifestyleng\.com$ [NC]
-  # RewriteRule ^ https://lifestyleng.com%{REQUEST_URI} [L,R=301]
+  # 2. Optional canonical apex domain redirect (uncomment once lifestyleng.org DNS is active)
+  # RewriteCond %{HTTP_HOST} ^www\.lifestyleng\.org$ [NC]
+  # RewriteRule ^ https://lifestyleng.org%{REQUEST_URI} [L,R=301]
 
   # 3. Permanent 308 redirect for legacy MTN FibreX route (mirrors next.config.ts)
   RewriteRule ^mtn-fibrex/?$ /mtn-services/fibrex [L,R=308]

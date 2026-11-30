@@ -182,20 +182,20 @@ export default function CheckoutPage() {
               href="/shop/clothes"
               className="inline-flex items-center gap-2 rounded-full bg-[#1D1D1F] px-6 py-3 text-xs font-semibold text-white transition hover:bg-black/85"
             >
-              <span>Shop Wuye Boutique Collection</span>
+              <span>Shop Lifestyle Collections</span>
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
               href="/mtn-services/fibrex"
               className="rounded-full border border-black/[0.1] bg-[#F5F5F7] px-5 py-3 text-xs font-semibold text-[#1D1D1F] transition hover:bg-[#E8E8ED]"
             >
-              Explore MTN Routers &amp; FibreX
+              Explore Lifestyle Connectivity
             </Link>
             <Link
               href="/stays"
               className="rounded-full border border-black/[0.1] bg-white px-5 py-3 text-xs font-semibold text-[#1D1D1F] transition hover:bg-[#F5F5F7]"
             >
-              View Kaura Shortlet
+              Explore Lifestyle Home
             </Link>
           </div>
         </div>
@@ -224,10 +224,10 @@ export default function CheckoutPage() {
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
       <div className="mb-8 space-y-2">
         <span className="text-xs font-bold uppercase tracking-wider text-[#008080]">
-          Zero-Trust Checkout • 15-Minute Inventory Reservation
+          Order Checkout
         </span>
         <h1 className="font-display text-3xl font-bold text-[#1D1D1F]">
-          Complete Your LifestyleNG Order
+          Complete Your Order
         </h1>
       </div>
 
@@ -239,7 +239,7 @@ export default function CheckoutPage() {
           {/* 1. Fulfillment Mode Selection */}
           <div className="rounded-[24px] border border-black/[0.06] bg-white p-6 space-y-4 shadow-[var(--shadow-rest)]">
             <h2 className="font-display text-base font-bold text-[#1D1D1F]">
-              1. Choose Omnichannel Fulfillment
+              1. Delivery or Store Pickup
             </h2>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <button
@@ -336,7 +336,7 @@ export default function CheckoutPage() {
                 <input
                   id="checkout-email"
                   type="email"
-                  placeholder="you@example.com"
+                  placeholder="Enter your email address"
                   value={customerEmail}
                   onChange={(e) => setCustomerEmail(e.target.value)}
                   required
@@ -488,8 +488,7 @@ export default function CheckoutPage() {
                 <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] text-[#047857]">
                   <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
                   <span>
-                    Zero gateway downtime • Instant order reference &amp;
-                    WhatsApp receipt handoff
+                    Instant order reference with WhatsApp payment confirmation
                   </span>
                 </div>
               </div>
@@ -671,7 +670,7 @@ export default function CheckoutPage() {
 
             <p className="flex items-center justify-center gap-1.5 text-[11px] text-[#86868B]">
               <ShieldCheck className="h-3.5 w-3.5 text-[#10B981]" />
-              Server-Verified Integer Kobo Pricing • Zero-Drift NGN Ledger
+              All prices verified in Nigerian Naira (₦)
             </p>
           </div>
         </div>

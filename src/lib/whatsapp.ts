@@ -19,7 +19,7 @@ export function buildWhatsAppUrl(
 }
 
 export const WhatsAppTemplates = {
-  // 1. Lifestyle MTN Services — FibreX Coverage Check (Mandatory CTA)
+  // 1. Lifestyle Connectivity — FibreX Coverage Check
   mtnFibrexAvailability: (p: {
     ref: string;
     name: string;
@@ -29,10 +29,10 @@ export const WhatsAppTemplates = {
     requestType: string;
   }) =>
     buildWhatsAppUrl(
-      `Hello LifestyleNG MTN Services Desk,\n\nI would like to *CHECK FIBREX AVAILABILITY IN MY AREA*.\n• Ref: ${p.ref}\n• Name: ${p.name}\n• Phone: ${p.phone}\n• Estate/District (Abuja): ${p.estate}\n• Address: ${p.address}\n• Service Requested: ${p.requestType}\n\n(I understand coverage and installation are subject to MTN confirmation.)`
+      `Hello Lifestyle Connectivity Desk,\n\nI would like to *CHECK FIBREX AVAILABILITY IN MY AREA*.\n• Ref: ${p.ref}\n• Name: ${p.name}\n• Phone: ${p.phone}\n• Estate/District (Abuja): ${p.estate}\n• Address: ${p.address}\n• Service Requested: ${p.requestType}\n\n(I understand coverage and installation are subject to MTN confirmation.)`
     ),
 
-  // 2. Lifestyle MTN Services — B2B Sales & Distribution
+  // 2. Lifestyle Connectivity — B2B Sales & Distribution
   mtnB2bDistribution: (p: {
     ref: string;
     company: string;
@@ -41,10 +41,10 @@ export const WhatsAppTemplates = {
     location: string;
   }) =>
     buildWhatsAppUrl(
-      `Hello LifestyleNG MTN Distribution Desk,\n\nNew MTN Sales & Distribution Enquiry:\n• Ref: ${p.ref}\n• Organization: ${p.company}\n• Category: ${p.category}\n• Quantity: ${p.units} units\n• Location: ${p.location}`
+      `Hello Lifestyle Connectivity Distribution Desk,\n\nNew MTN Sales & Distribution Enquiry:\n• Ref: ${p.ref}\n• Organization: ${p.company}\n• Category: ${p.category}\n• Quantity: ${p.units} units\n• Location: ${p.location}`
     ),
 
-  // 3. Lifestyle Logistics — Car Hire & Airport Transfers (Mandatory CTA)
+  // 3. Lifestyle Logistics — Car Hire & Airport Transfers
   carHireBooking: (p: {
     ref: string;
     name: string;
@@ -73,7 +73,7 @@ export const WhatsAppTemplates = {
       `Hello Lifestyle Logistics Dispatch,\n\nNew Logistics/Haulage Booking:\n• Waybill: ${p.waybill}\n• Type: ${p.type}\n• Pickup: ${p.pickup}\n• Delivery: ${p.delivery}\n• Est. Weight: ${p.weightKg}kg`
     ),
 
-  // 5. Lifestyle Boutique (Homes) — Shortlet & Furnished Stays
+  // 5. Lifestyle Home — Shortlet & Furnished Stays
   stayReservation: (p: {
     ref: string;
     property: string;
@@ -84,10 +84,10 @@ export const WhatsAppTemplates = {
     totalFormatted: string;
   }) =>
     buildWhatsAppUrl(
-      `Hello Lifestyle Homes Concierge,\n\nI would like to confirm my reservation request:\n• Ref: ${p.ref}\n• Property: ${p.property}\n• Stay Type: ${p.mode}\n• Check-In: ${p.checkIn}\n• Check-Out: ${p.checkOut}\n• Guests: ${p.guests}\n• Total: ${p.totalFormatted}`
+      `Hello Lifestyle Home Concierge,\n\nI would like to confirm my reservation request:\n• Ref: ${p.ref}\n• Property: ${p.property}\n• Stay Type: ${p.mode}\n• Check-In: ${p.checkIn}\n• Check-Out: ${p.checkOut}\n• Guests: ${p.guests}\n• Total: ${p.totalFormatted}`
     ),
 
-  // 6. Lifestyle Boutique (Homes) — Property & Apartment Management
+  // 6. Lifestyle Home — Property & Apartment Management
   propertyManagement: (p: {
     ref: string;
     owner: string;
@@ -96,16 +96,16 @@ export const WhatsAppTemplates = {
     district: string;
   }) =>
     buildWhatsAppUrl(
-      `Hello Lifestyle Homes Property Management,\n\nI have submitted a Property Management onboarding request:\n• Ref: ${p.ref}\n• Owner: ${p.owner}\n• Property: ${p.bedrooms}-Bedroom ${p.propertyType} in ${p.district}, Abuja`
+      `Hello Lifestyle Home Property Management,\n\nI have submitted a Property Management onboarding request:\n• Ref: ${p.ref}\n• Owner: ${p.owner}\n• Property: ${p.bedrooms}-Bedroom ${p.propertyType} in ${p.district}, Abuja`
     ),
 
-  // 7. Lifestyle Boutique (Fashion) — Order / Wuye In-Store Pickup / 24h Return
+  // 7. Lifestyle Collections — Order / Wuye Store Pickup / 24h Return
   fashionOrderEnquiry: (p: {
     orderNumber: string;
     fulfillment: string;
     totalFormatted: string;
   }) =>
     buildWhatsAppUrl(
-      `Hello Lifestyle Boutique (Wuye, Abuja),\n\nEnquiry regarding my order:\n• Order No: ${p.orderNumber}\n• Fulfillment: ${p.fulfillment}\n• Total: ${p.totalFormatted}`
+      `Hello Lifestyle Collections (Wuye, Abuja),\n\nEnquiry regarding my order:\n• Order No: ${p.orderNumber}\n• Fulfillment: ${p.fulfillment}\n• Total: ${p.totalFormatted}`
     ),
 };

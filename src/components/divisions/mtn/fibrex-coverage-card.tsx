@@ -302,7 +302,7 @@ export function FibrexCoverageCard() {
                 <input
                   id="fibrex-email"
                   type="email"
-                  placeholder="you@example.com"
+                  placeholder="Enter your email"
                   value={customerEmail}
                   onChange={(e) => setCustomerEmail(e.target.value)}
                   className="h-11 w-full rounded-xl border border-black/[0.1] bg-[#FAFAFC] px-3 text-xs text-[#1B1B1D]"

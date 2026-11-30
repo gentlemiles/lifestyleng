@@ -394,7 +394,7 @@ export async function submitReturnRequestAction(
   const returnId = generateReferenceCode('RET');
   const whatsappConciergeUrl = WhatsAppTemplates.fashionOrderEnquiry({
     orderNumber: `${parsed.data.orderNumber} (24h Return Ref: ${returnId})`,
-    fulfillment: 'Wuye Boutique Return Inspection (Suite 83, H&A Plaza, Wuye)',
+    fulfillment: 'Lifestyle Collections Return Inspection (Suite 83, H&A Plaza, Wuye)',
     totalFormatted: parsed.data.reason,
   });
 

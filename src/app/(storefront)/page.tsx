@@ -13,6 +13,40 @@ import { CmsCustomSections } from '@/components/layout/cms-custom-sections';
 
 export const dynamic = 'force-dynamic';
 
+const DEFAULT_HERO_BRANCH_CARDS = [
+  {
+    id: 'tile-collections',
+    label: 'Lifestyle Collections',
+    subtitle: 'Menswear, footwear & leather goods',
+    href: '/shop/clothes',
+    imageUrl:
+      'https://lh3.googleusercontent.com/aida-public/AB6AXuAl7IfgBa4_j7Svf1aBlGZZYudSQ6ex1UhlSfAa0pHzaJQ_9wxGPfhiFQBVQH5DnXDRNl-nzqFObFITardgt7h1B0irH7fZBIAB_UHxztlCf_GUy36IPSwsP3By5dX3FCd1qJ0-GzYgqDoX9zYfCnswuBfyhWbikpC8d16W-4EJEqKoaFmwmUKMdmD_mGBFeLDX4PA56UHjXJ_s7-KrD5Dai5o1E8D-WKBLa-XfHLQ',
+  },
+  {
+    id: 'tile-connectivity',
+    label: 'Lifestyle Connectivity',
+    subtitle: 'FibreX broadband & 5G routers',
+    href: '/mtn-services/fibrex',
+    imageUrl:
+      'https://images.unsplash.com/photo-1544197150-b99a580bb7a8?auto=format&fit=crop&w=1000&q=85',
+  },
+  {
+    id: 'tile-home',
+    label: 'Lifestyle Home',
+    subtitle: '4-bedroom Kaura duplex & stays',
+    href: '/stays',
+    imageUrl: '/images/stays/prince-and-princess/living-room-hero.jpg',
+  },
+  {
+    id: 'tile-logistics',
+    label: 'Lifestyle Logistics',
+    subtitle: 'Chauffeur car hire & airport pickup',
+    href: '/car-hire',
+    imageUrl:
+      'https://lh3.googleusercontent.com/aida-public/AB6AXuBmKgbZlpIx1HeNKCcL6fhBhJWCcmX1zwBT51WesX6fW5tausNeOqvB-n6h6SV-wQloPOhJGkIC5kGvhl6Z-g_1Zb9wxvZQ7W2o1wANttJIbTHY3wa_SpRo6WmP8qybamg0WkeucjcPYYNSsH9cOhh_QS5z3kVGL77iWn5m8Tz1HYuMfNcn3QkVzbqBOYuavnRKraDn9XKNYmdqaElY96Y_jb9ZZ4G38GlvPgnPt_s',
+  },
+] as const;
+
 export default async function HomePage() {
   const [
     fashionProducts,
@@ -30,9 +64,50 @@ export default async function HomePage() {
 
   const flagshipDuplex = stayProperties[0];
   const heroTiles = pageConfig.heroTiles;
-  const tileFashion = heroTiles[0];
-  const tileCarHire = heroTiles[1];
-  const tileStays = heroTiles[2];
+
+  const tileCollections =
+    heroTiles.find((t) => t.href === '/shop/clothes') ??
+    heroTiles[0] ??
+    DEFAULT_HERO_BRANCH_CARDS[0];
+  const tileConnectivity =
+    heroTiles.find((t) => t.href === '/mtn-services/fibrex') ??
+    heroTiles[1] ??
+    DEFAULT_HERO_BRANCH_CARDS[1];
+  const tileHome =
+    heroTiles.find((t) => t.href === '/stays') ??
+    heroTiles[2] ??
+    DEFAULT_HERO_BRANCH_CARDS[2];
+  const tileLogistics =
+    heroTiles.find((t) => t.href === '/car-hire') ??
+    heroTiles[3] ??
+    DEFAULT_HERO_BRANCH_CARDS[3];
+
+  const heroColumns = [
+    [
+      {
+        tile: tileCollections,
+        fallbackSubtitle: DEFAULT_HERO_BRANCH_CARDS[0].subtitle,
+        heightClass: 'h-[56%]',
+      },
+      {
+        tile: tileConnectivity,
+        fallbackSubtitle: DEFAULT_HERO_BRANCH_CARDS[1].subtitle,
+        heightClass: 'h-[44%]',
+      },
+    ],
+    [
+      {
+        tile: tileLogistics,
+        fallbackSubtitle: DEFAULT_HERO_BRANCH_CARDS[3].subtitle,
+        heightClass: 'h-[44%]',
+      },
+      {
+        tile: tileHome,
+        fallbackSubtitle: DEFAULT_HERO_BRANCH_CARDS[2].subtitle,
+        heightClass: 'h-[56%]',
+      },
+    ],
+  ] as const;
 
   return (
     <div className="mx-auto max-w-[1200px] space-y-16 px-4 py-8 sm:px-6 sm:py-12">
@@ -56,106 +131,49 @@ export default async function HomePage() {
                 href={pageConfig.primaryCtaHref || '/shop/clothes'}
                 className="inline-flex items-center gap-2 rounded-full bg-[#001026] px-7 py-3.5 text-sm font-semibold text-white transition hover:bg-[#0B2545]"
               >
-                <span>{pageConfig.primaryCtaText || 'Shop New Arrivals'}</span>
+                <span>
+                  {pageConfig.primaryCtaText || 'Shop Lifestyle Collections'}
+                </span>
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
                 href={pageConfig.secondaryCtaHref || '#services'}
                 className="inline-flex items-center justify-center rounded-full border border-black/[0.1] bg-[#F5F5F7] px-6 py-3.5 text-sm font-medium text-[#1B1B1D] transition hover:bg-[#EAE7EA]"
               >
-                {pageConfig.secondaryCtaText || 'Explore Services'}
+                {pageConfig.secondaryCtaText || 'Explore Divisions'}
               </Link>
             </div>
-
-            {pageConfig.announcementText ? (
-              <div className="border-t border-black/[0.06] pt-4 text-xs text-[#44474E]">
-                {pageConfig.announcementText}
-              </div>
-            ) : null}
           </div>
 
           <div className="lg:col-span-6">
-            <div className="grid h-[420px] grid-cols-2 gap-3 sm:h-[460px]">
-              <div className="flex flex-col gap-3">
-                <Link
-                  href={tileFashion?.href ?? '/shop/clothes'}
-                  className="group relative h-3/5 overflow-hidden rounded-2xl bg-[#F5F5F7]"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={
-                      tileFashion?.imageUrl ??
-                      'https://lh3.googleusercontent.com/aida-public/AB6AXuAl7IfgBa4_j7Svf1aBlGZZYudSQ6ex1UhlSfAa0pHzaJQ_9wxGPfhiFQBVQH5DnXDRNl-nzqFObFITardgt7h1B0irH7fZBIAB_UHxztlCf_GUy36IPSwsP3By5dX3FCd1qJ0-GzYgqDoX9zYfCnswuBfyhWbikpC8d16W-4EJEqKoaFmwmUKMdmD_mGBFeLDX4PA56UHjXJ_s7-KrD5Dai5o1E8D-WKBLa-XfHLQ'
-                    }
-                    alt={tileFashion?.label ?? 'Wuye Boutique'}
-                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                  />
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-4">
-                    <span className="text-xs font-semibold text-white">
-                      {tileFashion?.label ?? 'Wuye Boutique'}
-                    </span>
-                  </div>
-                </Link>
-
-                <Link
-                  href="/mtn-services/fibrex"
-                  className="flex h-2/5 flex-col justify-between rounded-2xl bg-[#001026] p-5 text-white transition hover:bg-[#0B2545]"
-                >
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-[#FFCC00]">
-                    MTN Services
-                  </span>
-                  <div>
-                    <p className="font-display text-lg font-bold">
-                      Up to 250 Mbps
-                    </p>
-                    <p className="text-xs text-white/75">
-                      FibreX &amp; 5G Routers
-                    </p>
-                  </div>
-                </Link>
-              </div>
-
-              <div className="flex flex-col gap-3">
-                <Link
-                  href={tileCarHire?.href ?? '/car-hire'}
-                  className="group relative h-2/5 overflow-hidden rounded-2xl bg-[#F5F5F7]"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={
-                      tileCarHire?.imageUrl ??
-                      'https://lh3.googleusercontent.com/aida-public/AB6AXuBmKgbZlpIx1HeNKCcL6fhBhJWCcmX1zwBT51WesX6fW5tausNeOqvB-n6h6SV-wQloPOhJGkIC5kGvhl6Z-g_1Zb9wxvZQ7W2o1wANttJIbTHY3wa_SpRo6WmP8qybamg0WkeucjcPYYNSsH9cOhh_QS5z3kVGL77iWn5m8Tz1HYuMfNcn3QkVzbqBOYuavnRKraDn9XKNYmdqaElY96Y_jb9ZZ4G38GlvPgnPt_s'
-                    }
-                    alt={tileCarHire?.label ?? 'Car Hire & Airport Pickup'}
-                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                  />
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-4">
-                    <span className="text-xs font-semibold text-white">
-                      {tileCarHire?.label ?? 'Car Hire & Airport Pickup'}
-                    </span>
-                  </div>
-                </Link>
-
-                <Link
-                  href={tileStays?.href ?? '/stays'}
-                  className="group relative h-3/5 overflow-hidden rounded-2xl bg-[#F5F5F7]"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={
-                      tileStays?.imageUrl ??
-                      'https://lh3.googleusercontent.com/aida-public/AB6AXuBN5jGryxDKE29jBSsDXxa_8qpBc9l_YIdyClNLg1f8TW1DDD4jJUya7EeMI87RHbBsawnHWU5IO3Br6FFgTFYl_QYIRUyPAzPtvy6hjNShsMu1ddNpBeJeYTEVdtO9Rgc34dbPryXecZG8_I3kyV31-aV4CGtQBEza-eI0C88tkCxFJm5ije_0FJ9tgzSJfA-DarNeSmp-kYN8IrE9sFrNwVYpcUs7wBo-kILLg1g'
-                    }
-                    alt={tileStays?.label ?? 'Kaura 4-Bedroom Duplex'}
-                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                  />
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-4">
-                    <span className="text-xs font-semibold text-white">
-                      {tileStays?.label ?? 'Kaura 4-Bedroom Duplex'}
-                    </span>
-                  </div>
-                </Link>
-              </div>
+            <div className="grid h-[430px] grid-cols-2 gap-3 sm:h-[470px]">
+              {heroColumns.map((column, colIdx) => (
+                <div key={colIdx} className="flex flex-col gap-3">
+                  {column.map(({ tile, fallbackSubtitle, heightClass }) => (
+                    <Link
+                      key={tile.id}
+                      href={tile.href}
+                      className={`group relative ${heightClass} overflow-hidden rounded-2xl bg-[#F5F5F7] ring-1 ring-black/[0.06]`}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={tile.imageUrl}
+                        alt={tile.label}
+                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent transition-opacity duration-300 group-hover:from-black/80" />
+                      <div className="absolute inset-x-0 bottom-0 p-4">
+                        <span className="block font-display text-sm font-bold leading-snug text-white">
+                          {tile.label}
+                        </span>
+                        <span className="mt-0.5 block text-[11px] leading-snug text-white/80">
+                          {tile.subtitle || fallbackSubtitle}
+                        </span>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              ))}
             </div>
           </div>
         </div>
@@ -185,15 +203,15 @@ export default async function HomePage() {
           <div className="flex flex-col justify-between rounded-2xl border border-black/[0.06] bg-white p-7">
             <div className="space-y-2.5">
               <span className="text-xs font-semibold text-[#006A6A]">
-                Suite 83 / Block B70, H&amp;A Plaza, Wuye
+                Wuye, Abuja
               </span>
               <h3 className="font-display text-xl font-bold text-[#1B1B1D]">
-                1. Lifestyle Boutique (Fashion)
+                Lifestyle Collections
               </h3>
               <p className="text-sm text-[#44474E]">
-                Ready-to-wear menswear, Italian leather loafers, totes, and
-                sunglasses. Pick up in store at Wuye or get same-day Abuja
-                delivery. Backed by a 24-hour return window from receipt.
+                Ready-to-wear menswear, Italian leather loafers, bags, and
+                accessories. Shop online for Abuja delivery or pick up in store
+                at H&amp;A Plaza, Wuye.
               </p>
             </div>
             <div className="mt-6">
@@ -201,7 +219,7 @@ export default async function HomePage() {
                 href="/shop/clothes"
                 className="inline-flex items-center gap-1.5 rounded-full bg-[#001026] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#0B2545]"
               >
-                <span>Shop Clothing &amp; Bags</span>
+                <span>Shop Collections</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
@@ -210,15 +228,14 @@ export default async function HomePage() {
           <div className="flex flex-col justify-between rounded-2xl border border-black/[0.06] bg-white p-7">
             <div className="space-y-2.5">
               <span className="text-xs font-semibold text-[#745B00]">
-                Subject to MTN Network Confirmation
+                Abuja Fiber &amp; 5G
               </span>
               <h3 className="font-display text-xl font-bold text-[#1B1B1D]">
-                2. Lifestyle MTN Services
+                Lifestyle Connectivity
               </h3>
               <p className="text-sm text-[#44474E]">
-                Check MTN FibreX coverage for your Abuja home or office, arrange
-                router installation, renew subscriptions, or order 5G routers
-                and MiFis in bulk.
+                Check MTN FibreX availability for your home or office, schedule
+                installation, renew plans, or order 5G routers and MiFis.
               </p>
             </div>
             <div className="mt-6">
@@ -235,15 +252,15 @@ export default async function HomePage() {
           <div className="flex flex-col justify-between rounded-2xl border border-black/[0.06] bg-white p-7">
             <div className="space-y-2.5">
               <span className="text-xs font-semibold text-[#006A6A]">
-                Prince &amp; Princess Estate, Kaura District
+                Prince &amp; Princess Estate, Kaura
               </span>
               <h3 className="font-display text-xl font-bold text-[#1B1B1D]">
-                3. Lifestyle Boutique (Homes)
+                Lifestyle Home
               </h3>
               <p className="text-sm text-[#44474E]">
-                4 rooms all en-suite (2 double beds, 4 single beds • max 8
-                persons • no pets allowed). Available to rent per room or the
-                whole apartment, plus property management for Abuja landlords.
+                Four en-suite bedrooms available individually or as a whole
+                furnished duplex in Kaura, plus apartment management for Abuja
+                property owners.
               </p>
             </div>
             <div className="mt-6">
@@ -251,7 +268,7 @@ export default async function HomePage() {
                 href="/stays"
                 className="inline-flex items-center gap-1.5 rounded-full bg-[#001026] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#0B2545]"
               >
-                <span>View Shortlet Stays</span>
+                <span>Explore Apartments</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
@@ -260,10 +277,10 @@ export default async function HomePage() {
           <div className="flex flex-col justify-between rounded-2xl border border-black/[0.06] bg-white p-7">
             <div className="space-y-2.5">
               <span className="text-xs font-semibold text-[#006A6A]">
-                2 Hours Advance Notice Recommended
+                Abuja &amp; Nationwide
               </span>
               <h3 className="font-display text-xl font-bold text-[#1B1B1D]">
-                4. Lifestyle Logistics
+                Lifestyle Logistics
               </h3>
               <p className="text-sm text-[#44474E]">
                 Chauffeur-driven sedans, Prado SUVs, and HiAce vans for Abuja
@@ -288,11 +305,10 @@ export default async function HomePage() {
         <div className="flex items-end justify-between">
           <div>
             <h2 className="font-display text-2xl font-bold text-[#1B1B1D] sm:text-3xl">
-              New Arrivals at Wuye Store
+              New Arrivals at Lifestyle Collections
             </h2>
             <p className="mt-1 text-sm text-[#44474E]">
-              In stock at Suite 83, H&amp;A Plaza, Wuye for delivery or free
-              pickup.
+              In stock in Wuye for Abuja delivery or free store pickup.
             </p>
           </div>
           <Link
@@ -336,10 +352,9 @@ export default async function HomePage() {
                 <strong>4 rooms all en-suite</strong> with{' '}
                 <strong>2 double beds</strong> and <strong>4 single beds</strong>{' '}
                 (max {flagshipDuplex.maxGuests} persons •{' '}
-                <strong>no pets allowed</strong>). Can be{' '}
-                <strong>rented per room or as the whole apartment</strong>, with
-                24/7 lithium inverter power, MTN FibreX Wi-Fi, and table soccer
-                lounge.
+                <strong>no pets allowed</strong>). Available{' '}
+                <strong>per room or as the whole apartment</strong>, with 24/7
+                solar backup power, MTN FibreX Wi-Fi, and a table soccer lounge.
               </p>
               <div className="flex items-baseline gap-6 border-y border-black/[0.06] py-3">
                 <div>
@@ -388,7 +403,7 @@ export default async function HomePage() {
               MTN 5G Routers &amp; MiFis
             </h2>
             <p className="mt-1 text-sm text-[#44474E]">
-              Ready for delivery in Abuja or pickup at our Wuye store.
+              In stock in Abuja through Lifestyle Connectivity.
             </p>
           </div>
           <Link
@@ -410,7 +425,7 @@ export default async function HomePage() {
         <div className="flex items-end justify-between">
           <div>
             <h2 className="font-display text-2xl font-bold text-[#1B1B1D] sm:text-3xl">
-              Chauffeur-Driven Car Hire
+              Lifestyle Logistics Fleet
             </h2>
             <p className="mt-1 text-sm text-[#44474E]">
               Intra-city Abuja rentals, ABV airport pickups, and inter-state

@@ -6,7 +6,7 @@ export default function AdminMtnPage() {
       <div className="flex items-center justify-between">
         <div>
           <span className="text-xs font-bold uppercase text-[#008080]">
-            Lifestyle MTN Services CMS
+            Lifestyle Connectivity CMS
           </span>
           <h1 className="font-display text-2xl font-bold text-[#1D1D1F]">
             MTN FibreX Coverage Leads &amp; B2B Distribution Orders

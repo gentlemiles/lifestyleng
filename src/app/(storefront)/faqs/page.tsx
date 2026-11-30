@@ -24,16 +24,16 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     id: 'faq-1',
     category: 'boutique',
-    categoryLabel: 'Wuye Boutique',
+    categoryLabel: 'Lifestyle Collections',
     question:
-      'Where is the physical boutique located and can I pick up orders in person?',
+      'Where is the physical store located and can I pick up orders in person?',
     answer:
-      'Our physical store is at Suite 83 / Block B70, H&A Plaza, Wuye District, Abuja (Mon–Sat: 9:00 AM – 7:00 PM). You can shop in person or choose Free Store Pickup (₦0) at checkout.',
+      'Lifestyle Collections is located at Suite 83 / Block B70, H&A Plaza, Wuye District, Abuja (Mon–Sat: 9:00 AM – 7:00 PM). You can shop in person or choose Free Store Pickup (₦0) at checkout.',
   },
   {
     id: 'faq-2',
     category: 'boutique',
-    categoryLabel: '24-Hour Return Policy',
+    categoryLabel: 'Returns & Exchanges',
     question: 'How does your 24-hour return policy work?',
     answer:
       'Returns and size exchanges must be requested within 24 hours of receipt (from when your order is delivered or picked up at Suite 83, H&A Plaza, Wuye). Items must be unworn, unwashed, and have their original tags attached.',
@@ -41,23 +41,23 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     id: 'faq-3',
     category: 'fibrex',
-    categoryLabel: 'MTN FibreX',
+    categoryLabel: 'Lifestyle Connectivity',
     question: 'How do I check if MTN FibreX is available at my Abuja address?',
     answer:
-      'Enter your estate and street address on our MTN FibreX page and click CHECK FIBREX AVAILABILITY IN MY AREA. Please note that coverage, installation, speed and service availability are subject to MTN confirmation.',
+      'Enter your estate and street address on our Lifestyle Connectivity page and click CHECK FIBREX AVAILABILITY IN MY AREA. Coverage, installation, speed, and service availability are subject to MTN confirmation.',
   },
   {
     id: 'faq-4',
     category: 'fibrex',
-    categoryLabel: 'MTN FibreX',
+    categoryLabel: 'Lifestyle Connectivity',
     question: 'Can you help with monthly FibreX subscription renewals?',
     answer:
-      'Yes. Select Subscription Renewal on the MTN FibreX page or message our FibreX desk on +234 913 427 5487 or +234 806 491 2969 with your registered number.',
+      'Yes. Select Subscription Renewal on the Lifestyle Connectivity page or message our Connectivity Desk on +234 913 427 5487 or +234 806 491 2969 with your registered number.',
   },
   {
     id: 'faq-5',
     category: 'shortlet',
-    categoryLabel: 'Kaura Shortlet',
+    categoryLabel: 'Lifestyle Home',
     question:
       'What are the room specifications, rates, and rental options for the Kaura 4-Bedroom Duplex?',
     answer:
@@ -66,7 +66,7 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     id: 'faq-6',
     category: 'shortlet',
-    categoryLabel: 'Kaura Shortlet',
+    categoryLabel: 'Lifestyle Home',
     question: 'What are the check-in times and house rules?',
     answer:
       'Check-in starts at 2:00 PM and check-out is by 11:00 AM. A valid government ID (NIN, Passport, or Driver’s License) is required at check-in. No pets allowed, no loud parties, and no indoor smoking.',
@@ -74,7 +74,7 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     id: 'faq-7',
     category: 'fleet',
-    categoryLabel: 'Car Hire',
+    categoryLabel: 'Lifestyle Logistics',
     question:
       'What are your Abuja car hire rates and why do you recommend 2 hours notice?',
     answer:
@@ -83,7 +83,7 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     id: 'faq-8',
     category: 'fleet',
-    categoryLabel: 'Airport & Inter-State',
+    categoryLabel: 'Lifestyle Logistics',
     question:
       'Do you offer ABV Airport pickups and inter-state trips outside Abuja?',
     answer:
@@ -95,16 +95,16 @@ const FAQ_ITEMS: FaqItem[] = [
     categoryLabel: 'Payments',
     question: 'Which payment methods do you accept?',
     answer:
-      'Online orders are processed securely through Paystack and Flutterwave (cards, bank transfer, and USSD). Walk-in customers can also pay via POS at Suite 83, H&A Plaza, Wuye.',
+      'Online orders support bank transfer, Paystack/Flutterwave checkout when enabled, and in-store POS at Suite 83, H&A Plaza, Wuye.',
   },
 ];
 
 const CATEGORY_TABS: { id: FaqCategory; label: string }[] = [
   { id: 'all', label: 'All (9)' },
-  { id: 'boutique', label: 'Boutique & Returns' },
-  { id: 'fibrex', label: 'MTN Services' },
-  { id: 'shortlet', label: 'Kaura Shortlet' },
-  { id: 'fleet', label: 'Car Hire' },
+  { id: 'boutique', label: 'Collections & Returns' },
+  { id: 'fibrex', label: 'Connectivity' },
+  { id: 'shortlet', label: 'Lifestyle Home' },
+  { id: 'fleet', label: 'Logistics' },
   { id: 'security', label: 'Payments' },
 ];
 
@@ -129,8 +129,8 @@ export default function FaqsPage() {
           Frequently Asked Questions
         </h1>
         <p className="text-sm text-[#44474E]">
-          Answers about our Wuye store, 24-hour return policy, MTN FibreX, Kaura
-          4-bedroom duplex, and car hire.
+          Answers about Lifestyle Collections, returns, Lifestyle Connectivity,
+          Lifestyle Home, and Lifestyle Logistics.
         </p>
 
         <div className="relative flex items-center rounded-2xl border border-black/[0.1] bg-white">

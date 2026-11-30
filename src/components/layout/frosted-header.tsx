@@ -18,10 +18,10 @@ import { cn } from '@/lib/utils';
 
 const MAIN_LINKS = [
   { href: '/', label: 'Home' },
-  { href: '/shop/clothes', label: 'Shop' },
-  { href: '/mtn-services/fibrex', label: 'MTN Services' },
-  { href: '/stays', label: 'Shortlet' },
-  { href: '/car-hire', label: 'Car Hire' },
+  { href: '/shop/clothes', label: 'Collections' },
+  { href: '/mtn-services/fibrex', label: 'Connectivity' },
+  { href: '/stays', label: 'Stays' },
+  { href: '/car-hire', label: 'Logistics' },
   { href: '/about', label: 'About' },
   { href: '/contact', label: 'Contact' },
 ] as const;
@@ -29,23 +29,23 @@ const MAIN_LINKS = [
 const STORE_CATEGORIES = [
   {
     href: '/shop/clothes',
-    label: 'Clothing, Shoes & Bags',
-    detail: 'Suite 83, H&A Plaza, Wuye',
+    label: 'Lifestyle Collections',
+    detail: 'Menswear, footwear, bags & accessories',
   },
   {
     href: '/mtn-services/fibrex',
-    label: 'MTN Services',
-    detail: 'FibreX home fiber & 5G routers',
+    label: 'Lifestyle Connectivity',
+    detail: 'MTN FibreX broadband & 5G routers',
   },
   {
     href: '/stays',
-    label: '4-Bedroom Shortlet Duplex',
-    detail: 'Prince & Princess Estate, Kaura',
+    label: 'Lifestyle Home',
+    detail: '4-bedroom Kaura duplex & furnished stays',
   },
   {
     href: '/car-hire',
-    label: 'Abuja Car Hire & Airport Pickup',
-    detail: 'Chauffeur-driven sedans, SUVs & vans',
+    label: 'Lifestyle Logistics',
+    detail: 'Chauffeur car hire, airport pickup & cargo',
   },
 ] as const;
 
@@ -53,9 +53,9 @@ const SUPPORT_LINKS = [
   { href: '/', label: 'Home' },
   { href: '/shop/clothes', label: 'Shop New Arrivals' },
   { href: '/booking-form', label: 'Book a Service' },
-  { href: '/account/orders', label: 'Orders & 24-Hour Returns' },
+  { href: '/account/orders', label: 'Orders & Returns' },
   { href: '/about', label: 'About Us' },
-  { href: '/contact', label: 'Store Locations & Contact' },
+  { href: '/contact', label: 'Locations & Contact' },
   { href: '/faqs', label: 'FAQs' },
 ] as const;
 

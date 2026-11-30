@@ -14,7 +14,7 @@ export const env = createEnv({
       .string()
       .min(32)
       .default('lifestyleng_local_development_session_secret_key_32chars'),
-    ADMIN_EMAIL: z.string().email().default('admin@lifestyleng.com'),
+    ADMIN_EMAIL: z.string().email().default('admin@lifestyleng.org'),
     ADMIN_PASSWORD: z.string().optional(),
     ADMIN_PASSWORD_HASH: z.string().optional(),
     PAYSTACK_SECRET_KEY: z
@@ -55,7 +55,7 @@ export const env = createEnv({
     NEXT_PUBLIC_APP_URL: z
       .string()
       .url()
-      .default('https://lifestyleng.com'),
+      .default('https://lifestyleng.org'),
     NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY: z
       .string()
       .startsWith('pk_')

@@ -18,9 +18,9 @@ import {
 
 export const metadata: Metadata = {
   title:
-    'Book a Service — Shortlet, Car Hire, Cargo & MTN FibreX | LifestyleNG.com',
+    'Book a Service — Lifestyle Home, Logistics & Connectivity',
   description:
-    'Book our 4-bedroom Kaura shortlet duplex, hire a chauffeur-driven car in Abuja, send a cargo parcel, or request MTN FibreX installation.',
+    'Book our 4-bedroom Kaura duplex through Lifestyle Home, hire a chauffeur through Lifestyle Logistics, or check MTN FibreX with Lifestyle Connectivity.',
 };
 
 export default async function UnifiedBookingFormPage() {
@@ -50,25 +50,25 @@ export default async function UnifiedBookingFormPage() {
           href="#desk-shortlet"
           className="rounded-full bg-[#001026] px-5 py-2.5 text-xs font-semibold text-white"
         >
-          1. Shortlet &amp; Property Management
+          1. Lifestyle Home &amp; Property Management
         </a>
         <a
           href="#desk-carhire"
           className="rounded-full border border-black/[0.1] bg-white px-5 py-2.5 text-xs font-semibold text-[#1B1B1D] hover:bg-[#F5F5F7]"
         >
-          2. Car Hire &amp; Parcel Delivery
+          2. Lifestyle Logistics
         </a>
         <a
           href="#desk-mtn"
           className="rounded-full border border-black/[0.1] bg-white px-5 py-2.5 text-xs font-semibold text-[#1B1B1D] hover:bg-[#F5F5F7]"
         >
-          3. MTN Services
+          3. Lifestyle Connectivity
         </a>
       </div>
 
       <section id="desk-shortlet" className="space-y-4">
         <h2 className="font-display text-2xl font-bold text-[#1B1B1D]">
-          1. Kaura 4-Bedroom Shortlet &amp; Property Management
+          1. Lifestyle Home — Stays &amp; Property Management
         </h2>
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {flagshipProperty ? (
@@ -84,7 +84,7 @@ export default async function UnifiedBookingFormPage() {
 
       <section id="desk-carhire" className="space-y-4">
         <h2 className="font-display text-2xl font-bold text-[#1B1B1D]">
-          2. Car Hire, Airport Transfers &amp; Parcel Delivery
+          2. Lifestyle Logistics — Car Hire, Airport Transfers &amp; Cargo
         </h2>
         <CarHireConsole vehicles={fleetVehicles} />
         <LogisticsShipmentForm />
@@ -92,7 +92,7 @@ export default async function UnifiedBookingFormPage() {
 
       <section id="desk-mtn" className="space-y-4">
         <h2 className="font-display text-2xl font-bold text-[#1B1B1D]">
-          3. MTN FibreX Coverage &amp; Bulk Router Orders
+          3. Lifestyle Connectivity — FibreX Coverage &amp; Bulk Hardware
         </h2>
         <FibrexCoverageCard />
         <MtnB2bDistributionForm />

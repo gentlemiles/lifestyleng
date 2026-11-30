@@ -15,7 +15,7 @@ export function AdminLoginForm({
   isLocalDevFallback,
 }: AdminLoginFormProps) {
   const router = useRouter();
-  const [email, setEmail] = useState('admin@lifestyleng.com');
+  const [email, setEmail] = useState('admin@lifestyleng.org');
   const [password, setPassword] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -53,7 +53,7 @@ export function AdminLoginForm({
           <strong>Local Development Mode:</strong> Set <code>ADMIN_EMAIL</code>{' '}
           and <code>ADMIN_PASSWORD_HASH</code> in <code>.env.local</code> or
           Hostinger Environment Variables. Local dev fallback:{' '}
-          <code>admin@lifestyleng.com</code> / <code>LifestyleAdmin2026!</code>
+          <code>admin@lifestyleng.org</code> / <code>LifestyleAdmin2026!</code>
         </div>
       )}
 
@@ -80,7 +80,7 @@ export function AdminLoginForm({
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          placeholder="admin@lifestyleng.com"
+          placeholder="admin@lifestyleng.org"
           className="mt-1.5 w-full rounded-lg border border-neutral-300 bg-white px-3.5 py-2.5 text-sm text-neutral-950 focus:border-[#001026] focus:outline-none"
         />
       </div>

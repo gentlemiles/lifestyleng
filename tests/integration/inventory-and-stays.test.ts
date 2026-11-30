@@ -48,7 +48,7 @@ describe('Server Action Concurrency, Security & Domain Validation Suite', () => 
     const overlappingRes = await submitStayBookingAction({
       propertyId: '31111111-1111-4111-8111-111111111101',
       guestName: 'Bola Adeyemi',
-      guestEmail: 'bola@example.com',
+      guestEmail: 'bola@lifestyleng.org',
       guestPhone: '+2348064912969',
       bookingMode: 'SHORT_LET',
       checkInDate: '2026-12-25',

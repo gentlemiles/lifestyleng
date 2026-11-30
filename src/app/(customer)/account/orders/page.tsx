@@ -8,7 +8,7 @@ import { formatKoboToNaira } from '@/lib/money';
 
 export default function CustomerOrdersAndReturnPage() {
   const [orderNumber, setOrderNumber] = useState('LNG-ORD-261117-WUYE01');
-  const [customerEmail, setCustomerEmail] = useState('customer@lifestyleng.com');
+  const [customerEmail, setCustomerEmail] = useState('customer@lifestyleng.org');
   const [reason, setReason] = useState<
     | 'SIZE_EXCHANGE'
     | 'DEFECTIVE_OR_DAMAGED'
@@ -16,7 +16,7 @@ export default function CustomerOrdersAndReturnPage() {
     | 'OTHER_ELIGIBLE_REASON'
   >('SIZE_EXCHANGE');
   const [conditionNotes, setConditionNotes] = useState(
-    'Unworn with original Wuye Boutique tags intact; requesting size exchange from M to L.'
+    'Unworn with original tags intact; requesting size exchange from M to L.'
   );
   const [result, setResult] = useState<{
     returnId: string;
@@ -102,7 +102,9 @@ export default function CustomerOrdersAndReturnPage() {
               onChange={(e) => setReason(e.target.value as typeof reason)}
               className="sm:col-span-2 rounded-[10px] border border-black/[0.1] bg-[#FAFAFC] px-3.5 py-2.5 text-xs"
             >
-              <option value="SIZE_EXCHANGE">Size Exchange at Wuye Boutique</option>
+              <option value="SIZE_EXCHANGE">
+                Size Exchange at Lifestyle Collections (Wuye)
+              </option>
               <option value="DEFECTIVE_OR_DAMAGED">Defective or Damaged Item</option>
               <option value="WRONG_ITEM_RECEIVED">Wrong Item Received</option>
               <option value="OTHER_ELIGIBLE_REASON">Other Eligible Reason (&lt;= 24h)</option>

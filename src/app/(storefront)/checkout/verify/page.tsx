@@ -65,15 +65,15 @@ export default async function CheckoutVerifyPage({
           </h1>
           <p className="text-xs leading-relaxed text-[#6E6E73]">
             We could not find an active order verification reference in this
-            link. Start a new order from our Wuye Boutique or view your existing
-            orders below.
+            link. Start a new order from Lifestyle Collections or view your
+            existing orders below.
           </p>
           <div className="flex flex-wrap justify-center gap-3 pt-2">
             <Link
               href="/shop/clothes"
               className="inline-flex items-center gap-2 rounded-full bg-[#1D1D1F] px-6 py-3 text-xs font-semibold text-white"
             >
-              <span>Shop Wuye Boutique</span>
+              <span>Shop Lifestyle Collections</span>
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
@@ -109,7 +109,7 @@ export default async function CheckoutVerifyPage({
 
   const whatsappUrl = isBankTransfer
     ? buildWhatsAppUrl(
-        `Hello LifestyleNG Billing & Wuye Boutique Desk,\n\nI have placed a Manual / Bank Transfer order and would like payment instructions / confirmation:\n• Order No: ${orderNumber}\n• Reference: ${reference}${
+        `Hello Lifestyle Collections Billing Desk,\n\nI have placed a Manual / Bank Transfer order and would like payment instructions / confirmation:\n• Order No: ${orderNumber}\n• Reference: ${reference}${
           customerName ? `\n• Customer: ${customerName}` : ''
         }\n• Fulfillment: ${fulfillmentLabel}\n• Total Payable: ${totalFormatted}\n\nPlease confirm bank account details or Wuye POS pickup readiness.`
       )
@@ -249,8 +249,8 @@ export default async function CheckoutVerifyPage({
                 <strong className="text-[#1D1D1F]">{orderNumber}</strong>.
               </li>
               <li>
-                <strong>Option B — In-Store POS at Wuye Boutique:</strong> Pay
-                by card or transfer directly at{' '}
+                <strong>Option B — In-Store POS at Lifestyle Collections:</strong>{' '}
+                Pay by card or transfer directly at{' '}
                 <strong>Suite 83 / Block B70, H&amp;A Plaza, Wuye, Abuja</strong>{' '}
                 (Mon–Sat, 9:00 AM – 7:00 PM).
               </li>
@@ -266,11 +266,11 @@ export default async function CheckoutVerifyPage({
           <div className="rounded-[16px] bg-[#F5F5F7] p-4 text-left text-xs space-y-1">
             <p className="flex items-center gap-1.5 font-bold text-[#1D1D1F]">
               <MapPin className="h-4 w-4 text-[#008080]" />
-              Click-and-Collect Pickup Location:
+              Store Pickup Location:
             </p>
             <p className="text-[#6E6E73]">
-              <strong>Lifestyle Boutique (Fashion)</strong> — Suite 83 / Block
-              B70, H&amp;A Plaza, Wuye, Abuja.
+              <strong>Lifestyle Collections</strong> — Suite 83 / Block B70,
+              H&amp;A Plaza, Wuye, Abuja.
             </p>
             <p className="text-[#B45309] font-medium pt-1">
               Note: Your 24-hour return eligibility window begins once your

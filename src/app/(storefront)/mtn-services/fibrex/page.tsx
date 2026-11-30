@@ -13,10 +13,9 @@ import { CmsCustomSections } from '@/components/layout/cms-custom-sections';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title:
-    'MTN Services — FibreX Internet & 5G Routers in Abuja | Lifestyle Corporate Networks Ltd.',
+  title: 'Lifestyle Connectivity — MTN FibreX & 5G Routers in Abuja',
   description:
-    'Check MTN FibreX availability in your Abuja estate, shop MTN 5G/4G routers and pocket MiFis, or request wholesale B2B hardware.',
+    'Check MTN FibreX availability in your Abuja estate, shop MTN 5G/4G routers and pocket MiFis, or request wholesale B2B hardware through Lifestyle Connectivity.',
 };
 
 export default async function MtnFibrexHubPage() {

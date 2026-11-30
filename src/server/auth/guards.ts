@@ -25,7 +25,7 @@ export async function getAdminSession(): Promise<AdminSessionPayload | null> {
     const now = Math.floor(Date.now() / 1000);
     return {
       sub: 'vitest-admin',
-      email: 'admin@lifestyleng.com',
+      email: 'admin@lifestyleng.org',
       role: 'SUPER_ADMIN',
       iat: now,
       exp: now + 3600,

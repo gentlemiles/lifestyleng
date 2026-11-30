@@ -116,10 +116,10 @@ export function SlideOverCart() {
             </div>
           </div>
 
-          {/* Omnichannel Fulfillment Segmented Switcher */}
+          {/* Fulfillment Segmented Switcher */}
           <div className="rounded-[16px] bg-[#F5F5F7] p-1.5">
             <p className="px-2 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#6E6E73]">
-              Omnichannel Fulfillment Mode
+              Delivery or Store Pickup
             </p>
             <div className="grid grid-cols-2 gap-1">
               <button
@@ -137,7 +137,7 @@ export function SlideOverCart() {
                   Wuye Pickup (₦0)
                 </span>
                 <span className="mt-0.5 text-[11px] text-[#86868B]">
-                  Suite 83 / Block B70, H&amp;A Plaza
+                  Suite 83, H&amp;A Plaza
                 </span>
               </button>
               <button
@@ -172,11 +172,11 @@ export function SlideOverCart() {
                 <ShoppingBag className="h-7 w-7 text-[#86868B]" />
               </div>
               <p className="font-display text-base font-semibold text-[#1D1D1F]">
-                Your LifestyleNG bag is empty
+                Your bag is empty
               </p>
               <p className="mt-1 max-w-xs text-xs text-[#6E6E73]">
-                Explore our four corporate divisions across Abuja fashion,
-                connectivity, luxury stays, and executive mobility.
+                Explore Lifestyle Collections, Lifestyle Connectivity hardware,
+                Lifestyle Home stays, and Lifestyle Logistics.
               </p>
               <div className="mt-6 flex flex-wrap justify-center gap-2">
                 <Link
@@ -184,28 +184,28 @@ export function SlideOverCart() {
                   onClick={closeCart}
                   className="rounded-full bg-[#F5F5F7] px-3.5 py-2 text-xs font-medium text-[#1D1D1F] hover:bg-[#E8E8ED]"
                 >
-                  Shop Wuye Boutique
+                  Lifestyle Collections
                 </Link>
                 <Link
                   href="/mtn-services/fibrex"
                   onClick={closeCart}
                   className="rounded-full bg-[#F5F5F7] px-3.5 py-2 text-xs font-medium text-[#1D1D1F] hover:bg-[#E8E8ED]"
                 >
-                  Explore MTN FibreX
+                  Lifestyle Connectivity
                 </Link>
                 <Link
                   href="/stays"
                   onClick={closeCart}
                   className="rounded-full bg-[#F5F5F7] px-3.5 py-2 text-xs font-medium text-[#1D1D1F] hover:bg-[#E8E8ED]"
                 >
-                  View Kaura 4-Bed Shortlet
+                  Lifestyle Home
                 </Link>
                 <Link
                   href="/car-hire"
                   onClick={closeCart}
                   className="rounded-full bg-[#F5F5F7] px-3.5 py-2 text-xs font-medium text-[#1D1D1F] hover:bg-[#E8E8ED]"
                 >
-                  Book Abuja Car Hire
+                  Lifestyle Logistics
                 </Link>
               </div>
             </div>
@@ -284,7 +284,7 @@ export function SlideOverCart() {
           )}
         </div>
 
-        {/* Footer Ledger + Mandatory 24-Hour Return Policy Callout */}
+        {/* Footer Ledger */}
         <div className="space-y-3 border-t border-black/[0.08] pt-4">
           <div className="space-y-1.5 text-sm">
             <div className="flex justify-between text-[#6E6E73]">
@@ -294,7 +294,7 @@ export function SlideOverCart() {
             <div className="flex justify-between text-[#6E6E73]">
               <span>
                 {isWuyePickup
-                  ? 'Wuye Boutique Pickup (Suite 83, H&A Plaza)'
+                  ? 'Store Pickup (Suite 83, H&A Plaza, Wuye)'
                   : fulfillmentType === 'INTER_STATE_DELIVERY'
                     ? 'Inter-State Courier Delivery'
                     : 'Abuja Doorstep Delivery'}
@@ -311,11 +311,6 @@ export function SlideOverCart() {
             </div>
           </div>
 
-          <div className="rounded-[12px] bg-[#F5F5F7] p-3 text-xs text-[#6E6E73]">
-            Returns are accepted within <strong>24 hours of receipt</strong> in
-            original unworn/unopened condition.
-          </div>
-
           {items.length > 0 ? (
             <div className="space-y-2">
               <Link
@@ -323,7 +318,7 @@ export function SlideOverCart() {
                 onClick={closeCart}
                 className="flex w-full items-center justify-center rounded-full bg-[#1D1D1F] py-3.5 text-sm font-semibold text-white transition hover:bg-black/85"
               >
-                Proceed to Secure Checkout
+                Proceed to Checkout
               </Link>
               <a
                 href={whatsappCheckoutUrl}
@@ -332,7 +327,7 @@ export function SlideOverCart() {
                 className="flex w-full items-center justify-center gap-2 rounded-full bg-[#ECFDF5] py-3 text-sm font-semibold text-[#047857] transition hover:bg-[#D1FAE5]"
               >
                 <MessageCircle className="h-4 w-4" />
-                Checkout via WhatsApp Concierge
+                Order via WhatsApp
               </a>
             </div>
           ) : (
@@ -341,7 +336,7 @@ export function SlideOverCart() {
               onClick={closeCart}
               className="flex w-full items-center justify-center rounded-full bg-[#1D1D1F] py-3.5 text-sm font-semibold text-white transition hover:bg-black/85"
             >
-              Browse Wuye Boutique Collection
+              Browse Lifestyle Collections
             </Link>
           )}
         </div>

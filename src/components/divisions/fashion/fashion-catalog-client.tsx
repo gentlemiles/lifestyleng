@@ -34,9 +34,9 @@ function normalizeInitialSort(raw?: string): SortOrder {
 export function FashionCatalogClient({
   products,
   categories,
-  heroEyebrow = 'Suite 83 / Block B70, H&A Plaza, Wuye, Abuja • Open Mon–Sat 9am–7pm',
-  heroHeadline = 'Wuye Store Collection',
-  heroDescription = 'Order online for same-day Abuja delivery or pick up free in store. Returns and exchanges are accepted within 24 hours of receipt.',
+  heroEyebrow = 'Lifestyle Collections • Wuye, Abuja',
+  heroHeadline = 'Lifestyle Collections',
+  heroDescription = 'Menswear, leather footwear, bags, and accessories available for Abuja delivery or free in-store pickup.',
   initialSearchQuery = '',
   initialCategory,
   initialSize,
@@ -367,8 +367,8 @@ export function FashionCatalogClient({
             No pieces match your current filters.
           </p>
           <p className="text-xs text-[#6E6E73]">
-            Try resetting your search or ask our Wuye Boutique team to check
-            in-store availability.
+            Try resetting your search or ask our Lifestyle Collections team to
+            check in-store availability.
           </p>
           <div className="flex flex-wrap justify-center gap-3">
             <button
@@ -381,7 +381,7 @@ export function FashionCatalogClient({
             </button>
             <a
               href={buildWhatsAppUrl(
-                `Hello Lifestyle Boutique (Suite 83, H&A Plaza, Wuye), I am looking for${
+                `Hello Lifestyle Collections (Suite 83, H&A Plaza, Wuye), I am looking for${
                   searchQuery.trim() ? ` "${searchQuery.trim()}"` : ' an item'
                 }.`
               )}
@@ -389,7 +389,7 @@ export function FashionCatalogClient({
               rel="noopener noreferrer"
               className="rounded-full border border-black/[0.1] bg-white px-4 py-2 text-xs font-semibold text-[#1B1B1D]"
             >
-              Ask Wuye Boutique Staff on WhatsApp
+              Ask Lifestyle Collections on WhatsApp
             </a>
           </div>
         </div>

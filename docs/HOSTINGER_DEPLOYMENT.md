@@ -1,6 +1,6 @@
 # Hostinger Tier 2 (Growth Unlimited) & PostgreSQL CMS Deployment Guide
 
-**Platform:** `LifestyleNG.com` — Lifestyle Corporate Networks Ltd. (Abuja, Nigeria)  
+**Platform:** `lifestyleng.org` — Lifestyle Corporate Networks Ltd. (Abuja, Nigeria)  
 **Target Environment:** Hostinger Tier 2 — Growth Unlimited (Node.js Web App + LiteSpeed + Custom Domain + Managed PostgreSQL + Protected `/admin` CMS)
 
 This guide walks through verifying the build locally, pushing to GitHub (`gentlemiles/lifestyleng`), deploying on Hostinger, connecting your managed PostgreSQL database, and securing Admin CMS login credentials.
@@ -76,17 +76,17 @@ node -e "const c=require('crypto'),s=c.randomBytes(16).toString('hex'),h=c.scryp
 | Variable | Value | Purpose |
 | --- | --- | --- |
 | `NODE_ENV` | `production` | Enables production security & secure cookies |
-| `NEXT_PUBLIC_APP_URL` | `https://lifestyleng.com` | Canonical domain & OpenGraph URLs |
+| `NEXT_PUBLIC_APP_URL` | `https://lifestyleng.org` | Canonical domain & OpenGraph URLs |
 | `NEXT_PUBLIC_PAYMENT_MODE` | `sandbox` | Enables Bank Transfer & Sandbox checkout until Paystack keys are ready |
-| `NEXT_PUBLIC_WHATSAPP_PRIMARY` | `2348064912969` | Official Wuye / LifestyleNG WhatsApp concierge line |
+| `NEXT_PUBLIC_WHATSAPP_PRIMARY` | `2348064912969` | Official LifestyleNG WhatsApp concierge line |
 | `DATABASE_URL` | `postgresql://user:pass@host:5432/dbname?sslmode=require` | Managed PostgreSQL for permanent CMS persistence (`cms_state` table is auto-created on first run) |
-| `ADMIN_EMAIL` | `admin@lifestyleng.com` | Authorized administrator email for `/admin/login` |
+| `ADMIN_EMAIL` | `admin@lifestyleng.org` | Authorized administrator email for `/admin/login` |
 | `ADMIN_PASSWORD_HASH` | `<saltHex:hashHex>` | Salted scrypt hash generated in Step 4 |
 | `SESSION_SECRET` | `<64-char hex>` | Signs `HttpOnly` `lifestyleng_session` cookies |
 | `CRON_SECRET` | `<random secret>` | Secures `/api/cron/release-stock` |
 
-5. Click **Deploy**, connect **`lifestyleng.com`** under **Websites → Domains**, and enable **Force HTTPS** under **Security → SSL**.
-6. Sign in privately at **`https://lifestyleng.com/admin/login`** to manage products, Wuye inventory, apartments/rooms, car hire fleet, and pages.
+5. Click **Deploy**, connect **`lifestyleng.org`** under **Websites → Domains**, and enable **Force HTTPS** under **Security → SSL**.
+6. Sign in privately at **`https://lifestyleng.org/admin/login`** to manage products, inventory, apartments/rooms, car hire fleet, and pages.
 
 ---
 
