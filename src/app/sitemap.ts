@@ -1,12 +1,11 @@
 import type { MetadataRoute } from 'next';
+import { resolveAppUrl } from '@/lib/app-url';
 import {
   getFashionCatalog,
   getStayPropertiesCatalog,
 } from '@/server/queries/catalog';
 
-const SITE_URL =
-  process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/+$/, '') ||
-  'https://lifestyleng.org';
+const SITE_URL = resolveAppUrl(process.env.NEXT_PUBLIC_APP_URL);
 
 export const dynamic = 'force-dynamic';
 

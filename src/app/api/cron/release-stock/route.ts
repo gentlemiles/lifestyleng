@@ -1,12 +1,15 @@
 import { NextResponse } from 'next/server';
-import { env } from '@/env';
-import { db } from '@/lib/db';
 import { inventoryLevels, orderItems, orders } from '@/lib/db/schema';
 import { and, eq, lt, sql } from 'drizzle-orm';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: Request): Promise<NextResponse> {
+  const [{ env }, { db }] = await Promise.all([
+    import('@/env'),
+    import('@/lib/db'),
+  ]);
+
   const authHeader = req.headers.get('authorization');
   if (authHeader !== `Bearer ${env.CRON_SECRET}`) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });

@@ -1,5 +1,6 @@
 import { createEnv } from '@t3-oss/env-nextjs';
 import { z } from 'zod';
+import { nextPublicAppUrlSchema } from '@/lib/app-url';
 
 export const env = createEnv({
   server: {
@@ -52,10 +53,7 @@ export const env = createEnv({
       .default('lifestyleng_cron_sweeper_secret_2026'),
   },
   client: {
-    NEXT_PUBLIC_APP_URL: z
-      .string()
-      .url()
-      .default('https://lifestyleng.org'),
+    NEXT_PUBLIC_APP_URL: nextPublicAppUrlSchema,
     NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY: z
       .string()
       .startsWith('pk_')
