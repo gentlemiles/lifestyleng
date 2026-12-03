@@ -4,6 +4,7 @@ export default defineConfig({
   schema: './src/lib/db/schema.ts',
   out: './drizzle',
   dialect: 'postgresql',
+  tablesFilter: ['!cms_state'],
   dbCredentials: {
     url:
       process.env.DATABASE_URL ??

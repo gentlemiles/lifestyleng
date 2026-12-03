@@ -507,11 +507,5 @@ export const adminAuditLogs = pgTable('admin_audit_logs', {
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });
 
-// --- 8. PERSISTENT CMS STORE SNAPSHOT (HOSTINGER MANAGED POSTGRESQL) ---
-export const cmsState = pgTable('cms_state', {
-  id: text('id').primaryKey(),
-  payload: jsonb('payload').notNull(),
-  updatedAt: timestamp('updated_at', { withTimezone: true })
-    .defaultNow()
-    .notNull(),
-});
+// Note: `cms_state` is managed outside Drizzle by `src/server/services/cms-store.ts`
+// and excluded via `tablesFilter: ['!cms_state']` in `drizzle.config.ts`.
