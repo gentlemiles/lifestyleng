@@ -12,6 +12,8 @@ export interface StagedMediaEntry extends OptimizedImageResult {
   token: string;
   clientId: string;
   vertical: ClientMediaVertical;
+  originalFile?: File;
+  nameHint?: string;
 }
 
 const stagedRegistry = new Map<string, StagedMediaEntry>();
@@ -43,7 +45,8 @@ export function isStagedMediaToken(value: string | undefined | null): boolean {
 
 export function stageOptimizedImage(
   vertical: ClientMediaVertical,
-  optimized: OptimizedImageResult
+  optimized: OptimizedImageResult,
+  meta?: { originalFile?: File; nameHint?: string }
 ): StagedMediaEntry {
   const clientId = makeClientId();
   const token = `${STAGED_MEDIA_PREFIX}${vertical}/${clientId}`;
@@ -52,6 +55,8 @@ export function stageOptimizedImage(
     token,
     clientId,
     vertical,
+    originalFile: meta?.originalFile,
+    nameHint: meta?.nameHint,
   };
   stagedRegistry.set(token, entry);
   return entry;
@@ -97,6 +102,10 @@ export function getSessionUploadedLibraryAssets() {
   return Array.from(sessionUploadedAssets.values());
 }
 
+export function removeSessionUploadedLibraryAsset(url: string): void {
+  sessionUploadedAssets.delete(url);
+}
+
 export interface CommitStagedMediaResult {
   urlMap: Record<string, string>;
   uploadedCount: number;
@@ -137,7 +146,7 @@ export async function commitStagedMediaValues(
     entriesByVertical.set(entry.vertical, existing);
   }
 
-  onStatusChange?.('Optimizing & uploading photos...');
+  onStatusChange?.('Uploading & optimizing photos...');
 
   const urlMap: Record<string, string> = {};
   let uploadedCount = 0;

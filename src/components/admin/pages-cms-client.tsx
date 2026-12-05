@@ -196,7 +196,7 @@ export function PagesCmsClient({
         type: 'success',
         message:
           uploadedCount > 0
-            ? 'Saved! Changes are live now (site refresh completes in ~45s).'
+            ? 'Saved! Photos are live now (site refresh completes in ~45s).'
             : `Saved "${updated.pageName}" (${updated.path}). Changes are live on the storefront.`,
       });
       notifyStorefrontSync();

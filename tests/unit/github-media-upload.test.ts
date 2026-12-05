@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   VERTICAL_IMAGE_TARGETS,
+  clampCropRect,
   computeFitDimensions,
   generateCleanWebpFilename,
   sanitizeImageBaseName,
@@ -8,12 +9,20 @@ import {
 import {
   SAFE_WEBP_FILENAME_REGEX,
   commitMediaBatchToGithub,
+  deleteMediaFileFromGithub,
   isValidUploadVertical,
   isValidWebpMagicBytes,
   resolveActiveUploadProvider,
+  validateDeletableMediaPath,
   validateProxyMediaPath,
 } from '@/server/services/github-media';
+import {
+  findCmsMediaReferences,
+  scanCmsMediaUsage,
+} from '@/server/services/media-usage';
 import { POST as commitMediaRoute } from '@/app/api/admin/media/commit/route';
+import { POST as deleteMediaRoute } from '@/app/api/admin/media/delete/route';
+import { GET as listAdminMediaRoute } from '@/app/api/admin/media/route';
 import { GET as proxyMediaRoute } from '@/app/api/media/[...path]/route';
 import { setTestAdminSessionOverride } from '@/server/auth/guards';
 
@@ -78,6 +87,17 @@ describe('Client Image Optimizer Helpers & Vertical Targets', () => {
         VERTICAL_IMAGE_TARGETS.products.maxHeight
       )
     ).toEqual({ width: 833, height: 1250 });
+
+    // Default vertical aspect presets & crop clamping
+    expect(VERTICAL_IMAGE_TARGETS.connectivity.defaultAspect).toBe('1:1');
+    expect(VERTICAL_IMAGE_TARGETS.products.aspectPresets).toContain('4:5');
+    expect(VERTICAL_IMAGE_TARGETS.stays.defaultAspect).toBe('3:2');
+    expect(VERTICAL_IMAGE_TARGETS.fleet.defaultAspect).toBe('3:2');
+    expect(VERTICAL_IMAGE_TARGETS.pages.defaultAspect).toBe('16:9');
+
+    expect(
+      clampCropRect({ x: -20, y: 100, width: 2500, height: 900 }, 1200, 800)
+    ).toEqual({ x: 0, y: 100, width: 1200, height: 700 });
   });
 });
 
@@ -378,5 +398,282 @@ describe('API Routes: /api/admin/media/commit & /api/media/[...path]', () => {
     );
     expect(res.status).toBe(404);
     expect(res.headers.get('Cache-Control')).toBe('no-store');
+  });
+});
+
+describe('CMS Media Usage Scanner & Guarded Library Deletion', () => {
+  afterEach(() => {
+    setTestAdminSessionOverride(false);
+  });
+
+  it('scans all cms_state divisions and normalizes URLs when reporting usedBy labels', () => {
+    const mockStore = {
+      products: [
+        {
+          id: 'p1',
+          division: 'MTN_SERVICES' as const,
+          subPillar: 'MTN_HARDWARE' as const,
+          slug: 'mtn-5g-mifi',
+          title: 'MTN 5G Pocket MiFi',
+          description: 'Portable 5G',
+          basePriceKobo: 6_300_000,
+          images: [
+            '/images/connectivity/mtn-5g-mifi-01.webp',
+            'https://lifestyleng.org/images/connectivity/shared.webp?v=2',
+          ],
+          specifications: {},
+          isWuyePickupEligible: true,
+          variants: [],
+        },
+      ],
+      stayProperties: [
+        {
+          id: 's1',
+          slug: 'kaura-duplex',
+          title: '2-Bed Estate Suite',
+          subtitle: 'Kaura',
+          category: 'Executive Suite',
+          district: 'Kaura',
+          estateName: 'Prince & Princess',
+          address: 'Kaura, Abuja',
+          bedrooms: 2,
+          bathrooms: 2,
+          maxGuests: 4,
+          livingRoomSizeSqm: 20,
+          defaultEnsuiteSizeSqm: 3,
+          nightlyRateKobo: 12_000_000,
+          weeklyRateKobo: 70_000_000,
+          monthlyRateKobo: 250_000_000,
+          cautionDepositKobo: 5_000_000,
+          aboutIntro: '',
+          ourPromise: '',
+          amenityGroups: [],
+          rooms: [
+            {
+              id: 'r1',
+              name: 'Master Suite',
+              roomSizeSqm: 18,
+              ensuiteSizeSqm: 3,
+              bedType: 'King',
+              occupancy: 2,
+              nightlyRateKobo: 6_000_000,
+              imageUrl: '/images/stays/master-suite-01.webp',
+            },
+          ],
+          amenities: [],
+          images: ['/images/stays/suite-hero-01.webp'],
+          isFlagship: false,
+          blockedDates: [],
+        },
+      ],
+      fleetVehicles: [
+        {
+          id: 'f1',
+          slug: 'prado-txl',
+          name: 'Toyota Prado TXL',
+          category: 'LUXURY_SUV' as const,
+          hourlyRateKobo: 2_500_000,
+          dailyIntraCityRateKobo: 9_000_000,
+          airportTransferRateKobo: 5_000_000,
+          interStateDailyRateKobo: 15_000_000,
+          passengerCapacity: 5,
+          luggageCapacity: 4,
+          imageUrl: '/images/fleet/prado-01.webp',
+          isAvailable: true,
+        },
+      ],
+      pages: [
+        {
+          path: '/' as const,
+          pageName: 'Homepage',
+          heroEyebrow: 'Abuja',
+          heroHeadline: 'LifestyleNG',
+          heroDescription: 'Unified platform',
+          primaryCtaText: 'Shop',
+          primaryCtaHref: '/shop/clothes',
+          heroTiles: [
+            {
+              id: 't1',
+              label: 'Connectivity Tile',
+              imageUrl: '/images/connectivity/shared.webp',
+              href: '/connectivity',
+            },
+          ],
+          customSections: [
+            {
+              id: 'sec1',
+              title: 'Promo Banner',
+              description: 'Save',
+              imageUrl: '/images/pages/promo-01.webp',
+            },
+          ],
+          updatedAt: new Date().toISOString(),
+        },
+      ],
+    };
+
+    const usage = scanCmsMediaUsage(mockStore);
+    expect(usage.get('/images/connectivity/mtn-5g-mifi-01.webp')).toEqual([
+      'MTN 5G Pocket MiFi',
+    ]);
+    expect(usage.get('/images/connectivity/shared.webp')).toEqual([
+      'Homepage: Connectivity Tile',
+      'MTN 5G Pocket MiFi',
+    ]);
+    expect(usage.get('/images/stays/master-suite-01.webp')).toEqual([
+      '2-Bed Estate Suite (Master Suite)',
+    ]);
+    expect(usage.get('/images/fleet/prado-01.webp')).toEqual([
+      'Toyota Prado TXL',
+    ]);
+    expect(usage.get('/images/pages/promo-01.webp')).toEqual([
+      'Homepage: Promo Banner',
+    ]);
+    expect(
+      findCmsMediaReferences(mockStore, '/images/products/unused-item.webp')
+    ).toEqual([]);
+  });
+
+  it('strictly validates deletable library paths and executes GitHub SHA lookup + DELETE', async () => {
+    expect(
+      validateDeletableMediaPath('/images/products/loafers-20261205-a1b2.webp')
+        .valid
+    ).toBe(true);
+    expect(validateDeletableMediaPath('/images/lcn-logo-full.png').valid).toBe(
+      false
+    );
+    expect(
+      validateDeletableMediaPath('/images/stays/prince-and-princess/hero.webp')
+        .valid
+    ).toBe(false);
+    expect(
+      validateDeletableMediaPath('/images/products/../.env').valid
+    ).toBe(false);
+
+    const calls: Array<{ url: string; method: string; body?: unknown }> = [];
+    const mockFetch = vi.fn(
+      async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+        const url = String(input);
+        const method = init?.method ?? 'GET';
+        const body =
+          typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
+        calls.push({ url, method, body });
+
+        if (method === 'GET') {
+          return new Response(JSON.stringify({ sha: 'file-blob-sha-99' }), {
+            status: 200,
+          });
+        }
+        return new Response(
+          JSON.stringify({ commit: { sha: 'delete-commit-sha-42' } }),
+          { status: 200 }
+        );
+      }
+    ) as unknown as typeof fetch;
+
+    const deleted = await deleteMediaFileFromGithub({
+      path: '/images/products/old-item-20261205-1234.webp',
+      config: {
+        token: 'github_pat_test',
+        owner: 'gentlemiles',
+        repo: 'lifestyleng',
+        fullRepo: 'gentlemiles/lifestyleng',
+        branch: 'main',
+      },
+      fetchImpl: mockFetch,
+    });
+
+    expect(deleted).toEqual({
+      deletedPath: '/images/products/old-item-20261205-1234.webp',
+      commitSha: 'delete-commit-sha-42',
+    });
+    expect(calls[1]?.method).toBe('DELETE');
+    expect(calls[1]?.body).toEqual({
+      message: 'chore(media): delete unused old-item-20261205-1234.webp via CMS',
+      sha: 'file-blob-sha-99',
+      branch: 'main',
+    });
+  });
+
+  it('blocks deleting an in-use file via POST /api/admin/media/delete with HTTP 409 and returns inUse metadata in GET /api/admin/media', async () => {
+    setTestAdminSessionOverride(false);
+    const unauth = await deleteMediaRoute(
+      new Request('http://localhost/api/admin/media/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          path: '/images/connectivity/mtn-5g-router-studio-01.webp',
+        }),
+      })
+    );
+    expect(unauth.status).toBe(401);
+
+    setTestAdminSessionOverride(true);
+
+    // Invalid path rejected with 400
+    const badPath = await deleteMediaRoute(
+      new Request('http://localhost/api/admin/media/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ path: '/images/../../.env' }),
+      })
+    );
+    expect(badPath.status).toBe(400);
+
+    // In-use seeded MTN router image MUST return 409 Conflict with usedBy labels
+    const inUseRes = await deleteMediaRoute(
+      new Request('http://localhost/api/admin/media/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          path: '/images/connectivity/mtn-5g-router-studio-01.webp',
+        }),
+      })
+    );
+    expect(inUseRes.status).toBe(409);
+    const inUseBody = (await inUseRes.json()) as {
+      error: string;
+      usedBy: string[];
+    };
+    expect(inUseBody.error).toBe('File is still in use');
+    expect(inUseBody.usedBy).toContain('MTN 5G Broadband Router');
+
+    // GET /api/admin/media attaches inUse & usedBy accurately
+    const listRes = await listAdminMediaRoute();
+    expect(listRes.status).toBe(200);
+    const listBody = (await listRes.json()) as {
+      assets: Array<{
+        url: string;
+        inUse: boolean;
+        usedBy: string[];
+        canDelete: boolean;
+      }>;
+    };
+    const routerAsset = listBody.assets.find(
+      (a) => a.url === '/images/connectivity/mtn-5g-router-studio-01.webp'
+    );
+    expect(routerAsset?.inUse).toBe(true);
+    expect(routerAsset?.usedBy).toContain('MTN 5G Broadband Router');
+    expect(routerAsset?.canDelete).toBe(false);
+
+    // Unused valid path returns 503 when GITHUB_MEDIA_TOKEN is unset
+    const prevToken = process.env.GITHUB_MEDIA_TOKEN;
+    delete process.env.GITHUB_MEDIA_TOKEN;
+    try {
+      const res503 = await deleteMediaRoute(
+        new Request('http://localhost/api/admin/media/delete', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            path: '/images/products/unused-sample-20261205-abcd.webp',
+          }),
+        })
+      );
+      expect(res503.status).toBe(503);
+    } finally {
+      if (prevToken !== undefined) {
+        process.env.GITHUB_MEDIA_TOKEN = prevToken;
+      }
+    }
   });
 });

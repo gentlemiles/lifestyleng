@@ -476,7 +476,7 @@ export function StaysCmsClient({
         type: 'success',
         message:
           uploadedCount > 0
-            ? 'Saved! Changes are live now (site refresh completes in ~45s).'
+            ? 'Saved! Photos are live now (site refresh completes in ~45s).'
             : `Saved apartment "${saved.title}" (${saved.rooms.length} room options). Live on /stays.`,
       });
       notifyStorefrontSync();

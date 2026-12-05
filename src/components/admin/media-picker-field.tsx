@@ -3,27 +3,33 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
+  Crop,
   FolderOpen,
   Image as ImageIcon,
   Link2,
   Loader2,
   RefreshCw,
   Search,
+  Trash2,
   Upload,
   X,
 } from 'lucide-react';
 import {
   optimizeImageFileToWebp,
+  validateRawImageFile,
   type ClientMediaVertical,
+  type CropRect,
 } from '@/lib/client-image-optimizer';
 import {
   getDisplaySrcForFieldValue,
   getSessionUploadedLibraryAssets,
   getStagedMediaEntry,
   isStagedMediaToken,
+  removeSessionUploadedLibraryAsset,
   removeStagedMediaEntry,
   stageOptimizedImage,
 } from '@/lib/staged-media';
+import { ImageCropModal } from '@/components/admin/ImageCropModal';
 
 export interface AdminMediaAsset {
   url: string;
@@ -32,6 +38,9 @@ export interface AdminMediaAsset {
   subPath: string;
   sizeBytes: number;
   extension: string;
+  inUse?: boolean;
+  usedBy?: string[];
+  canDelete?: boolean;
 }
 
 interface MediaLibraryPayload {
@@ -85,9 +94,14 @@ async function fetchAdminMediaLibrary(
 
 function mergeWithSessionAssets(assets: AdminMediaAsset[]): AdminMediaAsset[] {
   const seen = new Set(assets.map((a) => a.url));
-  const extras = getSessionUploadedLibraryAssets().filter(
-    (a) => !seen.has(a.url)
-  );
+  const extras: AdminMediaAsset[] = getSessionUploadedLibraryAssets()
+    .filter((a) => !seen.has(a.url))
+    .map((a) => ({
+      ...a,
+      inUse: true,
+      usedBy: ['Uploaded this session'],
+      canDelete: false,
+    }));
   return [...extras, ...assets];
 }
 
@@ -144,15 +158,25 @@ function ExistingLibraryModal({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [activeFolder, setActiveFolder] = useState<string>(initialFolder);
   const [searchQuery, setSearchQuery] = useState('');
+  const [assetToDelete, setAssetToDelete] = useState<AdminMediaAsset | null>(
+    null
+  );
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteFeedback, setDeleteFeedback] = useState<{
+    type: 'success' | 'error';
+    message: string;
+  } | null>(null);
 
-  async function loadMedia(forceRefresh = false) {
+  async function loadMedia(forceRefresh = true) {
     setIsLoading(true);
     setLoadError(null);
     try {
       const payload = await fetchAdminMediaLibrary(forceRefresh);
       setAssets(mergeWithSessionAssets(payload.assets));
     } catch {
-      setLoadError('Could not load existing photos. Please refresh and try again.');
+      setLoadError(
+        'Could not load existing photos. Please refresh and try again.'
+      );
     } finally {
       setIsLoading(false);
     }
@@ -161,9 +185,65 @@ function ExistingLibraryModal({
   useEffect(() => {
     if (isOpen) {
       setActiveFolder(initialFolder);
-      void loadMedia(false);
+      setDeleteFeedback(null);
+      setAssetToDelete(null);
+      void loadMedia(true);
     }
   }, [isOpen, initialFolder]);
+
+  async function handleConfirmDeleteAsset() {
+    if (!assetToDelete) return;
+    setIsDeleting(true);
+    setDeleteFeedback(null);
+
+    try {
+      const res = await fetch('/api/admin/media/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ path: assetToDelete.url }),
+      });
+
+      const payload = (await res.json().catch(() => ({}))) as {
+        deletedPath?: string;
+        error?: string;
+        usedBy?: string[];
+      };
+
+      if (!res.ok) {
+        const usageDetail =
+          Array.isArray(payload.usedBy) && payload.usedBy.length > 0
+            ? ` Unlink from ${payload.usedBy.join(', ')} first.`
+            : '';
+        setDeleteFeedback({
+          type: 'error',
+          message: `${payload.error || 'Could not delete image.'}${usageDetail}`,
+        });
+        setAssetToDelete(null);
+        if (res.status === 409) {
+          void loadMedia(true);
+        }
+        return;
+      }
+
+      const removedUrl = assetToDelete.url;
+      removeSessionUploadedLibraryAsset(removedUrl);
+      setAssets((prev) => prev.filter((a) => a.url !== removedUrl));
+      invalidateAdminMediaLibraryCache();
+      setAssetToDelete(null);
+      setDeleteFeedback({
+        type: 'success',
+        message: `Permanently deleted "${assetToDelete.filename}" from the library. Site refresh completes in ~45s.`,
+      });
+    } catch {
+      setDeleteFeedback({
+        type: 'error',
+        message: 'Unable to delete file right now. Please try again.',
+      });
+      setAssetToDelete(null);
+    } finally {
+      setIsDeleting(false);
+    }
+  }
 
   const folderTabs = useMemo(() => {
     const base = [
@@ -189,7 +269,8 @@ function ExistingLibraryModal({
       const matchesSearch =
         !q ||
         asset.filename.toLowerCase().includes(q) ||
-        asset.subPath.toLowerCase().includes(q);
+        asset.subPath.toLowerCase().includes(q) ||
+        (asset.usedBy ?? []).some((label) => label.toLowerCase().includes(q));
       return matchesFolder && matchesSearch;
     });
   }, [assets, activeFolder, searchQuery]);
@@ -203,14 +284,15 @@ function ExistingLibraryModal({
       aria-label={`Select photo for ${title}`}
       className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4"
     >
-      <div className="flex max-h-[85vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-2xl">
+      <div className="relative flex max-h-[86vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-2xl">
         <div className="flex items-center justify-between border-b border-neutral-200 px-5 py-3.5">
           <div>
             <h3 className="text-sm font-bold text-neutral-950">
-              Existing Photo Library
+              Media Library
             </h3>
             <p className="text-[11px] text-neutral-500">
-              Reuse a photo already uploaded to your website.
+              Click any photo to reuse it. Unused files can be permanently
+              deleted here.
             </p>
           </div>
           <div className="flex items-center gap-1.5">
@@ -262,26 +344,47 @@ function ExistingLibraryModal({
             })}
           </div>
 
-          <div className="relative w-full sm:w-52">
+          <div className="relative w-full sm:w-56">
             <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-neutral-400" />
             <input
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search photo name..."
+              placeholder="Search filename or listing..."
               className="w-full rounded-md border border-neutral-300 bg-white py-1.5 pl-8 pr-2.5 text-xs text-neutral-900"
             />
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-5">
+        <div className="flex-1 space-y-3 overflow-y-auto p-5">
+          {deleteFeedback ? (
+            <div
+              role="status"
+              className={`flex items-center justify-between rounded-md border px-3.5 py-2.5 text-xs font-medium ${
+                deleteFeedback.type === 'success'
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                  : 'border-red-200 bg-red-50 text-red-800'
+              }`}
+            >
+              <span>{deleteFeedback.message}</span>
+              <button
+                type="button"
+                onClick={() => setDeleteFeedback(null)}
+                aria-label="Dismiss notice"
+                className="ml-2 text-current opacity-60 hover:opacity-100"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          ) : null}
+
           {loadError ? (
             <div className="rounded-md border border-red-200 bg-red-50 p-4 text-xs text-red-700">
               {loadError}
             </div>
           ) : isLoading && assets.length === 0 ? (
             <p className="py-12 text-center text-xs text-neutral-500">
-              Loading saved photos...
+              Loading Media Library...
             </p>
           ) : filteredAssets.length === 0 ? (
             <div className="space-y-2 rounded-lg border border-dashed border-neutral-300 bg-neutral-50 p-8 text-center">
@@ -307,59 +410,209 @@ function ExistingLibraryModal({
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
               {filteredAssets.map((asset) => {
                 const isSelected = selectedUrls.includes(asset.url);
+                const usedBy = asset.usedBy ?? [];
+                const inUse = Boolean(asset.inUse) || usedBy.length > 0;
+                const canDelete = Boolean(asset.canDelete) && !inUse;
+                const usedBySummary = usedBy.join(', ');
+
                 return (
-                  <button
+                  <div
                     key={asset.url}
-                    type="button"
-                    onClick={() => {
-                      onSelect(asset.url);
-                      onClose();
-                    }}
-                    className={`group flex flex-col overflow-hidden rounded-lg border text-left transition ${
+                    className={`group flex flex-col justify-between overflow-hidden rounded-lg border bg-white text-left transition ${
                       isSelected
                         ? 'border-neutral-950 ring-2 ring-neutral-950/20'
                         : 'border-neutral-200 hover:border-neutral-400'
                     }`}
                   >
-                    <div className="relative aspect-[4/3] w-full overflow-hidden bg-neutral-100">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={asset.url}
-                        alt={asset.filename}
-                        loading="lazy"
-                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                      />
-                      {isSelected ? (
-                        <span className="absolute right-1.5 top-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-neutral-950 text-white">
-                          <Check className="h-3 w-3" />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onSelect(asset.url);
+                        onClose();
+                      }}
+                      className="flex flex-1 flex-col text-left"
+                    >
+                      <div className="relative aspect-[4/3] w-full overflow-hidden bg-neutral-100">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={asset.url}
+                          alt={asset.filename}
+                          loading="lazy"
+                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        />
+                        <span
+                          title={
+                            inUse
+                              ? `Used in: ${usedBySummary}`
+                              : 'Not linked to any listing'
+                          }
+                          className={`absolute left-1.5 top-1.5 rounded-full px-2 py-0.5 text-[10px] font-bold shadow-xs ${
+                            inUse
+                              ? 'bg-emerald-600/95 text-white'
+                              : 'bg-white/95 text-neutral-700'
+                          }`}
+                        >
+                          {inUse ? 'In use' : 'Unused'}
                         </span>
-                      ) : null}
-                    </div>
-                    <div className="space-y-0.5 p-2">
-                      <p
-                        title={asset.subPath}
-                        className="truncate text-[11px] font-semibold text-neutral-900"
-                      >
-                        {asset.filename}
-                      </p>
-                      <div className="flex items-center justify-between text-[10px] text-neutral-500">
-                        <span className="truncate">
-                          {FOLDER_LABELS[asset.folder] ?? asset.folder}
-                        </span>
-                        <span className="shrink-0 tabular-nums">
-                          {formatFileSizeKb(asset.sizeBytes)}
-                        </span>
+                        {isSelected ? (
+                          <span className="absolute right-1.5 top-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-neutral-950 text-white">
+                            <Check className="h-3 w-3" />
+                          </span>
+                        ) : null}
                       </div>
+
+                      <div className="space-y-1 p-2">
+                        <p
+                          title={asset.subPath}
+                          className="truncate text-[11px] font-semibold text-neutral-900"
+                        >
+                          {asset.filename}
+                        </p>
+                        <div className="flex items-center justify-between text-[10px] text-neutral-500">
+                          <span className="truncate">
+                            {FOLDER_LABELS[asset.folder] ?? asset.folder}
+                          </span>
+                          <span className="shrink-0 tabular-nums">
+                            {formatFileSizeKb(asset.sizeBytes)}
+                          </span>
+                        </div>
+                        {inUse ? (
+                          <p
+                            title={usedBySummary}
+                            className="line-clamp-1 text-[10px] text-emerald-700"
+                          >
+                            {usedBySummary}
+                          </p>
+                        ) : (
+                          <p className="text-[10px] text-neutral-400">
+                            Not used on any listing
+                          </p>
+                        )}
+                      </div>
+                    </button>
+
+                    {/* Manual permanent delete footer (strictly disabled while In use) */}
+                    <div className="flex items-center justify-between border-t border-neutral-100 bg-neutral-50/70 px-2 py-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onSelect(asset.url);
+                          onClose();
+                        }}
+                        className="text-[10px] font-semibold text-neutral-800 hover:underline"
+                      >
+                        Use Photo
+                      </button>
+
+                      {inUse ? (
+                        <button
+                          type="button"
+                          disabled
+                          title={`Unlink from ${usedBySummary} before deleting`}
+                          aria-label={`Cannot delete ${asset.filename}: in use by ${usedBySummary}`}
+                          className="inline-flex cursor-not-allowed items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium text-neutral-400"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                          <span>In use</span>
+                        </button>
+                      ) : canDelete ? (
+                        <button
+                          type="button"
+                          onClick={() => setAssetToDelete(asset)}
+                          title="Delete unused image from library"
+                          aria-label={`Delete ${asset.filename} from library`}
+                          className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold text-red-600 transition hover:bg-red-50"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                          <span>Delete</span>
+                        </button>
+                      ) : (
+                        <span
+                          title="Protected system or preset asset"
+                          className="text-[10px] text-neutral-400"
+                        >
+                          Protected
+                        </span>
+                      )}
                     </div>
-                  </button>
+                  </div>
                 );
               })}
             </div>
           )}
         </div>
+
+        {/* Explicit Permanent Delete Confirmation Overlay */}
+        {assetToDelete ? (
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-label="Confirm permanent image deletion"
+            className="absolute inset-0 z-20 flex items-center justify-center bg-black/55 p-4"
+          >
+            <div className="w-full max-w-md space-y-4 rounded-xl border border-neutral-200 bg-white p-5 shadow-2xl">
+              <div className="flex items-start gap-3">
+                <div className="h-14 w-14 shrink-0 overflow-hidden rounded-md border border-neutral-200 bg-neutral-100">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={assetToDelete.url}
+                    alt={assetToDelete.filename}
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+                <div className="min-w-0 space-y-1">
+                  <h4 className="text-sm font-bold text-neutral-950">
+                    Delete from Library?
+                  </h4>
+                  <p className="truncate text-[11px] font-medium text-neutral-600">
+                    {assetToDelete.filename}
+                  </p>
+                  <p className="text-xs text-neutral-700">
+                    Permanently delete this unused image from the library? This
+                    triggers a ~45s site refresh.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  disabled={isDeleting}
+                  onClick={() => setAssetToDelete(null)}
+                  className="rounded-md border border-neutral-300 px-3.5 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={isDeleting}
+                  onClick={() => void handleConfirmDeleteAsset()}
+                  className="inline-flex items-center gap-1.5 rounded-md bg-red-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+                >
+                  {isDeleting ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Trash2 className="h-3.5 w-3.5" />
+                  )}
+                  <span>
+                    {isDeleting ? 'Deleting...' : 'Delete Permanently'}
+                  </span>
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : null}
       </div>
     </div>
   );
+}
+
+interface CropQueueState {
+  files: File[];
+  index: number;
+  stagedTokens: string[];
+  mode: 'upload' | 'recrop';
+  recropToken?: string;
 }
 
 export interface MediaPickerFieldProps {
@@ -402,6 +655,7 @@ export function MediaPickerField({
   const [isDragging, setIsDragging] = useState(false);
   const [isOptimizing, setIsOptimizing] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [cropQueue, setCropQueue] = useState<CropQueueState | null>(null);
 
   const vertical = resolveVerticalFromFolder(defaultFolder);
   const stagedEntry = getStagedMediaEntry(value);
@@ -409,36 +663,82 @@ export function MediaPickerField({
   const displaySrc = getDisplaySrcForFieldValue(value);
   const supportsMultiple = typeof onAdditionalPhotosStaged === 'function';
 
-  async function processFiles(fileList: FileList | File[]) {
-    const files = Array.from(fileList);
-    if (files.length === 0) return;
+  function enqueueFilesForCrop(fileList: FileList | File[]) {
+    const incoming = Array.from(fileList);
+    if (incoming.length === 0) return;
 
     setUploadError(null);
+    const selected = supportsMultiple ? incoming.slice(0, 10) : [incoming[0]!];
+
+    for (const file of selected) {
+      const err = validateRawImageFile(file);
+      if (err) {
+        setUploadError(err);
+        if (fileInputRef.current) fileInputRef.current.value = '';
+        return;
+      }
+    }
+
+    setCropQueue({
+      files: selected,
+      index: 0,
+      stagedTokens: [],
+      mode: 'upload',
+    });
+
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  }
+
+  function applyCompletedTokens(tokens: string[], mode: 'upload' | 'recrop') {
+    const firstToken = tokens[0];
+    if (firstToken) {
+      if (isStagedMediaToken(value)) {
+        removeStagedMediaEntry(value);
+      }
+      onChange(firstToken);
+    }
+
+    if (mode === 'upload' && supportsMultiple && tokens.length > 1) {
+      onAdditionalPhotosStaged(tokens.slice(1));
+    }
+  }
+
+  async function processSingleQueuedFile(cropRect?: CropRect) {
+    if (!cropQueue) return;
+    const activeFile = cropQueue.files[cropQueue.index];
+    if (!activeFile) {
+      setCropQueue(null);
+      return;
+    }
+
     setIsOptimizing(true);
+    setUploadError(null);
 
     try {
-      const filesToProcess = supportsMultiple ? files.slice(0, 10) : [files[0]!];
-      const stagedTokens: string[] = [];
+      const optimized = await optimizeImageFileToWebp(activeFile, {
+        vertical,
+        nameHint: nameHint?.trim() || undefined,
+        cropRect,
+      });
+      const entry = stageOptimizedImage(vertical, optimized, {
+        originalFile: activeFile,
+        nameHint: nameHint?.trim() || undefined,
+      });
 
-      for (const file of filesToProcess) {
-        const optimized = await optimizeImageFileToWebp(file, {
-          vertical,
-          nameHint: nameHint?.trim() || undefined,
+      const nextTokens = [...cropQueue.stagedTokens, entry.token];
+      const nextIndex = cropQueue.index + 1;
+
+      if (nextIndex >= cropQueue.files.length) {
+        applyCompletedTokens(nextTokens, cropQueue.mode);
+        setCropQueue(null);
+      } else {
+        setCropQueue({
+          ...cropQueue,
+          index: nextIndex,
+          stagedTokens: nextTokens,
         });
-        const entry = stageOptimizedImage(vertical, optimized);
-        stagedTokens.push(entry.token);
-      }
-
-      const firstToken = stagedTokens[0];
-      if (firstToken) {
-        if (isStagedMediaToken(value)) {
-          removeStagedMediaEntry(value);
-        }
-        onChange(firstToken);
-      }
-
-      if (supportsMultiple && stagedTokens.length > 1) {
-        onAdditionalPhotosStaged(stagedTokens.slice(1));
       }
     } catch (err) {
       setUploadError(
@@ -446,12 +746,71 @@ export function MediaPickerField({
           ? err.message
           : 'Could not optimize that photo. Please try a JPG, PNG, or WebP file.'
       );
+      for (const tok of cropQueue.stagedTokens) {
+        removeStagedMediaEntry(tok);
+      }
+      setCropQueue(null);
     } finally {
       setIsOptimizing(false);
-      if (fileInputRef.current) {
-        fileInputRef.current.value = '';
+    }
+  }
+
+  async function processRemainingWithoutCrop() {
+    if (!cropQueue) return;
+    setIsOptimizing(true);
+    setUploadError(null);
+
+    const nextTokens = [...cropQueue.stagedTokens];
+    try {
+      for (let i = cropQueue.index; i < cropQueue.files.length; i += 1) {
+        const f = cropQueue.files[i];
+        if (!f) continue;
+        const optimized = await optimizeImageFileToWebp(f, {
+          vertical,
+          nameHint: nameHint?.trim() || undefined,
+        });
+        const entry = stageOptimizedImage(vertical, optimized, {
+          originalFile: f,
+          nameHint: nameHint?.trim() || undefined,
+        });
+        nextTokens.push(entry.token);
+      }
+      applyCompletedTokens(nextTokens, cropQueue.mode);
+      setCropQueue(null);
+    } catch (err) {
+      setUploadError(
+        err instanceof Error
+          ? err.message
+          : 'Could not optimize one of the photos.'
+      );
+      for (const tok of nextTokens) {
+        removeStagedMediaEntry(tok);
+      }
+      setCropQueue(null);
+    } finally {
+      setIsOptimizing(false);
+    }
+  }
+
+  function handleCancelCropQueue() {
+    if (cropQueue) {
+      for (const tok of cropQueue.stagedTokens) {
+        removeStagedMediaEntry(tok);
       }
     }
+    setCropQueue(null);
+  }
+
+  function handleRecropStaged() {
+    if (!stagedEntry?.originalFile) return;
+    setUploadError(null);
+    setCropQueue({
+      files: [stagedEntry.originalFile],
+      index: 0,
+      stagedTokens: [],
+      mode: 'recrop',
+      recropToken: stagedEntry.token,
+    });
   }
 
   function handleClear() {
@@ -461,6 +820,8 @@ export function MediaPickerField({
     setUploadError(null);
     onChange('');
   }
+
+  const activeCropFile = cropQueue ? cropQueue.files[cropQueue.index] : null;
 
   return (
     <div className="space-y-2">
@@ -503,7 +864,7 @@ export function MediaPickerField({
             className="inline-flex items-center gap-1 rounded-md border border-neutral-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-neutral-800 transition hover:bg-neutral-50"
           >
             <FolderOpen className="h-3 w-3 text-[#006A6A]" />
-            <span>Browse Existing Library</span>
+            <span>Browse Library</span>
           </button>
 
           <button
@@ -525,7 +886,7 @@ export function MediaPickerField({
         multiple={supportsMultiple}
         onChange={(e) => {
           if (e.target.files) {
-            void processFiles(e.target.files);
+            enqueueFilesForCrop(e.target.files);
           }
         }}
         className="hidden"
@@ -542,7 +903,7 @@ export function MediaPickerField({
           e.preventDefault();
           setIsDragging(false);
           if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-            void processFiles(e.dataTransfer.files);
+            enqueueFilesForCrop(e.dataTransfer.files);
           }
         }}
         className={`rounded-lg border border-dashed transition ${
@@ -592,20 +953,39 @@ export function MediaPickerField({
                 <p className="text-[10px] text-neutral-500">
                   {isStaged
                     ? 'Ready — click Save to publish this photo.'
-                    : 'Drop a new photo here to replace it.'}
+                    : 'Drop a new photo to replace, or click × to unlink (keeps file in Media Library).'}
                 </p>
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={handleClear}
-              aria-label={`Remove ${label}`}
-              title="Remove photo"
-              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-500 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
+            <div className="flex shrink-0 items-center gap-1.5">
+              {isStaged && stagedEntry?.originalFile ? (
+                <button
+                  type="button"
+                  onClick={handleRecropStaged}
+                  aria-label={`Re-crop ${label}`}
+                  title="Crop or re-frame before saving"
+                  className="inline-flex h-7 items-center gap-1 rounded-full border border-neutral-300 bg-white px-2.5 text-[11px] font-semibold text-neutral-700 transition hover:bg-neutral-100"
+                >
+                  <Crop className="h-3 w-3 text-[#006A6A]" />
+                  <span>Crop</span>
+                </button>
+              ) : null}
+
+              <button
+                type="button"
+                onClick={handleClear}
+                aria-label={`Remove ${label}`}
+                title={
+                  isStaged
+                    ? 'Remove staged photo'
+                    : 'Remove from this item (keeps file in Media Library)'
+                }
+                className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-500 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
           </div>
         ) : (
           <button
@@ -623,8 +1003,8 @@ export function MediaPickerField({
               {isOptimizing
                 ? 'Optimizing photo...'
                 : supportsMultiple
-                  ? 'Drag & drop photo(s) here, or click to select (JPG, PNG, WebP)'
-                  : 'Drag & drop a photo here, or click to select (JPG, PNG, WebP)'}
+                  ? 'Drag & drop photo(s) here, or click to crop & upload (JPG, PNG, WebP)'
+                  : 'Drag & drop a photo here, or click to crop & upload (JPG, PNG, WebP)'}
             </span>
           </button>
         )}
@@ -640,7 +1020,9 @@ export function MediaPickerField({
             }
             onChange(e.target.value);
           }}
-          placeholder={placeholder ?? 'https://example.com/photo.jpg or /images/...'}
+          placeholder={
+            placeholder ?? 'https://example.com/photo.jpg or /images/...'
+          }
           className="w-full rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-xs text-neutral-900"
         />
       ) : null}
@@ -649,6 +1031,24 @@ export function MediaPickerField({
         <p role="alert" className="text-[11px] font-medium text-red-600">
           {uploadError}
         </p>
+      ) : null}
+
+      {activeCropFile && cropQueue ? (
+        <ImageCropModal
+          file={activeCropFile}
+          vertical={vertical}
+          currentIndex={cropQueue.index}
+          totalCount={cropQueue.files.length}
+          isProcessing={isOptimizing}
+          onCropConfirm={(rect) => void processSingleQueuedFile(rect)}
+          onUseFullImage={() => void processSingleQueuedFile(undefined)}
+          onSkipRemaining={
+            cropQueue.files.length > 1
+              ? () => void processRemainingWithoutCrop()
+              : undefined
+          }
+          onCancel={handleCancelCropQueue}
+        />
       ) : null}
 
       <ExistingLibraryModal
@@ -678,6 +1078,13 @@ export interface MultiPhotoGalleryFieldProps {
   maxPhotos?: number;
 }
 
+interface GalleryCropState {
+  files: File[];
+  index: number;
+  stagedTokens: string[];
+  recropIndex?: number;
+}
+
 export function MultiPhotoGalleryField({
   label,
   values,
@@ -691,8 +1098,9 @@ export function MultiPhotoGalleryField({
   const [isDragging, setIsDragging] = useState(false);
   const [isOptimizing, setIsOptimizing] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [cropState, setCropState] = useState<GalleryCropState | null>(null);
 
-  async function processFiles(fileList: FileList | File[]) {
+  function enqueueGalleryFiles(fileList: FileList | File[]) {
     const incoming = Array.from(fileList);
     if (incoming.length === 0) return;
 
@@ -703,30 +1111,120 @@ export function MultiPhotoGalleryField({
     }
 
     setUploadError(null);
-    setIsOptimizing(true);
-
-    try {
-      const nextTokens: string[] = [];
-      for (const file of incoming.slice(0, remainingSlots)) {
-        const optimized = await optimizeImageFileToWebp(file, {
-          vertical: defaultFolder,
-          nameHint: nameHint?.trim() || undefined,
-        });
-        const entry = stageOptimizedImage(defaultFolder, optimized);
-        nextTokens.push(entry.token);
+    const batch = incoming.slice(0, remainingSlots);
+    for (const file of batch) {
+      const err = validateRawImageFile(file);
+      if (err) {
+        setUploadError(err);
+        if (fileInputRef.current) fileInputRef.current.value = '';
+        return;
       }
-      onChange([...values, ...nextTokens]);
+    }
+
+    setCropState({
+      files: batch,
+      index: 0,
+      stagedTokens: [],
+    });
+
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  }
+
+  async function processGalleryFile(cropRect?: CropRect) {
+    if (!cropState) return;
+    const activeFile = cropState.files[cropState.index];
+    if (!activeFile) {
+      setCropState(null);
+      return;
+    }
+
+    setIsOptimizing(true);
+    setUploadError(null);
+    try {
+      const optimized = await optimizeImageFileToWebp(activeFile, {
+        vertical: defaultFolder,
+        nameHint: nameHint?.trim() || undefined,
+        cropRect,
+      });
+      const entry = stageOptimizedImage(defaultFolder, optimized, {
+        originalFile: activeFile,
+        nameHint: nameHint?.trim() || undefined,
+      });
+
+      if (typeof cropState.recropIndex === 'number') {
+        const oldToken = values[cropState.recropIndex];
+        if (oldToken && isStagedMediaToken(oldToken)) {
+          removeStagedMediaEntry(oldToken);
+        }
+        onChange(
+          values.map((v, i) => (i === cropState.recropIndex ? entry.token : v))
+        );
+        setCropState(null);
+        return;
+      }
+
+      const nextTokens = [...cropState.stagedTokens, entry.token];
+      const nextIndex = cropState.index + 1;
+      if (nextIndex >= cropState.files.length) {
+        onChange([...values, ...nextTokens]);
+        setCropState(null);
+      } else {
+        setCropState({
+          ...cropState,
+          index: nextIndex,
+          stagedTokens: nextTokens,
+        });
+      }
     } catch (err) {
       setUploadError(
         err instanceof Error
           ? err.message
           : 'Could not optimize one of the selected photos.'
       );
+      for (const tok of cropState.stagedTokens) {
+        removeStagedMediaEntry(tok);
+      }
+      setCropState(null);
     } finally {
       setIsOptimizing(false);
-      if (fileInputRef.current) {
-        fileInputRef.current.value = '';
+    }
+  }
+
+  async function processRemainingGalleryWithoutCrop() {
+    if (!cropState) return;
+    setIsOptimizing(true);
+    setUploadError(null);
+    const nextTokens = [...cropState.stagedTokens];
+    try {
+      for (let i = cropState.index; i < cropState.files.length; i += 1) {
+        const f = cropState.files[i];
+        if (!f) continue;
+        const optimized = await optimizeImageFileToWebp(f, {
+          vertical: defaultFolder,
+          nameHint: nameHint?.trim() || undefined,
+        });
+        const entry = stageOptimizedImage(defaultFolder, optimized, {
+          originalFile: f,
+          nameHint: nameHint?.trim() || undefined,
+        });
+        nextTokens.push(entry.token);
       }
+      onChange([...values, ...nextTokens]);
+      setCropState(null);
+    } catch (err) {
+      setUploadError(
+        err instanceof Error
+          ? err.message
+          : 'Could not optimize one of the selected photos.'
+      );
+      for (const tok of nextTokens) {
+        removeStagedMediaEntry(tok);
+      }
+      setCropState(null);
+    } finally {
+      setIsOptimizing(false);
     }
   }
 
@@ -737,6 +1235,20 @@ export function MultiPhotoGalleryField({
     }
     onChange(values.filter((_, i) => i !== index));
   }
+
+  function handleRecropAt(index: number) {
+    const target = values[index];
+    const staged = getStagedMediaEntry(target);
+    if (!staged?.originalFile) return;
+    setCropState({
+      files: [staged.originalFile],
+      index: 0,
+      stagedTokens: [],
+      recropIndex: index,
+    });
+  }
+
+  const activeFile = cropState ? cropState.files[cropState.index] : null;
 
   return (
     <div className="space-y-2">
@@ -765,7 +1277,7 @@ export function MultiPhotoGalleryField({
             className="inline-flex items-center gap-1 rounded-md border border-neutral-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-neutral-800 transition hover:bg-neutral-50 disabled:opacity-50"
           >
             <FolderOpen className="h-3 w-3 text-[#006A6A]" />
-            <span>Browse Existing Library</span>
+            <span>Browse Library</span>
           </button>
         </div>
       </div>
@@ -777,7 +1289,7 @@ export function MultiPhotoGalleryField({
         multiple
         onChange={(e) => {
           if (e.target.files) {
-            void processFiles(e.target.files);
+            enqueueGalleryFiles(e.target.files);
           }
         }}
         className="hidden"
@@ -793,7 +1305,7 @@ export function MultiPhotoGalleryField({
           e.preventDefault();
           setIsDragging(false);
           if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-            void processFiles(e.dataTransfer.files);
+            enqueueGalleryFiles(e.dataTransfer.files);
           }
         }}
         className={`rounded-lg border border-dashed p-3 transition ${
@@ -825,9 +1337,27 @@ export function MultiPhotoGalleryField({
                       Pending Save
                     </span>
                   ) : null}
+
+                  {staged?.originalFile ? (
+                    <button
+                      type="button"
+                      onClick={() => handleRecropAt(idx)}
+                      title="Crop or re-frame before saving"
+                      aria-label={`Re-crop gallery photo ${idx + 1}`}
+                      className="absolute left-1 top-1 inline-flex h-5 w-5 items-center justify-center rounded-full bg-black/70 text-white transition hover:bg-[#006A6A]"
+                    >
+                      <Crop className="h-3 w-3" />
+                    </button>
+                  ) : null}
+
                   <button
                     type="button"
                     onClick={() => handleRemoveAt(idx)}
+                    title={
+                      staged
+                        ? 'Remove staged photo'
+                        : 'Remove from this item (keeps file in Media Library)'
+                    }
                     aria-label={`Remove gallery photo ${idx + 1}`}
                     className="absolute right-1 top-1 inline-flex h-5 w-5 items-center justify-center rounded-full bg-black/70 text-white transition hover:bg-red-600"
                   >
@@ -846,7 +1376,8 @@ export function MultiPhotoGalleryField({
           >
             <Upload className="h-4 w-4 text-[#006A6A]" />
             <span>
-              Drag &amp; drop extra photos here to add to the gallery (optional)
+              Drag &amp; drop extra photos here to crop &amp; add to the gallery
+              (optional)
             </span>
           </button>
         )}
@@ -856,6 +1387,29 @@ export function MultiPhotoGalleryField({
         <p role="alert" className="text-[11px] font-medium text-red-600">
           {uploadError}
         </p>
+      ) : null}
+
+      {activeFile && cropState ? (
+        <ImageCropModal
+          file={activeFile}
+          vertical={defaultFolder}
+          currentIndex={cropState.index}
+          totalCount={cropState.files.length}
+          isProcessing={isOptimizing}
+          onCropConfirm={(rect) => void processGalleryFile(rect)}
+          onUseFullImage={() => void processGalleryFile(undefined)}
+          onSkipRemaining={
+            cropState.files.length > 1
+              ? () => void processRemainingGalleryWithoutCrop()
+              : undefined
+          }
+          onCancel={() => {
+            for (const tok of cropState.stagedTokens) {
+              removeStagedMediaEntry(tok);
+            }
+            setCropState(null);
+          }}
+        />
       ) : null}
 
       <ExistingLibraryModal

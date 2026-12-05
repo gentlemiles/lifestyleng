@@ -160,7 +160,7 @@ export function LogisticsCmsClient({
         type: 'success',
         message:
           uploadedCount > 0
-            ? 'Saved! Changes are live now (site refresh completes in ~45s).'
+            ? 'Saved! Photos are live now (site refresh completes in ~45s).'
             : `Saved vehicle "${saved.name}". Live on /car-hire.`,
       });
       notifyStorefrontSync();

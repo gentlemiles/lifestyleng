@@ -5,21 +5,72 @@ export type ClientMediaVertical =
   | 'fleet'
   | 'pages';
 
+export type CropAspectPreset = '1:1' | '4:5' | '3:2' | '16:9' | 'free';
+
+export interface CropRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 export interface VerticalImageSpec {
   maxWidth: number;
   maxHeight: number;
   targetKb: number;
+  defaultAspect: Exclude<CropAspectPreset, 'free'>;
+  aspectPresets: readonly CropAspectPreset[];
 }
 
 export const VERTICAL_IMAGE_TARGETS: Record<
   ClientMediaVertical,
   VerticalImageSpec
 > = {
-  connectivity: { maxWidth: 1080, maxHeight: 1080, targetKb: 120 },
-  products: { maxWidth: 1080, maxHeight: 1250, targetKb: 120 },
-  stays: { maxWidth: 1600, maxHeight: 1067, targetKb: 180 },
-  fleet: { maxWidth: 1600, maxHeight: 1067, targetKb: 180 },
-  pages: { maxWidth: 1920, maxHeight: 1080, targetKb: 220 },
+  connectivity: {
+    maxWidth: 1080,
+    maxHeight: 1080,
+    targetKb: 120,
+    defaultAspect: '1:1',
+    aspectPresets: ['1:1', 'free'],
+  },
+  products: {
+    maxWidth: 1080,
+    maxHeight: 1250,
+    targetKb: 120,
+    defaultAspect: '1:1',
+    aspectPresets: ['1:1', '4:5', 'free'],
+  },
+  stays: {
+    maxWidth: 1600,
+    maxHeight: 1067,
+    targetKb: 180,
+    defaultAspect: '3:2',
+    aspectPresets: ['3:2', '16:9', 'free'],
+  },
+  fleet: {
+    maxWidth: 1600,
+    maxHeight: 1067,
+    targetKb: 180,
+    defaultAspect: '3:2',
+    aspectPresets: ['3:2', '16:9', 'free'],
+  },
+  pages: {
+    maxWidth: 1920,
+    maxHeight: 1080,
+    targetKb: 220,
+    defaultAspect: '16:9',
+    aspectPresets: ['16:9', '3:2', 'free'],
+  },
+};
+
+export const ASPECT_RATIO_VALUES: Record<
+  Exclude<CropAspectPreset, 'free'>,
+  number
+> = {
+  '1:1': 1,
+  '4:5': 4 / 5,
+  '3:2': 3 / 2,
+  '16:9': 16 / 9,
 };
 
 export const MAX_RAW_PHOTO_BYTES = 15 * 1024 * 1024; // 15 MB
@@ -42,6 +93,30 @@ export interface OptimizedImageResult {
   sizeKb: number;
   width: number;
   height: number;
+}
+
+/**
+ * Validates raw file type and 15 MB limit upfront before opening the Crop modal.
+ */
+export function validateRawImageFile(file: File): string | null {
+  const mimeLower = (file.type || '').toLowerCase();
+  const hasValidType =
+    ALLOWED_MIME_TYPES.has(mimeLower) || ALLOWED_FILE_EXT_REGEX.test(file.name);
+
+  if (!hasValidType) {
+    return `"${file.name}" is not supported. Please upload a JPG, PNG, or WebP photo.`;
+  }
+
+  if (file.size > MAX_RAW_PHOTO_BYTES) {
+    const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
+    return `"${file.name}" is ${sizeMb} MB, which exceeds the 15 MB photo limit.`;
+  }
+
+  if (file.size === 0) {
+    return `"${file.name}" appears to be empty.`;
+  }
+
+  return null;
 }
 
 /**
@@ -93,12 +168,32 @@ export function generateCleanWebpFilename(
   const year = date.getUTCFullYear();
   const month = String(date.getUTCMonth() + 1).padStart(2, '0');
   const day = String(date.getUTCDate()).padStart(2, '0');
-  const suffix = (randomSuffix ?? generateShortRandomHex())
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, '')
-    .slice(0, 6) || '0000';
+  const suffix =
+    (randomSuffix ?? generateShortRandomHex())
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, '')
+      .slice(0, 6) || '0000';
 
   return `${base}-${year}${month}${day}-${suffix}.webp`;
+}
+
+/**
+ * Clamps a source-pixel crop rectangle safely inside the decoded image bounds.
+ */
+export function clampCropRect(
+  crop: CropRect,
+  srcWidth: number,
+  srcHeight: number
+): CropRect {
+  const safeSrcW = Math.max(1, Math.round(srcWidth));
+  const safeSrcH = Math.max(1, Math.round(srcHeight));
+  const x = Math.min(safeSrcW - 1, Math.max(0, Math.round(crop.x)));
+  const y = Math.min(safeSrcH - 1, Math.max(0, Math.round(crop.y)));
+  const maxW = safeSrcW - x;
+  const maxH = safeSrcH - y;
+  const width = Math.min(maxW, Math.max(1, Math.round(crop.width)));
+  const height = Math.min(maxH, Math.max(1, Math.round(crop.height)));
+  return { x, y, width, height };
 }
 
 /**
@@ -187,14 +282,15 @@ function encodeCanvasToWebpBlob(
   });
 }
 
-function renderToCanvas(
+function renderCroppedToCanvas(
   source: CanvasImageSource,
-  width: number,
-  height: number
+  crop: CropRect,
+  destWidth: number,
+  destHeight: number
 ): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
+  canvas.width = destWidth;
+  canvas.height = destHeight;
   const ctx = canvas.getContext('2d');
   if (!ctx) {
     throw new Error('Browser 2D canvas context is unavailable.');
@@ -202,12 +298,22 @@ function renderToCanvas(
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
   // Drawing onto a fresh canvas automatically strips all EXIF and GPS metadata
-  ctx.drawImage(source, 0, 0, width, height);
+  ctx.drawImage(
+    source,
+    crop.x,
+    crop.y,
+    crop.width,
+    crop.height,
+    0,
+    0,
+    destWidth,
+    destHeight
+  );
   return canvas;
 }
 
 /**
- * Resizes a raw photo in the browser, strips EXIF/GPS via <canvas>, encodes as
+ * Optionally crops, proportionally resizes, strips EXIF/GPS via <canvas>, encodes as
  * optimized WebP under the vertical's KB budget (and <= 240 KB hard ceiling),
  * and returns a preview object URL and clean kebab-case filename.
  */
@@ -216,27 +322,12 @@ export async function optimizeImageFileToWebp(
   options: {
     vertical: ClientMediaVertical;
     nameHint?: string;
+    cropRect?: CropRect;
   }
 ): Promise<OptimizedImageResult> {
-  const mimeLower = (file.type || '').toLowerCase();
-  const hasValidType =
-    ALLOWED_MIME_TYPES.has(mimeLower) || ALLOWED_FILE_EXT_REGEX.test(file.name);
-
-  if (!hasValidType) {
-    throw new Error(
-      `"${file.name}" is not supported. Please upload a JPG, PNG, or WebP photo.`
-    );
-  }
-
-  if (file.size > MAX_RAW_PHOTO_BYTES) {
-    const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
-    throw new Error(
-      `"${file.name}" is ${sizeMb} MB, which exceeds the 15 MB photo limit.`
-    );
-  }
-
-  if (file.size === 0) {
-    throw new Error(`"${file.name}" appears to be empty.`);
+  const validationError = validateRawImageFile(file);
+  if (validationError) {
+    throw new Error(validationError);
   }
 
   const spec = VERTICAL_IMAGE_TARGETS[options.vertical];
@@ -244,14 +335,18 @@ export async function optimizeImageFileToWebp(
   const decoded = await decodeImageFile(file);
 
   try {
+    const sourceCrop = options.cropRect
+      ? clampCropRect(options.cropRect, decoded.width, decoded.height)
+      : { x: 0, y: 0, width: decoded.width, height: decoded.height };
+
     let { width, height } = computeFitDimensions(
-      decoded.width,
-      decoded.height,
+      sourceCrop.width,
+      sourceCrop.height,
       spec.maxWidth,
       spec.maxHeight
     );
 
-    let canvas = renderToCanvas(decoded.source, width, height);
+    let canvas = renderCroppedToCanvas(decoded.source, sourceCrop, width, height);
     let bestBlob = await encodeCanvasToWebpBlob(canvas, QUALITY_LADDER[0]);
 
     if (bestBlob.type !== 'image/webp') {
@@ -280,7 +375,7 @@ export async function optimizeImageFileToWebp(
       if (nextWidth === width && nextHeight === height) break;
       width = nextWidth;
       height = nextHeight;
-      canvas = renderToCanvas(decoded.source, width, height);
+      canvas = renderCroppedToCanvas(decoded.source, sourceCrop, width, height);
       for (const q of [0.74, 0.64, 0.56]) {
         const candidate = await encodeCanvasToWebpBlob(canvas, q);
         if (candidate.size < bestBlob.size) {
@@ -292,7 +387,7 @@ export async function optimizeImageFileToWebp(
 
     if (bestBlob.size > HARD_WEBP_CEILING_BYTES) {
       throw new Error(
-        `"${file.name}" remained larger than 240 KB after optimization. Please try cropping it or using a simpler image.`
+        `"${file.name}" remained larger than 240 KB after optimization. Please try cropping it tighter or using a simpler image.`
       );
     }
 

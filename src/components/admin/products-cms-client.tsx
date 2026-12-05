@@ -338,7 +338,7 @@ export function ProductsCmsClient({
         type: 'success',
         message:
           uploadedCount > 0
-            ? 'Saved! Changes are live now (site refresh completes in ~45s).'
+            ? 'Saved! Photos are live now (site refresh completes in ~45s).'
             : !isEditing
               ? `Created "${saved.title}" (${formatKoboToNaira(saved.basePriceKobo)}). Now live on storefront.`
               : `Updated "${saved.title}". Changes reflected immediately on storefront.`,

@@ -1,5 +1,9 @@
 import crypto from 'node:crypto';
-import { isS3StorageConfigured } from '@/server/services/media-library';
+import {
+  ALLOWED_MEDIA_EXTENSIONS,
+  isS3StorageConfigured,
+  type MediaAssetItem,
+} from '@/server/services/media-library';
 
 export const UPLOAD_VERTICALS = [
   'connectivity',
@@ -17,6 +21,8 @@ export const SAFE_WEBP_FILENAME_REGEX = /^[a-z0-9-]+\.webp$/;
 export const SAFE_SUBDIR_SEGMENT_REGEX = /^[a-z0-9-]+$/;
 export const SAFE_PROXY_FILENAME_REGEX =
   /^[a-z0-9-]+\.(webp|png|jpg|jpeg|svg|avif)$/;
+export const DELETABLE_MEDIA_PATH_REGEX =
+  /^\/images\/(connectivity|products|stays|fleet|pages)\/[a-z0-9-]+\.(webp|png|jpg|jpeg|svg|avif)$/;
 
 const CONTENT_TYPES_BY_EXT: Record<string, string> = {
   '.webp': 'image/webp',
@@ -148,6 +154,50 @@ export function validateProxyMediaPath(
     vertical,
     repoPath: `public/images/${vertical}/${relativeInsideVertical}`,
     contentType,
+  };
+}
+
+export interface ValidatedDeletableMediaPath {
+  valid: true;
+  path: string;
+  vertical: MediaUploadVertical;
+  fileName: string;
+  repoPath: string;
+}
+
+/**
+ * Strictly validates a manual library deletion target against
+ * `^/images/(connectivity|products|stays|fleet|pages)/[a-z0-9-]+\.(webp|png|jpg|jpeg|svg|avif)$`.
+ */
+export function validateDeletableMediaPath(
+  rawPath: string
+): ValidatedDeletableMediaPath | { valid: false } {
+  const trimmed = rawPath.trim();
+  if (
+    !trimmed ||
+    trimmed.includes('..') ||
+    trimmed.includes('\\') ||
+    trimmed.includes('%') ||
+    trimmed.includes('\0') ||
+    !DELETABLE_MEDIA_PATH_REGEX.test(trimmed)
+  ) {
+    return { valid: false };
+  }
+
+  const parts = trimmed.split('/').filter(Boolean); // ['images', vertical, fileName]
+  const vertical = parts[1];
+  const fileName = parts[2];
+
+  if (!vertical || !fileName || !isValidUploadVertical(vertical)) {
+    return { valid: false };
+  }
+
+  return {
+    valid: true,
+    path: trimmed,
+    vertical,
+    fileName,
+    repoPath: `public${trimmed}`,
   };
 }
 
@@ -565,4 +615,159 @@ export async function fetchRawMediaFromGithub(params: {
   }
 
   return { ok: true, bytes };
+}
+
+/**
+ * Lists committed image files under `public/images/` directly from GitHub's live
+ * recursive branch tree so newly committed uploads appear (and deleted files vanish)
+ * immediately in Browse Library during Hostinger's ~45s rebuild window.
+ */
+export async function listGithubPublicImages(params?: {
+  config?: GithubMediaConfig | null;
+  fetchImpl?: typeof fetch;
+}): Promise<MediaAssetItem[] | null> {
+  const config =
+    params?.config !== undefined ? params.config : getGithubMediaConfig();
+  if (!config) {
+    return null;
+  }
+
+  const fetchFn = params?.fetchImpl ?? fetch;
+  const url = `https://api.github.com/repos/${encodeURIComponent(config.owner)}/${encodeURIComponent(config.repo)}/git/trees/${encodeURIComponent(config.branch)}?recursive=1`;
+
+  const response = await fetchFn(url, {
+    method: 'GET',
+    headers: githubHeaders(config.token),
+    cache: 'no-store',
+  });
+
+  if (!response.ok) {
+    return null;
+  }
+
+  const data = (await response.json()) as {
+    tree?: Array<{
+      path?: string;
+      type?: string;
+      size?: number;
+    }>;
+  };
+
+  if (!Array.isArray(data.tree)) {
+    return null;
+  }
+
+  const results: MediaAssetItem[] = [];
+  for (const item of data.tree) {
+    if (item.type !== 'blob' || typeof item.path !== 'string') continue;
+    if (!item.path.startsWith('public/images/')) continue;
+
+    const subPath = item.path.slice('public/images/'.length);
+    const segments = subPath.split('/');
+    const filename = segments[segments.length - 1] ?? '';
+    if (!filename || filename.startsWith('.')) continue;
+
+    const extMatch = filename.toLowerCase().match(/(\.[a-z0-9]+)$/);
+    const ext = extMatch?.[1] ?? '';
+    if (!ALLOWED_MEDIA_EXTENSIONS.has(ext)) continue;
+
+    const folder = segments.length > 1 && segments[0] ? segments[0] : 'brand';
+    results.push({
+      url: `/images/${subPath}`,
+      filename,
+      folder,
+      subPath,
+      sizeBytes: typeof item.size === 'number' ? item.size : 0,
+      extension: ext,
+    });
+  }
+
+  return results.sort((a, b) => {
+    if (a.folder !== b.folder) {
+      return a.folder.localeCompare(b.folder);
+    }
+    return a.subPath.localeCompare(b.subPath);
+  });
+}
+
+export interface DeleteGithubMediaResult {
+  deletedPath: string;
+  commitSha: string;
+}
+
+/**
+ * Permanently deletes a single validated unused image file from GitHub via the
+ * Contents API (`GET` sha -> `DELETE` commit).
+ */
+export async function deleteMediaFileFromGithub(params: {
+  path: string;
+  config?: GithubMediaConfig;
+  fetchImpl?: typeof fetch;
+}): Promise<DeleteGithubMediaResult> {
+  const validated = validateDeletableMediaPath(params.path);
+  if (!validated.valid) {
+    throw new Error('Invalid media path for deletion.');
+  }
+
+  const config = params.config ?? getGithubMediaConfig();
+  if (!config) {
+    throw new Error('GITHUB_MEDIA_TOKEN is not configured.');
+  }
+
+  const fetchFn = params.fetchImpl ?? fetch;
+  const encodedRepoPath = validated.repoPath
+    .split('/')
+    .map((segment) => encodeURIComponent(segment))
+    .join('/');
+  const contentsUrl = `https://api.github.com/repos/${encodeURIComponent(config.owner)}/${encodeURIComponent(config.repo)}/contents/${encodedRepoPath}`;
+  const headers = githubHeaders(config.token);
+
+  const metaRes = await fetchFn(
+    `${contentsUrl}?ref=${encodeURIComponent(config.branch)}`,
+    {
+      method: 'GET',
+      headers,
+      cache: 'no-store',
+    }
+  );
+
+  if (metaRes.status === 404) {
+    const notFoundErr = new Error(
+      `File "${validated.fileName}" was not found in the repository.`
+    );
+    notFoundErr.name = 'ERR_MEDIA_NOT_FOUND';
+    throw notFoundErr;
+  }
+
+  if (!metaRes.ok) {
+    throw new Error(await parseGithubError(metaRes, 'lookup file SHA'));
+  }
+
+  const metaJson = (await metaRes.json()) as { sha?: string };
+  if (!metaJson.sha) {
+    throw new Error(`GitHub did not return a file SHA for "${validated.fileName}".`);
+  }
+
+  const deleteRes = await fetchFn(contentsUrl, {
+    method: 'DELETE',
+    headers,
+    body: JSON.stringify({
+      message: `chore(media): delete unused ${validated.fileName} via CMS`,
+      sha: metaJson.sha,
+      branch: config.branch,
+    }),
+  });
+
+  if (!deleteRes.ok) {
+    throw new Error(await parseGithubError(deleteRes, 'delete unused image'));
+  }
+
+  const deleteJson = (await deleteRes.json()) as {
+    commit?: { sha?: string };
+  };
+
+  return {
+    deletedPath: validated.path,
+    commitSha: deleteJson.commit?.sha ?? '',
+  };
 }
