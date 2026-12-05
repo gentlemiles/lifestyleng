@@ -28,8 +28,16 @@ import {
   upsertConnectivityDeviceCmsAction,
   upsertConnectivityFibreXCmsAction,
 } from '@/server/actions/cms';
-import { MediaPickerField } from './media-picker-field';
+import {
+  MediaPickerField,
+  invalidateAdminMediaLibraryCache,
+} from './media-picker-field';
 import { MediaSpecsPanel } from './media-specs-panel';
+import {
+  commitStagedMediaValues,
+  resolveStagedUrl,
+  revokeStagedMediaTokens,
+} from '@/lib/staged-media';
 
 function notifyStorefrontSync() {
   try {
@@ -96,6 +104,7 @@ export function MtnCmsClient({
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [formState, setFormState] = useState<DeviceFormState>(EMPTY_DEVICE_FORM);
   const [isSaving, setIsSaving] = useState(false);
+  const [saveStatus, setSaveStatus] = useState('Saving...');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [deviceToDelete, setDeviceToDelete] =
     useState<ProductCatalogItem | null>(null);
@@ -107,7 +116,13 @@ export function MtnCmsClient({
 
   const [isSavingFibreX, setIsSavingFibreX] = useState(false);
 
+  function closeDeviceModal() {
+    revokeStagedMediaTokens([formState.imageUrl, formState.secondaryImageUrl]);
+    setIsModalOpen(false);
+  }
+
   function openCreateModal() {
+    revokeStagedMediaTokens([formState.imageUrl, formState.secondaryImageUrl]);
     setFormState({
       ...EMPTY_DEVICE_FORM,
       featuredOrder: String(devices.length + 1),
@@ -117,6 +132,7 @@ export function MtnCmsClient({
   }
 
   function openEditModal(device: ProductCatalogItem) {
+    revokeStagedMediaTokens([formState.imageUrl, formState.secondaryImageUrl]);
     const primaryVariant = device.variants[0];
     const priceKobo = primaryVariant?.priceKobo ?? device.basePriceKobo;
     const isQuote = device.pricingMode === 'WHATSAPP_QUOTE' || priceKobo <= 0;
@@ -166,12 +182,38 @@ export function MtnCmsClient({
       return;
     }
 
+    if (!formState.imageUrl.trim()) {
+      setFormError(
+        'Please upload a device photo or select one from Browse Existing Library.'
+      );
+      setIsSaving(false);
+      return;
+    }
+
     const shortSpecs = formState.shortSpecsText
       .split('\n')
       .map((line) => line.trim())
       .filter((line) => line.length > 0);
 
     try {
+      setSaveStatus('Saving...');
+      const { urlMap, uploadedCount } = await commitStagedMediaValues(
+        [formState.imageUrl, formState.secondaryImageUrl],
+        setSaveStatus
+      );
+      if (uploadedCount > 0) {
+        invalidateAdminMediaLibraryCache();
+      }
+      setSaveStatus('Saving...');
+
+      const resolvedPrimaryImage = resolveStagedUrl(
+        formState.imageUrl.trim(),
+        urlMap
+      );
+      const resolvedSecondaryImage = formState.secondaryImageUrl.trim()
+        ? resolveStagedUrl(formState.secondaryImageUrl.trim(), urlMap)
+        : undefined;
+
       const res = await upsertConnectivityDeviceCmsAction({
         id: formState.id,
         name: formState.name,
@@ -187,8 +229,8 @@ export function MtnCmsClient({
         availableStock: Math.max(0, Math.floor(Number(formState.availableStock) || 0)),
         sku: formState.sku || undefined,
         featuredOrder: Math.max(1, Math.floor(Number(formState.featuredOrder) || 1)),
-        imageUrl: formState.imageUrl,
-        secondaryImageUrl: formState.secondaryImageUrl || undefined,
+        imageUrl: resolvedPrimaryImage,
+        secondaryImageUrl: resolvedSecondaryImage,
       });
 
       if (res.error) {
@@ -210,14 +252,22 @@ export function MtnCmsClient({
       setIsModalOpen(false);
       setFeedback({
         type: 'success',
-        message: `Saved "${saved.title}" and synced to /connectivity.`,
+        message:
+          uploadedCount > 0
+            ? 'Saved! Changes are live now (site refresh completes in ~45s).'
+            : `Saved "${saved.title}" and synced to /connectivity.`,
       });
       notifyStorefrontSync();
       router.refresh();
-    } catch {
-      setFormError('Unable to save device right now. Please try again.');
+    } catch (err) {
+      setFormError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to save device right now. Please try again.'
+      );
     } finally {
       setIsSaving(false);
+      setSaveStatus('Saving...');
     }
   }
 
@@ -891,7 +941,17 @@ export function MtnCmsClient({
                   onChange={(nextUrl) =>
                     setFormState((prev) => ({ ...prev, imageUrl: nextUrl }))
                   }
+                  onAdditionalPhotosStaged={(extraTokens) => {
+                    const second = extraTokens[0];
+                    if (second) {
+                      setFormState((prev) => ({
+                        ...prev,
+                        secondaryImageUrl: second,
+                      }));
+                    }
+                  }}
                   defaultFolder="connectivity"
+                  nameHint={formState.name}
                   required
                 />
               </div>
@@ -907,6 +967,7 @@ export function MtnCmsClient({
                     }))
                   }
                   defaultFolder="connectivity"
+                  nameHint={formState.name ? `${formState.name}-alt` : undefined}
                 />
               </div>
 
@@ -958,7 +1019,7 @@ export function MtnCmsClient({
               <div className="sm:col-span-2 flex justify-end gap-2 border-t border-neutral-200 pt-4">
                 <button
                   type="button"
-                  onClick={() => setIsModalOpen(false)}
+                  onClick={closeDeviceModal}
                   className="rounded-md border border-neutral-300 px-4 py-2 font-medium text-neutral-700 hover:bg-neutral-50"
                 >
                   Cancel
@@ -969,7 +1030,7 @@ export function MtnCmsClient({
                   className="inline-flex items-center gap-1.5 rounded-md bg-neutral-950 px-5 py-2 font-semibold text-white hover:bg-neutral-800 disabled:opacity-50"
                 >
                   <Check className="h-3.5 w-3.5" />
-                  {isSaving ? 'Saving...' : 'Save Device'}
+                  {isSaving ? saveStatus : 'Save Device'}
                 </button>
               </div>
             </form>

@@ -9,7 +9,16 @@ import type {
   CmsPageElementSection,
 } from '@/types';
 import { upsertPageConfigCmsAction } from '@/server/actions/cms';
-import { MediaPickerField } from '@/components/admin/media-picker-field';
+import {
+  MediaPickerField,
+  invalidateAdminMediaLibraryCache,
+} from '@/components/admin/media-picker-field';
+import {
+  commitStagedMediaValues,
+  getDisplaySrcForFieldValue,
+  resolveStagedUrl,
+  revokeStagedMediaTokens,
+} from '@/lib/staged-media';
 
 function notifyStorefrontSync() {
   try {
@@ -69,6 +78,7 @@ export function PagesCmsClient({
   );
 
   const [isSaving, setIsSaving] = useState(false);
+  const [saveStatus, setSaveStatus] = useState('Saving...');
   const [feedback, setFeedback] = useState<{
     type: 'success' | 'error';
     message: string;
@@ -77,6 +87,10 @@ export function PagesCmsClient({
     useState<CmsPageElementSection | null>(null);
 
   function selectPage(path: CmsPageConfig['path']) {
+    revokeStagedMediaTokens([
+      ...heroTiles.map((t) => t.imageUrl),
+      ...customSections.map((s) => s.imageUrl),
+    ]);
     setSelectedPath(path);
     setFeedback(null);
     const target = pages.find((p) => p.path === path);
@@ -125,9 +139,33 @@ export function PagesCmsClient({
     e.preventDefault();
     if (!activePage) return;
     setIsSaving(true);
+    setSaveStatus('Saving...');
     setFeedback(null);
 
     try {
+      const { urlMap, uploadedCount } = await commitStagedMediaValues(
+        [
+          ...heroTiles.map((t) => t.imageUrl),
+          ...customSections.map((s) => s.imageUrl),
+        ],
+        setSaveStatus
+      );
+      if (uploadedCount > 0) {
+        invalidateAdminMediaLibraryCache();
+      }
+      setSaveStatus('Saving...');
+
+      const resolvedHeroTiles = heroTiles.map((tile) => ({
+        ...tile,
+        imageUrl: resolveStagedUrl(tile.imageUrl, urlMap),
+      }));
+      const resolvedCustomSections = customSections.map((sec) => ({
+        ...sec,
+        imageUrl: sec.imageUrl
+          ? resolveStagedUrl(sec.imageUrl, urlMap)
+          : sec.imageUrl,
+      }));
+
       const response = await upsertPageConfigCmsAction({
         path: activePage.path,
         pageName: activePage.pageName,
@@ -139,8 +177,8 @@ export function PagesCmsClient({
         secondaryCtaText,
         secondaryCtaHref,
         announcementText,
-        heroTiles,
-        customSections,
+        heroTiles: resolvedHeroTiles,
+        customSections: resolvedCustomSections,
       });
 
       if (response.error) {
@@ -149,22 +187,31 @@ export function PagesCmsClient({
       }
 
       const updated = response.data;
+      setHeroTiles(updated.heroTiles);
+      setCustomSections(updated.customSections);
       setPages((prev) =>
         prev.map((p) => (p.path === updated.path ? updated : p))
       );
       setFeedback({
         type: 'success',
-        message: `Saved "${updated.pageName}" (${updated.path}). Changes are live on the storefront.`,
+        message:
+          uploadedCount > 0
+            ? 'Saved! Changes are live now (site refresh completes in ~45s).'
+            : `Saved "${updated.pageName}" (${updated.path}). Changes are live on the storefront.`,
       });
       notifyStorefrontSync();
       router.refresh();
-    } catch {
+    } catch (err) {
       setFeedback({
         type: 'error',
-        message: 'Unable to save page changes right now. Please try again.',
+        message:
+          err instanceof Error
+            ? err.message
+            : 'Unable to save page changes right now. Please try again.',
       });
     } finally {
       setIsSaving(false);
+      setSaveStatus('Saving...');
     }
   }
 
@@ -246,7 +293,7 @@ export function PagesCmsClient({
                   className="inline-flex items-center gap-1.5 rounded-md bg-neutral-950 px-4 py-1.5 text-xs font-semibold text-white hover:bg-neutral-800 disabled:opacity-50"
                 >
                   <Check className="h-3.5 w-3.5" />
-                  {isSaving ? 'Saving...' : 'Save Page Changes'}
+                  {isSaving ? saveStatus : 'Save Page Changes'}
                 </button>
               </div>
             </div>
@@ -379,7 +426,7 @@ export function PagesCmsClient({
                       <div className="aspect-[16/10] overflow-hidden rounded border border-neutral-200 bg-white">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
-                          src={tile.imageUrl}
+                          src={getDisplaySrcForFieldValue(tile.imageUrl)}
                           alt={tile.label}
                           className="h-full w-full object-cover"
                         />
@@ -420,6 +467,7 @@ export function PagesCmsClient({
                           })
                         }
                         defaultFolder="pages"
+                        nameHint={tile.label || activePage.pageName}
                         required
                         compact
                         showPreview={false}
@@ -565,6 +613,7 @@ export function PagesCmsClient({
                               })
                             }
                             defaultFolder="pages"
+                            nameHint={sec.title || activePage.pageName}
                             compact
                           />
                         </div>

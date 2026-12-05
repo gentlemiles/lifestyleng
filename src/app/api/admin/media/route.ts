@@ -5,6 +5,10 @@ import {
   isS3StorageConfigured,
   listCommittedPublicImages,
 } from '@/server/services/media-library';
+import {
+  isGithubMediaConfigured,
+  resolveActiveUploadProvider,
+} from '@/server/services/github-media';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,11 +26,15 @@ export async function GET(): Promise<NextResponse> {
 
   const assets = await listCommittedPublicImages();
   const hasS3Config = isS3StorageConfigured();
+  const hasGithubMediaConfig = isGithubMediaConfigured();
+  const uploadProvider = resolveActiveUploadProvider();
 
   return NextResponse.json(
     {
       assets,
       hasS3Config,
+      hasGithubMediaConfig,
+      uploadProvider,
       folders: STANDARD_MEDIA_FOLDERS,
     },
     {

@@ -26,7 +26,16 @@ import {
   upsertStayCategoryCmsAction,
   upsertStayPropertyCmsAction,
 } from '@/server/actions/cms';
-import { MediaPickerField } from '@/components/admin/media-picker-field';
+import {
+  MediaPickerField,
+  MultiPhotoGalleryField,
+  invalidateAdminMediaLibraryCache,
+} from '@/components/admin/media-picker-field';
+import {
+  commitStagedMediaValues,
+  resolveStagedUrl,
+  revokeStagedMediaTokens,
+} from '@/lib/staged-media';
 
 function notifyStorefrontSync() {
   try {
@@ -152,11 +161,13 @@ export function StaysCmsClient({
   >(DEFAULT_AMENITY_GROUPS);
   const [roomsDraft, setRoomsDraft] = useState<RoomDraft[]>([]);
   const [imageUrl, setImageUrl] = useState('');
+  const [additionalImages, setAdditionalImages] = useState<string[]>([]);
   const [amenitiesText, setAmenitiesText] = useState(
     '4 Rooms All En-Suite\n2 Double Beds & 4 Single Beds\nMax 8 Persons\nNo Pets Allowed\nCan Be Rented Per Room or Whole Apartment'
   );
 
   const [isSaving, setIsSaving] = useState(false);
+  const [saveStatus, setSaveStatus] = useState('Saving...');
   const [isDeletingProperty, setIsDeletingProperty] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [propertyToDelete, setPropertyToDelete] =
@@ -189,7 +200,21 @@ export function StaysCmsClient({
       ? properties
       : properties.filter((p) => p.category === selectedCategoryFilter);
 
+  function cleanupStayStagedMedia() {
+    revokeStagedMediaTokens([
+      imageUrl,
+      ...additionalImages,
+      ...roomsDraft.map((r) => r.imageUrl),
+    ]);
+  }
+
+  function closeStayModal() {
+    cleanupStayStagedMedia();
+    setIsModalOpen(false);
+  }
+
   function openCreate() {
+    cleanupStayStagedMedia();
     setEditingId(undefined);
     setFormError(null);
     setTitle('');
@@ -233,6 +258,7 @@ export function StaysCmsClient({
     setImageUrl(
       'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=85'
     );
+    setAdditionalImages([]);
     setAmenitiesText(
       '4 Rooms All En-Suite\n2 Double Beds & 4 Single Beds\nMax 8 Persons\nNo Pets Allowed\nCan Be Rented Per Room or Whole Apartment'
     );
@@ -240,6 +266,7 @@ export function StaysCmsClient({
   }
 
   function openEdit(prop: StayPropertyView) {
+    cleanupStayStagedMedia();
     setEditingId(prop.id);
     setFormError(null);
     setTitle(prop.title);
@@ -282,6 +309,7 @@ export function StaysCmsClient({
       }))
     );
     setImageUrl(prop.images[0] ?? '');
+    setAdditionalImages(prop.images.slice(1).filter(Boolean));
     setAmenitiesText(prop.amenities.join('\n'));
     setIsModalOpen(true);
   }
@@ -342,7 +370,15 @@ export function StaysCmsClient({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setFormError(null);
+    if (!imageUrl.trim()) {
+      setFormError(
+        'Please upload a primary apartment photo or select one from Browse Existing Library.'
+      );
+      return;
+    }
+
     setIsSaving(true);
+    setSaveStatus('Saving...');
     setFeedback(null);
 
     const parsedAmenityGroups: StayAmenityGroup[] = amenityGroupsDraft
@@ -356,27 +392,43 @@ export function StaysCmsClient({
       }))
       .filter((g) => g.title.length > 0 && g.items.length > 0);
 
-    const parsedRooms = roomsDraft.map((r) => {
-      const roomSqm = Number(r.roomSizeSqm);
-      const ensuiteSqm = Number(r.ensuiteSizeSqm);
-      const occ = Number(r.occupancy);
-      const nightly = Number(r.nightlyRateNaira);
-      return {
-        id: r.id,
-        name: r.name.trim(),
-        roomSizeSqm: Number.isFinite(roomSqm) && roomSqm > 0 ? roomSqm : 14,
-        ensuiteSizeSqm:
-          Number.isFinite(ensuiteSqm) && ensuiteSqm >= 0 ? ensuiteSqm : 3,
-        bedType: r.bedType.trim() || '1 Queen-size bed',
-        occupancy: Number.isInteger(occ) && occ >= 1 ? occ : 2,
-        nightlyRateNaira:
-          Number.isFinite(nightly) && nightly > 0 ? nightly : 50000,
-        imageUrl: r.imageUrl.trim() || imageUrl.trim(),
-        description: r.description.trim() || undefined,
-      };
-    });
-
     try {
+      const { urlMap, uploadedCount } = await commitStagedMediaValues(
+        [imageUrl, ...additionalImages, ...roomsDraft.map((r) => r.imageUrl)],
+        setSaveStatus
+      );
+      if (uploadedCount > 0) {
+        invalidateAdminMediaLibraryCache();
+      }
+      setSaveStatus('Saving...');
+
+      const resolvedPrimaryImage = resolveStagedUrl(imageUrl.trim(), urlMap);
+      const resolvedAdditionalImages = additionalImages
+        .map((url) => resolveStagedUrl(url.trim(), urlMap))
+        .filter((url) => url.length > 0);
+
+      const parsedRooms = roomsDraft.map((r) => {
+        const roomSqm = Number(r.roomSizeSqm);
+        const ensuiteSqm = Number(r.ensuiteSizeSqm);
+        const occ = Number(r.occupancy);
+        const nightly = Number(r.nightlyRateNaira);
+        const resolvedRoomImage =
+          resolveStagedUrl(r.imageUrl.trim(), urlMap) || resolvedPrimaryImage;
+        return {
+          id: r.id,
+          name: r.name.trim(),
+          roomSizeSqm: Number.isFinite(roomSqm) && roomSqm > 0 ? roomSqm : 14,
+          ensuiteSizeSqm:
+            Number.isFinite(ensuiteSqm) && ensuiteSqm >= 0 ? ensuiteSqm : 3,
+          bedType: r.bedType.trim() || '1 Queen-size bed',
+          occupancy: Number.isInteger(occ) && occ >= 1 ? occ : 2,
+          nightlyRateNaira:
+            Number.isFinite(nightly) && nightly > 0 ? nightly : 50000,
+          imageUrl: resolvedRoomImage,
+          description: r.description.trim() || undefined,
+        };
+      });
+
       const res = await upsertStayPropertyCmsAction({
         id: editingId,
         title,
@@ -402,7 +454,8 @@ export function StaysCmsClient({
         ourPromise,
         amenityGroups: parsedAmenityGroups,
         rooms: parsedRooms,
-        imageUrl,
+        imageUrl: resolvedPrimaryImage,
+        additionalImages: resolvedAdditionalImages,
         amenitiesText,
       });
 
@@ -421,14 +474,22 @@ export function StaysCmsClient({
       setIsModalOpen(false);
       setFeedback({
         type: 'success',
-        message: `Saved apartment "${saved.title}" (${saved.rooms.length} room options). Live on /stays.`,
+        message:
+          uploadedCount > 0
+            ? 'Saved! Changes are live now (site refresh completes in ~45s).'
+            : `Saved apartment "${saved.title}" (${saved.rooms.length} room options). Live on /stays.`,
       });
       notifyStorefrontSync();
       router.refresh();
-    } catch {
-      setFormError('Unable to save apartment right now. Please try again.');
+    } catch (err) {
+      setFormError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to save apartment right now. Please try again.'
+      );
     } finally {
       setIsSaving(false);
+      setSaveStatus('Saving...');
     }
   }
 
@@ -1137,13 +1198,27 @@ export function StaysCmsClient({
                   </div>
                 </div>
 
-                <div>
+                <div className="space-y-4">
                   <MediaPickerField
                     label="Primary Apartment Photo"
                     value={imageUrl}
                     onChange={setImageUrl}
+                    onAdditionalPhotosStaged={(extraTokens) =>
+                      setAdditionalImages((prev) =>
+                        [...prev, ...extraTokens].slice(0, 9)
+                      )
+                    }
                     defaultFolder="stays"
+                    nameHint={title}
                     required
+                  />
+                  <MultiPhotoGalleryField
+                    label="Additional Apartment Gallery Photos (Optional)"
+                    values={additionalImages}
+                    onChange={setAdditionalImages}
+                    defaultFolder="stays"
+                    nameHint={title}
+                    maxPhotos={10}
                   />
                 </div>
               </div>
@@ -1306,6 +1381,7 @@ export function StaysCmsClient({
                               })
                             }
                             defaultFolder="stays"
+                            nameHint={rm.name || title}
                             required
                             compact
                           />
@@ -1425,7 +1501,7 @@ export function StaysCmsClient({
               <div className="flex justify-end gap-2 border-t border-neutral-200 pt-4">
                 <button
                   type="button"
-                  onClick={() => setIsModalOpen(false)}
+                  onClick={closeStayModal}
                   className="rounded border border-neutral-300 px-4 py-2 font-medium text-neutral-700"
                 >
                   Cancel
@@ -1436,7 +1512,7 @@ export function StaysCmsClient({
                   className="inline-flex items-center gap-1 rounded bg-neutral-950 px-5 py-2 font-semibold text-white hover:bg-neutral-800 disabled:opacity-50"
                 >
                   <Check className="h-3.5 w-3.5" />
-                  {isSaving ? 'Saving...' : 'Save Apartment & Rooms'}
+                  {isSaving ? saveStatus : 'Save Apartment & Rooms'}
                 </button>
               </div>
             </form>

@@ -27,6 +27,19 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  async rewrites() {
+    return {
+      beforeFiles: [],
+      afterFiles: [],
+      // Built files in public/images/ are served statically first; only brand-new CMS commits hit the proxy
+      fallback: [
+        {
+          source: '/images/:path*',
+          destination: '/api/media/:path*',
+        },
+      ],
+    };
+  },
   async headers() {
     return [
       {
@@ -59,7 +72,7 @@ const nextConfig: NextConfig = {
         headers: [
           {
             key: 'Cache-Control',
-            value: 'public, max-age=31536000, immutable',
+            value: 'public, max-age=300, s-maxage=300, stale-while-revalidate=86400',
           },
         ],
       },

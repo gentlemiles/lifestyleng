@@ -26,7 +26,16 @@ import {
   upsertProductCmsAction,
 } from '@/server/actions/cms';
 import { PagesCmsClient } from './pages-cms-client';
-import { MediaPickerField } from './media-picker-field';
+import {
+  MediaPickerField,
+  MultiPhotoGalleryField,
+  invalidateAdminMediaLibraryCache,
+} from './media-picker-field';
+import {
+  commitStagedMediaValues,
+  resolveStagedUrl,
+  revokeStagedMediaTokens,
+} from '@/lib/staged-media';
 
 type StockStatus = 'IN_STOCK' | 'LOW_STOCK' | 'OUT_OF_STOCK';
 type AdminSubTab = 'PRODUCTS' | 'CATEGORIES' | 'PAGES';
@@ -71,7 +80,7 @@ interface ProductFormState {
   colorName: string;
   colorHex: string;
   imageUrl: string;
-  secondaryImageUrl: string;
+  additionalImages: string[];
   description: string;
   isWuyePickupEligible: boolean;
 }
@@ -91,7 +100,7 @@ const DEFAULT_FORM_STATE: ProductFormState = {
   colorHex: '#1B1B1D',
   imageUrl:
     'https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=1000&q=85',
-  secondaryImageUrl: '',
+  additionalImages: [],
   description: '',
   isWuyePickupEligible: true,
 };
@@ -123,6 +132,7 @@ export function ProductsCmsClient({
   const [formState, setFormState] =
     useState<ProductFormState>(DEFAULT_FORM_STATE);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitStatus, setSubmitStatus] = useState('Saving...');
   const [formError, setFormError] = useState<string | null>(null);
 
   // Delete confirmation modal state
@@ -167,7 +177,13 @@ export function ProductsCmsClient({
     return matchesSearch && matchesCategory && matchesStatus;
   });
 
+  function closeProductModal() {
+    revokeStagedMediaTokens([formState.imageUrl, ...formState.additionalImages]);
+    setIsFormOpen(false);
+  }
+
   function openCreateModal() {
+    revokeStagedMediaTokens([formState.imageUrl, ...formState.additionalImages]);
     setFormMode('CREATE');
     setFormState({
       ...DEFAULT_FORM_STATE,
@@ -178,6 +194,7 @@ export function ProductsCmsClient({
   }
 
   function openEditModal(product: ProductCatalogItem) {
+    revokeStagedMediaTokens([formState.imageUrl, ...formState.additionalImages]);
     const primaryVariant = product.variants[0];
     const totalStock = product.variants.reduce(
       (acc, v) => acc + v.availableStock,
@@ -205,7 +222,7 @@ export function ProductsCmsClient({
       colorName: primaryVariant?.colorName ?? 'Standard',
       colorHex: primaryVariant?.colorHex ?? '#1B1B1D',
       imageUrl: product.images[0] ?? '',
-      secondaryImageUrl: product.images[1] ?? '',
+      additionalImages: product.images.slice(1).filter(Boolean),
       description: product.description,
       isWuyePickupEligible: product.isWuyePickupEligible,
     });
@@ -246,7 +263,13 @@ export function ProductsCmsClient({
       return;
     }
 
+    if (!formState.imageUrl.trim()) {
+      setFormError('Please upload a primary photo or select one from Browse Existing Library.');
+      return;
+    }
+
     setIsSubmitting(true);
+    setSubmitStatus('Saving...');
 
     const divisionForCategory: 'FASHION_BOUTIQUE' | 'MTN_SERVICES' =
       formState.subPillar === 'MTN_HARDWARE' ||
@@ -255,6 +278,23 @@ export function ProductsCmsClient({
         : 'FASHION_BOUTIQUE';
 
     try {
+      const { urlMap, uploadedCount } = await commitStagedMediaValues(
+        [formState.imageUrl, ...formState.additionalImages],
+        setSubmitStatus
+      );
+      if (uploadedCount > 0) {
+        invalidateAdminMediaLibraryCache();
+      }
+      setSubmitStatus('Saving...');
+
+      const resolvedPrimaryImage = resolveStagedUrl(
+        formState.imageUrl.trim(),
+        urlMap
+      );
+      const resolvedAdditionalImages = formState.additionalImages
+        .map((url) => resolveStagedUrl(url.trim(), urlMap))
+        .filter((url) => url.length > 0);
+
       const response = await upsertProductCmsAction({
         id: formState.id,
         title: formState.title.trim(),
@@ -272,10 +312,8 @@ export function ProductsCmsClient({
         size: formState.size.trim() || 'One Size',
         colorName: formState.colorName.trim() || 'Standard',
         colorHex: formState.colorHex.trim() || '#1B1B1D',
-        imageUrl: formState.imageUrl.trim(),
-        additionalImages: formState.secondaryImageUrl.trim()
-          ? [formState.secondaryImageUrl.trim()]
-          : [],
+        imageUrl: resolvedPrimaryImage,
+        additionalImages: resolvedAdditionalImages,
         description: formState.description.trim(),
         isWuyePickupEligible: formState.isWuyePickupEligible,
       });
@@ -298,16 +336,24 @@ export function ProductsCmsClient({
       setIsFormOpen(false);
       setBanner({
         type: 'success',
-        message: !isEditing
-          ? `Created "${saved.title}" (${formatKoboToNaira(saved.basePriceKobo)}). Now live on storefront.`
-          : `Updated "${saved.title}". Changes reflected immediately on storefront.`,
+        message:
+          uploadedCount > 0
+            ? 'Saved! Changes are live now (site refresh completes in ~45s).'
+            : !isEditing
+              ? `Created "${saved.title}" (${formatKoboToNaira(saved.basePriceKobo)}). Now live on storefront.`
+              : `Updated "${saved.title}". Changes reflected immediately on storefront.`,
       });
       notifyStorefrontSync();
       router.refresh();
-    } catch {
-      setFormError('Unable to save product right now. Please try again.');
+    } catch (err) {
+      setFormError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to save product right now. Please try again.'
+      );
     } finally {
       setIsSubmitting(false);
+      setSubmitStatus('Saving...');
     }
   }
 
@@ -1283,41 +1329,46 @@ export function ProductsCmsClient({
                         imageUrl: nextUrl,
                       }))
                     }
-                    defaultFolder="products"
+                    onAdditionalPhotosStaged={(extraTokens) =>
+                      setFormState((prev) => ({
+                        ...prev,
+                        additionalImages: [
+                          ...prev.additionalImages,
+                          ...extraTokens,
+                        ].slice(0, 9),
+                      }))
+                    }
+                    defaultFolder={
+                      formState.subPillar === 'MTN_HARDWARE' ||
+                      formState.subPillar === 'MTN_SERVICE_PLAN'
+                        ? 'connectivity'
+                        : 'products'
+                    }
+                    nameHint={formState.title}
                     required
                   />
                 </div>
 
                 <div className="sm:col-span-2">
-                  <MediaPickerField
-                    label="Secondary / Hover Image (Optional)"
-                    value={formState.secondaryImageUrl}
-                    onChange={(nextUrl) =>
+                  <MultiPhotoGalleryField
+                    label="Additional Gallery Photos (Optional)"
+                    values={formState.additionalImages}
+                    onChange={(nextUrls) =>
                       setFormState((prev) => ({
                         ...prev,
-                        secondaryImageUrl: nextUrl,
+                        additionalImages: nextUrls,
                       }))
                     }
-                    defaultFolder="products"
+                    defaultFolder={
+                      formState.subPillar === 'MTN_HARDWARE' ||
+                      formState.subPillar === 'MTN_SERVICE_PLAN'
+                        ? 'connectivity'
+                        : 'products'
+                    }
+                    nameHint={formState.title}
+                    maxPhotos={9}
                   />
                 </div>
-
-                {formState.imageUrl && (
-                  <div className="sm:col-span-2 flex items-center gap-3 rounded-md border border-neutral-200 bg-neutral-50 p-2.5">
-                    <div className="h-14 w-14 shrink-0 overflow-hidden rounded border border-neutral-200 bg-white">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={formState.imageUrl}
-                        alt="Preview"
-                        className="h-full w-full object-cover"
-                      />
-                    </div>
-                    <p className="text-[11px] text-neutral-600">
-                      Live Image Preview • Displayed on storefront cards and
-                      product detail gallery.
-                    </p>
-                  </div>
-                )}
 
                 <div className="sm:col-span-2">
                   <label className="block text-xs font-semibold text-neutral-700">
@@ -1359,7 +1410,7 @@ export function ProductsCmsClient({
               <div className="flex items-center justify-end gap-2 border-t border-neutral-200 pt-4">
                 <button
                   type="button"
-                  onClick={() => setIsFormOpen(false)}
+                  onClick={closeProductModal}
                   className="rounded-md border border-neutral-300 px-4 py-2 text-xs font-medium text-neutral-700 hover:bg-neutral-50"
                 >
                   Cancel
@@ -1371,7 +1422,7 @@ export function ProductsCmsClient({
                 >
                   <Check className="h-3.5 w-3.5" />
                   {isSubmitting
-                    ? 'Saving...'
+                    ? submitStatus
                     : formMode === 'CREATE'
                       ? 'Create Product'
                       : 'Save Changes'}

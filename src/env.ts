@@ -47,6 +47,27 @@ export const env = createEnv({
       .min(10)
       .default('wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY'),
     S3_BUCKET_NAME: z.string().min(3).default('lifestyleng-media'),
+    GITHUB_MEDIA_TOKEN: z.preprocess(
+      (val) =>
+        typeof val === 'string' && val.trim().length > 0
+          ? val.trim()
+          : undefined,
+      z.string().optional()
+    ),
+    GITHUB_MEDIA_REPO: z.preprocess(
+      (val) =>
+        typeof val === 'string' && val.trim().length > 0
+          ? val.trim()
+          : undefined,
+      z.string().default('gentlemiles/lifestyleng')
+    ),
+    GITHUB_MEDIA_BRANCH: z.preprocess(
+      (val) =>
+        typeof val === 'string' && val.trim().length > 0
+          ? val.trim()
+          : undefined,
+      z.string().default('main')
+    ),
     CRON_SECRET: z
       .string()
       .min(16)
@@ -76,6 +97,9 @@ export const env = createEnv({
     S3_ACCESS_KEY_ID: process.env.S3_ACCESS_KEY_ID,
     S3_SECRET_ACCESS_KEY: process.env.S3_SECRET_ACCESS_KEY,
     S3_BUCKET_NAME: process.env.S3_BUCKET_NAME,
+    GITHUB_MEDIA_TOKEN: process.env.GITHUB_MEDIA_TOKEN,
+    GITHUB_MEDIA_REPO: process.env.GITHUB_MEDIA_REPO,
+    GITHUB_MEDIA_BRANCH: process.env.GITHUB_MEDIA_BRANCH,
     CRON_SECRET: process.env.CRON_SECRET,
     NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
     NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY: process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY,

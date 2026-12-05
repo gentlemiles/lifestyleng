@@ -9,7 +9,15 @@ import {
   deleteFleetVehicleCmsAction,
   upsertFleetVehicleCmsAction,
 } from '@/server/actions/cms';
-import { MediaPickerField } from '@/components/admin/media-picker-field';
+import {
+  MediaPickerField,
+  invalidateAdminMediaLibraryCache,
+} from '@/components/admin/media-picker-field';
+import {
+  commitStagedMediaValues,
+  resolveStagedUrl,
+  revokeStagedMediaTokens,
+} from '@/lib/staged-media';
 
 function notifyStorefrontSync() {
   try {
@@ -45,6 +53,7 @@ export function LogisticsCmsClient({
   const [imageUrl, setImageUrl] = useState('');
   const [isAvailable, setIsAvailable] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [saveStatus, setSaveStatus] = useState('Saving...');
   const [isDeleting, setIsDeleting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [vehicleToDelete, setVehicleToDelete] =
@@ -54,7 +63,13 @@ export function LogisticsCmsClient({
     message: string;
   } | null>(null);
 
+  function closeVehicleModal() {
+    revokeStagedMediaTokens([imageUrl]);
+    setIsModalOpen(false);
+  }
+
   function openCreate() {
+    revokeStagedMediaTokens([imageUrl]);
     setEditingId(undefined);
     setFormError(null);
     setName('');
@@ -73,6 +88,7 @@ export function LogisticsCmsClient({
   }
 
   function openEdit(v: FleetVehicleView) {
+    revokeStagedMediaTokens([imageUrl]);
     setEditingId(v.id);
     setFormError(null);
     setName(v.name);
@@ -91,10 +107,28 @@ export function LogisticsCmsClient({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setFormError(null);
+    if (!imageUrl.trim()) {
+      setFormError(
+        'Please upload a vehicle photo or pick one from Browse Existing Library.'
+      );
+      return;
+    }
+
     setIsSaving(true);
+    setSaveStatus('Saving...');
     setFeedback(null);
 
     try {
+      const { urlMap, uploadedCount } = await commitStagedMediaValues(
+        [imageUrl],
+        setSaveStatus
+      );
+      if (uploadedCount > 0) {
+        invalidateAdminMediaLibraryCache();
+      }
+      setSaveStatus('Saving...');
+      const resolvedImageUrl = resolveStagedUrl(imageUrl.trim(), urlMap);
+
       const res = await upsertFleetVehicleCmsAction({
         id: editingId,
         name,
@@ -105,7 +139,7 @@ export function LogisticsCmsClient({
         dailyIntraCityRateNaira: Number(dailyRateNaira),
         airportTransferRateNaira: Number(airportRateNaira),
         interStateDailyRateNaira: Number(interStateRateNaira),
-        imageUrl,
+        imageUrl: resolvedImageUrl,
         isAvailable,
       });
 
@@ -124,14 +158,22 @@ export function LogisticsCmsClient({
       setIsModalOpen(false);
       setFeedback({
         type: 'success',
-        message: `Saved vehicle "${saved.name}". Live on /car-hire.`,
+        message:
+          uploadedCount > 0
+            ? 'Saved! Changes are live now (site refresh completes in ~45s).'
+            : `Saved vehicle "${saved.name}". Live on /car-hire.`,
       });
       notifyStorefrontSync();
       router.refresh();
-    } catch {
-      setFormError('Unable to save vehicle right now. Please try again.');
+    } catch (err) {
+      setFormError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to save vehicle right now. Please try again.'
+      );
     } finally {
       setIsSaving(false);
+      setSaveStatus('Saving...');
     }
   }
 
@@ -271,7 +313,7 @@ export function LogisticsCmsClient({
               <button
                 type="button"
                 aria-label="Close vehicle modal"
-                onClick={() => setIsModalOpen(false)}
+                onClick={closeVehicleModal}
                 className="text-neutral-500 hover:text-neutral-900"
               >
                 <X className="h-4 w-4" />
@@ -408,6 +450,7 @@ export function LogisticsCmsClient({
                   value={imageUrl}
                   onChange={setImageUrl}
                   defaultFolder="fleet"
+                  nameHint={name}
                   required
                 />
               </div>
@@ -415,7 +458,7 @@ export function LogisticsCmsClient({
               <div className="flex justify-end gap-2 pt-3">
                 <button
                   type="button"
-                  onClick={() => setIsModalOpen(false)}
+                  onClick={closeVehicleModal}
                   className="rounded border border-neutral-300 px-4 py-2 font-medium text-neutral-700"
                 >
                   Cancel
@@ -423,10 +466,10 @@ export function LogisticsCmsClient({
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="inline-flex items-center gap-1 rounded bg-neutral-950 px-4 py-2 font-semibold text-white"
+                  className="inline-flex items-center gap-1 rounded bg-neutral-950 px-4 py-2 font-semibold text-white disabled:opacity-50"
                 >
                   <Check className="h-3.5 w-3.5" />
-                  {isSaving ? 'Saving...' : 'Save Vehicle'}
+                  {isSaving ? saveStatus : 'Save Vehicle'}
                 </button>
               </div>
             </form>
