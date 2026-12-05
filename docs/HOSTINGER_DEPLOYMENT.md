@@ -22,9 +22,11 @@ This guide walks through verifying the build locally, pushing to GitHub (`gentle
 ```powershell
 cd C:\Users\HP\Desktop\LifestyleNG
 pnpm install
-pnpm typecheck; pnpm lint; pnpm test:unit; pnpm test:integration
-npm run build
+pnpm media:check; pnpm typecheck; pnpm lint; pnpm test:unit; pnpm test:integration
+pnpm run build
 ```
+
+> **Media Assets & WebP Standards:** Before adding or updating product, MTN device, apartment, fleet, or page banner photos under `public/images/`, follow [docs/MEDIA_GUIDELINES.md](./MEDIA_GUIDELINES.md) to keep every asset under `250 KB` in `.webp` format and protect Neon Free Tier limits.
 
 ---
 

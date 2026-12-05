@@ -84,10 +84,7 @@ export function AppleFooter() {
                 </Link>
               </li>
               <li>
-                <Link
-                  href="/mtn-services/fibrex"
-                  className="hover:text-[#1B1B1D]"
-                >
+                <Link href="/connectivity" className="hover:text-[#1B1B1D]">
                   Lifestyle Connectivity
                 </Link>
               </li>

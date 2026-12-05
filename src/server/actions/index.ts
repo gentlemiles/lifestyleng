@@ -78,6 +78,17 @@ export async function upsertCartItemAction(
     };
   }
 
+  if (variant.priceKobo <= 0) {
+    return {
+      data: null,
+      error: {
+        code: 'ERR_VALIDATION_FAILED',
+        message:
+          'This device requires a WhatsApp price quote before online checkout.',
+      },
+    };
+  }
+
   if (quantity > variant.availableStock) {
     return {
       data: null,
@@ -235,6 +246,15 @@ export async function initializeCheckoutAction(
           code: 'ERR_NOT_FOUND',
           message:
             'One of the items in your bag is no longer available. Please refresh your bag.',
+        },
+      };
+    }
+    if (variant.priceKobo <= 0) {
+      return {
+        data: null,
+        error: {
+          code: 'ERR_VALIDATION_FAILED',
+          message: `SKU ${variant.sku} is currently priced on request via WhatsApp.`,
         },
       };
     }

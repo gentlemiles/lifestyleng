@@ -10,6 +10,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "media:check": "node scripts/check-media.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src tests",
     "test:unit": "vitest run tests/unit",

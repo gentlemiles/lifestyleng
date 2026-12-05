@@ -19,7 +19,7 @@ import { cn } from '@/lib/utils';
 const MAIN_LINKS = [
   { href: '/', label: 'Home' },
   { href: '/shop/clothes', label: 'Collections' },
-  { href: '/mtn-services/fibrex', label: 'Connectivity' },
+  { href: '/connectivity', label: 'Connectivity' },
   { href: '/stays', label: 'Stays' },
   { href: '/car-hire', label: 'Logistics' },
   { href: '/about', label: 'About' },
@@ -33,9 +33,9 @@ const STORE_CATEGORIES = [
     detail: 'Menswear, footwear, bags & accessories',
   },
   {
-    href: '/mtn-services/fibrex',
+    href: '/connectivity',
     label: 'Lifestyle Connectivity',
-    detail: 'MTN FibreX broadband & 5G routers',
+    detail: 'MTN 5G routers, Pocket MiFis, devices & FibreX',
   },
   {
     href: '/stays',
@@ -152,7 +152,10 @@ export function FrostedHeader() {
             const isActive =
               item.href === '/'
                 ? pathname === '/'
-                : pathname.startsWith(item.href);
+                : item.href === '/connectivity'
+                  ? pathname.startsWith('/connectivity') ||
+                    pathname.startsWith('/mtn-services')
+                  : pathname.startsWith(item.href);
             return (
               <Link
                 key={item.href}

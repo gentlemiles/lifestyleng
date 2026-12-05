@@ -1,7 +1,11 @@
-import { readCmsStoreAsync } from '@/server/services/cms-store';
+import {
+  DEFAULT_CONNECTIVITY_FIBREX,
+  readCmsStoreAsync,
+} from '@/server/services/cms-store';
 import type {
   CmsCategoryItem,
   CmsPageConfig,
+  ConnectivityFibreXConfig,
   FleetVehicleView,
   ProductCatalogItem,
   ProductSubPillar,
@@ -32,9 +36,15 @@ export async function getProductBySlug(
 }
 
 export async function getMtnHardwareCatalog(): Promise<ProductCatalogItem[]> {
-  return (await readCmsStoreAsync()).products.filter(
-    (p) => p.division === 'MTN_SERVICES'
-  );
+  return (await readCmsStoreAsync()).products
+    .filter((p) => p.division === 'MTN_SERVICES')
+    .slice()
+    .sort((a, b) => (a.featuredOrder ?? 999) - (b.featuredOrder ?? 999));
+}
+
+export async function getConnectivityFibreXConfig(): Promise<ConnectivityFibreXConfig> {
+  const store = await readCmsStoreAsync();
+  return store.connectivityFibreX ?? DEFAULT_CONNECTIVITY_FIBREX;
 }
 
 export async function getCategoriesCatalog(): Promise<CmsCategoryItem[]> {

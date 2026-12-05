@@ -416,6 +416,7 @@ export const cmsUpsertPageConfigSchema = z.object({
   path: z.enum([
     '/',
     '/shop/clothes',
+    '/connectivity',
     '/mtn-services/fibrex',
     '/stays',
     '/car-hire',
@@ -497,5 +498,64 @@ export const cmsUpsertFleetVehicleSchema = z.object({
   luggageCapacity: z.number().int().min(1).max(60),
   imageUrl: cmsImageUrlSchema,
   isAvailable: z.boolean().default(true),
+});
+
+export const cmsUpsertConnectivityDeviceSchema = z
+  .object({
+    id: z.string().optional(),
+    name: z.string().trim().min(2, 'Device name is required').max(160),
+    subtitle: z.string().trim().max(200).optional(),
+    description: z
+      .string()
+      .trim()
+      .min(5, 'Description must be at least 5 characters')
+      .max(2000),
+    category: z.enum(['ROUTER_ODU', 'MIFI', 'SMARTPHONE']),
+    generation: z.enum(['5G', '4G']),
+    pricingMode: z.enum(['FIXED', 'WHATSAPP_QUOTE']).default('FIXED'),
+    priceNaira: z.number().nonnegative().default(0),
+    badge: z.string().trim().max(60).optional(),
+    shortSpecs: z.array(z.string().trim().min(1).max(160)).max(6).default([]),
+    inStock: z.boolean().default(true),
+    availableStock: z.number().int().min(0).max(100000).default(15),
+    sku: z.string().trim().min(2).max(64).optional(),
+    featuredOrder: z.number().int().min(1).max(999).default(10),
+    imageUrl: cmsImageUrlSchema,
+    secondaryImageUrl: cmsOptionalImageUrlSchema,
+  })
+  .refine(
+    (data) => data.pricingMode === 'WHATSAPP_QUOTE' || data.priceNaira > 0,
+    {
+      message:
+        'Enter a positive NGN price or switch Pricing Mode to Request Quote on WhatsApp.',
+      path: ['priceNaira'],
+    }
+  );
+
+export const cmsReorderConnectivityDeviceSchema = z.object({
+  id: z.string().min(1),
+  direction: z.enum(['UP', 'DOWN']),
+});
+
+export const cmsToggleConnectivityStockSchema = z.object({
+  id: z.string().min(1),
+  inStock: z.boolean(),
+});
+
+export const cmsConnectivityFibreXPlanSchema = z.object({
+  id: z.string().trim().min(1),
+  name: z.string().trim().min(2).max(80),
+  speed: z.string().trim().min(2).max(40),
+  priceNaira: z.number().positive(),
+  description: z.string().trim().min(4).max(240),
+  features: z.array(z.string().trim().min(1).max(120)).min(1).max(8),
+  featured: z.boolean().optional(),
+});
+
+export const cmsUpsertConnectivityFibreXSchema = z.object({
+  eyebrow: z.string().trim().min(2).max(120),
+  headline: z.string().trim().min(2).max(180),
+  description: z.string().trim().min(5).max(500),
+  plans: z.array(cmsConnectivityFibreXPlanSchema).min(1).max(6),
 });
 

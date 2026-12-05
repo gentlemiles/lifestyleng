@@ -27,6 +27,7 @@ interface MediaLibraryPayload {
 
 const FOLDER_LABELS: Record<string, string> = {
   all: 'All Images',
+  connectivity: 'Connectivity (MTN Devices)',
   products: 'Products',
   stays: 'Stays',
   fleet: 'Fleet',
@@ -71,7 +72,14 @@ export interface MediaPickerFieldProps {
   label: string;
   value: string;
   onChange: (nextUrl: string) => void;
-  defaultFolder?: 'all' | 'products' | 'stays' | 'fleet' | 'pages' | 'brand';
+  defaultFolder?:
+    | 'all'
+    | 'connectivity'
+    | 'products'
+    | 'stays'
+    | 'fleet'
+    | 'pages'
+    | 'brand';
   required?: boolean;
   placeholder?: string;
   compact?: boolean;
@@ -125,7 +133,7 @@ export function MediaPickerField({
   }, [isOpen]);
 
   const folderTabs = useMemo(() => {
-    const base = ['all', 'products', 'stays', 'fleet', 'pages', 'brand'];
+    const base = ['all', 'connectivity', 'products', 'stays', 'fleet', 'pages', 'brand'];
     const extras = Array.from(new Set(assets.map((a) => a.folder))).filter(
       (f) => !base.includes(f)
     );

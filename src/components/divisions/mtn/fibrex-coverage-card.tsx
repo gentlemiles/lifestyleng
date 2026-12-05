@@ -6,7 +6,11 @@ import {
   submitFibrexEnquiryAction,
   submitMtnDistributionAction,
 } from '@/server/actions';
-import type { FibrexRequestType } from '@/types';
+import type {
+  ConnectivityFibreXConfig,
+  ConnectivityFibreXPlan,
+  FibrexRequestType,
+} from '@/types';
 
 const ABUJA_FIBER_DISTRICTS = [
   'Wuye District',
@@ -22,12 +26,13 @@ const ABUJA_FIBER_DISTRICTS = [
   'Apo Legislative Quarters',
 ];
 
-const FIBREX_SPEED_TIERS = [
+const DEFAULT_FIBREX_PLANS: ConnectivityFibreXPlan[] = [
   {
+    id: 'fibrex-lite',
     speed: '30 Mbps',
     name: 'FibreX Lite',
     description: 'Great for everyday home browsing, remote work, and streaming.',
-    priceLabel: '₦25,000',
+    priceNaira: 25000,
     features: [
       'Unlimited monthly data',
       'Dual-band Wi-Fi 5 router included',
@@ -36,11 +41,12 @@ const FIBREX_SPEED_TIERS = [
     featured: false,
   },
   {
+    id: 'fibrex-pro',
     speed: '100 Mbps',
     name: 'FibreX Pro',
     description:
       'Built for 4K streaming, video calls, and busy family households.',
-    priceLabel: '₦45,000',
+    priceNaira: 45000,
     features: [
       'Unlimited monthly data',
       'Wi-Fi 6 Gigabit router included',
@@ -49,10 +55,11 @@ const FIBREX_SPEED_TIERS = [
     featured: true,
   },
   {
+    id: 'fibrex-ultra',
     speed: '250 Mbps',
     name: 'FibreX Ultra',
     description: 'High-capacity fiber for large duplexes and office teams.',
-    priceLabel: '₦90,000',
+    priceNaira: 90000,
     features: [
       'Unlimited monthly data',
       'Static IP option available',
@@ -62,7 +69,23 @@ const FIBREX_SPEED_TIERS = [
   },
 ];
 
-export function FibrexCoverageCard() {
+function formatNairaWhole(amountNaira: number): string {
+  return `₦${Math.round(amountNaira).toLocaleString('en-NG')}`;
+}
+
+export function FibrexCoverageCard({
+  fibreXConfig,
+}: {
+  fibreXConfig?: ConnectivityFibreXConfig;
+}) {
+  const plans =
+    fibreXConfig && fibreXConfig.plans.length > 0
+      ? fibreXConfig.plans
+      : DEFAULT_FIBREX_PLANS;
+  const defaultFeaturedPlan =
+    plans.find((p) => p.featured) ?? plans[0] ?? DEFAULT_FIBREX_PLANS[1]!;
+  const defaultPlanLabel = `${defaultFeaturedPlan.name} — ${defaultFeaturedPlan.speed} (${formatNairaWhole(defaultFeaturedPlan.priceNaira)}/mo)`;
+
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
@@ -76,9 +99,7 @@ export function FibrexCoverageCard() {
   >('ESTATE_COMPOUND');
   const [requestType, setRequestType] =
     useState<FibrexRequestType>('NEW_INSTALLATION');
-  const [preferredPlan, setPreferredPlan] = useState(
-    'FibreX Pro — 100 Mbps (₦45,000/mo)'
-  );
+  const [preferredPlan, setPreferredPlan] = useState(defaultPlanLabel);
   const [result, setResult] = useState<{
     referenceCode: string;
     whatsappAvailabilityUrl: string;
@@ -127,12 +148,12 @@ export function FibrexCoverageCard() {
         className="rounded-2xl border border-black/[0.06] bg-white p-6 sm:p-8"
       >
         <div className="border-b border-black/[0.06] pb-5">
-          <h2
+          <h3
             id="fibrex-coverage-heading"
             className="font-display text-xl font-bold text-[#1B1B1D]"
           >
             Check FibreX Coverage in Your Area
-          </h2>
+          </h3>
           <p className="mt-1 text-xs text-[#44474E]">
             Enter your Abuja estate and street address below so we can confirm
             fiber availability with MTN.
@@ -259,15 +280,14 @@ export function FibrexCoverageCard() {
                 onChange={(e) => setPreferredPlan(e.target.value)}
                 className="h-11 w-full rounded-xl border border-black/[0.1] bg-[#FAFAFC] px-3.5 text-xs text-[#1B1B1D]"
               >
-                <option value="FibreX Lite — 30 Mbps (₦25,000/mo)">
-                  FibreX Lite — 30 Mbps (₦25,000/mo)
-                </option>
-                <option value="FibreX Pro — 100 Mbps (₦45,000/mo)">
-                  FibreX Pro — 100 Mbps (₦45,000/mo)
-                </option>
-                <option value="FibreX Ultra — 250 Mbps (₦90,000/mo)">
-                  FibreX Ultra — 250 Mbps (₦90,000/mo)
-                </option>
+                {plans.map((plan) => {
+                  const label = `${plan.name} — ${plan.speed} (${formatNairaWhole(plan.priceNaira)}/mo)`;
+                  return (
+                    <option key={plan.id} value={label}>
+                      {label}
+                    </option>
+                  );
+                })}
               </select>
             </div>
 
@@ -365,58 +385,61 @@ export function FibrexCoverageCard() {
         </div>
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-          {FIBREX_SPEED_TIERS.map((tier) => (
-            <div
-              key={tier.name}
-              className={`flex flex-col justify-between rounded-2xl bg-white p-6 ${
-                tier.featured
-                  ? 'border-2 border-[#001026]'
-                  : 'border border-black/[0.06]'
-              }`}
-            >
-              <div>
-                <div className="flex items-center justify-between">
-                  <h3 className="font-display text-lg font-bold text-[#1B1B1D]">
-                    {tier.name}
-                  </h3>
-                  <span className="rounded-full bg-[#F5F5F7] px-3 py-1 text-xs font-semibold text-[#1B1B1D]">
-                    {tier.speed}
-                  </span>
-                </div>
-                <p className="mt-1.5 text-xs text-[#44474E]">
-                  {tier.description}
-                </p>
-
-                <div className="mt-4 flex items-baseline gap-1">
-                  <span className="font-display text-2xl font-bold text-[#1B1B1D] tabular-nums">
-                    {tier.priceLabel}
-                  </span>
-                  <span className="text-xs text-[#44474E]">/ month</span>
-                </div>
-
-                <ul className="mt-4 space-y-2 text-xs text-[#1B1B1D]">
-                  {tier.features.map((feat) => (
-                    <li key={feat} className="flex items-center gap-2">
-                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#006A6A]" />
-                      <span>{feat}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <a
-                href="#fibrex-checker-card"
-                onClick={() =>
-                  setPreferredPlan(
-                    `${tier.name} — ${tier.speed} (${tier.priceLabel}/mo)`
-                  )
-                }
-                className="mt-6 flex w-full items-center justify-center rounded-full bg-[#001026] py-2.5 text-xs font-semibold text-white transition hover:bg-[#0B2545]"
+          {plans.map((tier) => {
+            const priceLabel = formatNairaWhole(tier.priceNaira);
+            return (
+              <div
+                key={tier.id}
+                className={`flex flex-col justify-between rounded-2xl bg-white p-6 ${
+                  tier.featured
+                    ? 'border-2 border-[#001026]'
+                    : 'border border-black/[0.06]'
+                }`}
               >
-                Select {tier.name}
-              </a>
-            </div>
-          ))}
+                <div>
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-display text-lg font-bold text-[#1B1B1D]">
+                      {tier.name}
+                    </h3>
+                    <span className="rounded-full bg-[#F5F5F7] px-3 py-1 text-xs font-semibold text-[#1B1B1D]">
+                      {tier.speed}
+                    </span>
+                  </div>
+                  <p className="mt-1.5 text-xs text-[#44474E]">
+                    {tier.description}
+                  </p>
+
+                  <div className="mt-4 flex items-baseline gap-1">
+                    <span className="font-display text-2xl font-bold text-[#1B1B1D] tabular-nums">
+                      {priceLabel}
+                    </span>
+                    <span className="text-xs text-[#44474E]">/ month</span>
+                  </div>
+
+                  <ul className="mt-4 space-y-2 text-xs text-[#1B1B1D]">
+                    {tier.features.map((feat) => (
+                      <li key={feat} className="flex items-center gap-2">
+                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#006A6A]" />
+                        <span>{feat}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <a
+                  href="#fibrex-checker-card"
+                  onClick={() =>
+                    setPreferredPlan(
+                      `${tier.name} — ${tier.speed} (${priceLabel}/mo)`
+                    )
+                  }
+                  className="mt-6 flex w-full items-center justify-center rounded-full bg-[#001026] py-2.5 text-xs font-semibold text-white transition hover:bg-[#0B2545]"
+                >
+                  Select {tier.name}
+                </a>
+              </div>
+            );
+          })}
         </div>
       </div>
 

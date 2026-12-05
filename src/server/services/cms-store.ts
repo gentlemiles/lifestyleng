@@ -9,13 +9,14 @@ import {
 import type {
   CmsCategoryItem,
   CmsPageConfig,
+  ConnectivityFibreXConfig,
   FleetVehicleView,
   ProductCatalogItem,
   StayCategoryItem,
   StayPropertyView,
 } from '@/types';
 
-const CURRENT_SEED_VERSION = 3;
+const CURRENT_SEED_VERSION = 4;
 
 export interface CmsDatabaseState {
   seedVersion?: number;
@@ -25,7 +26,58 @@ export interface CmsDatabaseState {
   stayProperties: StayPropertyView[];
   fleetVehicles: FleetVehicleView[];
   pages: CmsPageConfig[];
+  connectivityFibreX?: ConnectivityFibreXConfig;
 }
+
+export const DEFAULT_CONNECTIVITY_FIBREX: ConnectivityFibreXConfig = {
+  eyebrow: 'Secondary Service • Fixed Fiber Broadband',
+  headline: 'MTN FibreX Broadband Installation & Data Plans',
+  description:
+    'Looking for uncapped wired fiber instead of a 5G/4G router? Check MTN FibreX estate coverage in Abuja, book installation, or renew your monthly plan.',
+  plans: [
+    {
+      id: 'fibrex-lite',
+      speed: '30 Mbps',
+      name: 'FibreX Lite',
+      description:
+        'Great for everyday home browsing, remote work, and streaming.',
+      priceNaira: 25000,
+      features: [
+        'Unlimited monthly data',
+        'Dual-band Wi-Fi 5 router included',
+        'Connects up to 12 devices',
+      ],
+      featured: false,
+    },
+    {
+      id: 'fibrex-pro',
+      speed: '100 Mbps',
+      name: 'FibreX Pro',
+      description:
+        'Built for 4K streaming, video calls, and busy family households.',
+      priceNaira: 45000,
+      features: [
+        'Unlimited monthly data',
+        'Wi-Fi 6 Gigabit router included',
+        'Connects up to 35 devices',
+      ],
+      featured: true,
+    },
+    {
+      id: 'fibrex-ultra',
+      speed: '250 Mbps',
+      name: 'FibreX Ultra',
+      description: 'High-capacity fiber for large duplexes and office teams.',
+      priceNaira: 90000,
+      features: [
+        'Unlimited monthly data',
+        'Static IP option available',
+        'Priority technician support',
+      ],
+      featured: false,
+    },
+  ],
+};
 
 export const DEFAULT_STAY_CATEGORIES: StayCategoryItem[] = [
   {
@@ -116,11 +168,11 @@ const DEFAULT_PAGES: CmsPageConfig[] = [
     heroEyebrow: 'Wear It • Connect It • Stay in It • Move with It',
     heroHeadline: 'Fashion, Connectivity, Stays & Mobility in Abuja.',
     heroDescription:
-      'Shop menswear and leather goods at Lifestyle Collections, check MTN FibreX with Lifestyle Connectivity, book our 4-bedroom Kaura duplex, or hire a chauffeur through Lifestyle Logistics.',
+      'Shop menswear and leather goods at Lifestyle Collections, order MTN 5G routers & Pocket MiFis from Lifestyle Connectivity, book our 4-bedroom Kaura duplex, or hire a chauffeur through Lifestyle Logistics.',
     primaryCtaText: 'Shop Lifestyle Collections',
     primaryCtaHref: '/shop/clothes',
-    secondaryCtaText: 'Explore Divisions',
-    secondaryCtaHref: '#services',
+    secondaryCtaText: 'Shop MTN 5G Devices',
+    secondaryCtaHref: '/connectivity',
     announcementText: '',
     heroTiles: [
       {
@@ -134,10 +186,9 @@ const DEFAULT_PAGES: CmsPageConfig[] = [
       {
         id: 'tile-connectivity',
         label: 'Lifestyle Connectivity',
-        subtitle: 'FibreX broadband & 5G routers',
-        imageUrl:
-          'https://images.unsplash.com/photo-1544197150-b99a580bb7a8?auto=format&fit=crop&w=1000&q=85',
-        href: '/mtn-services/fibrex',
+        subtitle: 'MTN 5G Routers, MiFis & Devices',
+        imageUrl: '/images/connectivity/mtn-5g-router-studio-01.webp',
+        href: '/connectivity',
       },
       {
         id: 'tile-home',
@@ -173,14 +224,32 @@ const DEFAULT_PAGES: CmsPageConfig[] = [
     updatedAt: new Date().toISOString(),
   },
   {
-    path: '/mtn-services/fibrex',
-    pageName: 'Lifestyle Connectivity (/mtn-services/fibrex)',
-    heroEyebrow: 'Lifestyle Connectivity • Abuja',
-    heroHeadline: 'MTN FibreX Internet & 5G Hardware',
+    path: '/connectivity',
+    pageName: 'Lifestyle Connectivity (/connectivity)',
+    heroEyebrow: 'Lifestyle Connectivity • Official MTN Devices',
+    heroHeadline: 'MTN 5G Routers, Pocket MiFis & Devices.',
     heroDescription:
-      'Check MTN FibreX availability in your Abuja estate, arrange home or office installation, or order 5G broadband routers and pocket MiFis.',
-    primaryCtaText: 'CHECK FIBREX AVAILABILITY IN MY AREA',
-    primaryCtaHref: '#fibrex-checker-card',
+      'Order genuine MTN 5G Broadband Routers, Pocket MiFis, 4G CAT4 routers, Outdoor 5G ODU kits, and smartphones for Abuja delivery, nationwide dispatch, or free Wuye store pickup.',
+    primaryCtaText: 'Shop MTN Devices',
+    primaryCtaHref: '#mtn-devices',
+    secondaryCtaText: 'FibreX Broadband',
+    secondaryCtaHref: '#fibrex-section',
+    announcementText: '',
+    heroTiles: [],
+    customSections: [],
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    path: '/mtn-services/fibrex',
+    pageName: 'Lifestyle Connectivity & FibreX (/mtn-services/fibrex)',
+    heroEyebrow: 'Lifestyle Connectivity • Official MTN Devices',
+    heroHeadline: 'MTN 5G Routers, Pocket MiFis & FibreX.',
+    heroDescription:
+      'Shop official MTN 5G Broadband Routers, Pocket MiFis, 4G routers, ODU kits, and smartphones—or check MTN FibreX home broadband coverage below.',
+    primaryCtaText: 'Shop MTN Devices',
+    primaryCtaHref: '#mtn-devices',
+    secondaryCtaText: 'Check FibreX Coverage',
+    secondaryCtaHref: '#fibrex-section',
     announcementText: '',
     heroTiles: [],
     customSections: [],
@@ -266,6 +335,7 @@ function createInitialState(): CmsDatabaseState {
     stayProperties: structuredClone(SEED_STAY_PROPERTIES),
     fleetVehicles: structuredClone(SEED_FLEET_VEHICLES),
     pages: structuredClone(DEFAULT_PAGES),
+    connectivityFibreX: structuredClone(DEFAULT_CONNECTIVITY_FIBREX),
   };
 }
 
@@ -427,6 +497,39 @@ function hydratePartialCmsState(
     persistedVersion < CURRENT_SEED_VERSION &&
     Array.isArray(parsed.products)
   ) {
+    const legacyMtnSeedIds = new Set([
+      '11111111-1111-4111-8111-111111111201',
+      '11111111-1111-4111-8111-111111111202',
+      '11111111-1111-4111-8111-111111111203',
+    ]);
+
+    // Preserve fashion items and any custom admin-added MTN devices, while replacing legacy v1-v3 Unsplash MTN placeholders with the 7-device catalog
+    if (persistedVersion < 4) {
+      const seedMtnById = new Map(
+        initial.products
+          .filter((p) => p.division === 'MTN_SERVICES')
+          .map((p) => [p.id, p])
+      );
+      const retained = products.filter((p) => {
+        if (
+          p.division === 'MTN_SERVICES' &&
+          legacyMtnSeedIds.has(p.id) &&
+          (p.images[0]?.startsWith('https://images.unsplash.com/') ?? true)
+        ) {
+          return false;
+        }
+        return true;
+      });
+      const existingIdsAfterPrune = new Set(retained.map((p) => p.id));
+      const existingSlugsAfterPrune = new Set(retained.map((p) => p.slug));
+      const newMtnSeeds = Array.from(seedMtnById.values()).filter(
+        (seedItem) =>
+          !existingIdsAfterPrune.has(seedItem.id) &&
+          !existingSlugsAfterPrune.has(seedItem.slug)
+      );
+      products = [...retained, ...newMtnSeeds];
+    }
+
     const existingIds = new Set(products.map((p) => p.id));
     const existingSlugs = new Set(products.map((p) => p.slug));
     const missingSeeds = initial.products.filter(
@@ -475,6 +578,12 @@ function hydratePartialCmsState(
         ? parsed.fleetVehicles
         : initial.fleetVehicles,
       pages: upgradePersistedPages(parsed.pages, initial.pages, persistedVersion),
+      connectivityFibreX:
+        parsed.connectivityFibreX &&
+        Array.isArray(parsed.connectivityFibreX.plans) &&
+        parsed.connectivityFibreX.plans.length > 0
+          ? parsed.connectivityFibreX
+          : structuredClone(DEFAULT_CONNECTIVITY_FIBREX),
     },
     upgraded,
   };

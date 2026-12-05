@@ -10,6 +10,11 @@ import {
   cmsImageUrlSchema,
   cmsOptionalImageUrlSchema,
 } from '@/lib/validations/contracts';
+import { SEED_MTN_PRODUCTS } from '@/lib/db/seed-data';
+import {
+  initializeCheckoutAction,
+  upsertCartItemAction,
+} from '@/server/actions';
 
 describe('Public Media Library & Neon Base64 Guard', () => {
   it('lists committed images in public/images/ with clean POSIX root-relative URLs and skips .gitkeep', async () => {
@@ -23,6 +28,13 @@ describe('Public Media Library & Neon Base64 Guard', () => {
       expect(asset.sizeBytes).toBeGreaterThan(0);
     }
 
+    expect(
+      assets.some(
+        (a) =>
+          a.url === '/images/connectivity/mtn-5g-router-studio-01.webp' &&
+          a.folder === 'connectivity'
+      )
+    ).toBe(true);
     expect(
       assets.some(
         (a) =>
@@ -108,6 +120,7 @@ describe('Public Media Library & Neon Base64 Guard', () => {
       expect(body.assets.length).toBeGreaterThan(0);
       expect(body.hasS3Config).toBe(false);
       expect(body.folders).toEqual([
+        'connectivity',
         'products',
         'stays',
         'fleet',
@@ -117,5 +130,58 @@ describe('Public Media Library & Neon Base64 Guard', () => {
     } finally {
       setTestAdminSessionOverride(false);
     }
+  });
+
+  it('seeds all 7 official MTN Connectivity devices in featured order with valid NGN prices and blocks ₦0 checkout for quote-only items', async () => {
+    expect(SEED_MTN_PRODUCTS).toHaveLength(7);
+    expect(SEED_MTN_PRODUCTS[0]?.title).toBe('MTN 5G Broadband Router');
+    expect(SEED_MTN_PRODUCTS[0]?.pricingMode).toBe('WHATSAPP_QUOTE');
+    expect(SEED_MTN_PRODUCTS[1]?.title).toBe('MTN 5G Pocket MiFi');
+    expect(SEED_MTN_PRODUCTS[1]?.basePriceKobo).toBe(6_300_000);
+    expect(SEED_MTN_PRODUCTS[2]?.title).toBe('MTN 4G Broadband Router (CAT4)');
+    expect(SEED_MTN_PRODUCTS[2]?.pricingMode).toBe('WHATSAPP_QUOTE');
+    expect(SEED_MTN_PRODUCTS[3]?.title).toBe('MTN 4G Pocket MiFi');
+    expect(SEED_MTN_PRODUCTS[3]?.basePriceKobo).toBe(1_350_000);
+    expect(SEED_MTN_PRODUCTS[4]?.title).toBe('MTN 5G Broadband ODU (ZLT X17U)');
+    expect(SEED_MTN_PRODUCTS[4]?.basePriceKobo).toBe(3_000_000);
+    expect(SEED_MTN_PRODUCTS[5]?.title).toBe('MTN 5G Smartphone');
+    expect(SEED_MTN_PRODUCTS[5]?.basePriceKobo).toBe(15_000_000);
+    expect(SEED_MTN_PRODUCTS[6]?.title).toBe('MTN 4G Smartphone');
+    expect(SEED_MTN_PRODUCTS[6]?.basePriceKobo).toBe(7_000_000);
+
+    const quoteVariantId = SEED_MTN_PRODUCTS[0]?.variants[0]?.id;
+    const fixedVariantId = SEED_MTN_PRODUCTS[1]?.variants[0]?.id;
+    expect(quoteVariantId).toBeTruthy();
+    expect(fixedVariantId).toBeTruthy();
+
+    const cartGuard = await upsertCartItemAction({
+      variantId: quoteVariantId,
+      quantity: 1,
+    });
+    expect(cartGuard.data).toBeNull();
+    expect(cartGuard.error?.code).toBe('ERR_VALIDATION_FAILED');
+    expect(cartGuard.error?.message).toContain('WhatsApp');
+
+    const fixedCartRes = await upsertCartItemAction({
+      variantId: fixedVariantId,
+      quantity: 1,
+    });
+    expect(fixedCartRes.error).toBeNull();
+    expect(fixedCartRes.data?.subtotalKobo).toBe(6_300_000);
+
+    const checkoutGuard = await initializeCheckoutAction(
+      {
+        customerName: 'Chidi Okafor',
+        customerEmail: 'chidi@example.org',
+        customerPhone: '+2348064912969',
+        fulfillmentType: 'WUYE_IN_STORE_PICKUP',
+        paymentProvider: 'SANDBOX',
+        returnPolicyAcknowledged: true,
+      },
+      [{ variantId: quoteVariantId!, quantity: 1 }]
+    );
+    expect(checkoutGuard.data).toBeNull();
+    expect(checkoutGuard.error?.code).toBe('ERR_VALIDATION_FAILED');
+    expect(checkoutGuard.error?.message).toContain('WhatsApp');
   });
 });

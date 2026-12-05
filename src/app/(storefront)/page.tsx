@@ -25,10 +25,9 @@ const DEFAULT_HERO_BRANCH_CARDS = [
   {
     id: 'tile-connectivity',
     label: 'Lifestyle Connectivity',
-    subtitle: 'FibreX broadband & 5G routers',
-    href: '/mtn-services/fibrex',
-    imageUrl:
-      'https://images.unsplash.com/photo-1544197150-b99a580bb7a8?auto=format&fit=crop&w=1000&q=85',
+    subtitle: 'MTN 5G Routers, MiFis & Devices',
+    href: '/connectivity',
+    imageUrl: '/images/connectivity/mtn-5g-router-studio-01.webp',
   },
   {
     id: 'tile-home',
@@ -70,7 +69,12 @@ export default async function HomePage() {
     heroTiles[0] ??
     DEFAULT_HERO_BRANCH_CARDS[0];
   const tileConnectivity =
-    heroTiles.find((t) => t.href === '/mtn-services/fibrex') ??
+    heroTiles.find(
+      (t) =>
+        t.id === 'tile-connectivity' ||
+        t.href === '/connectivity' ||
+        t.href === '/mtn-services/fibrex'
+    ) ??
     heroTiles[1] ??
     DEFAULT_HERO_BRANCH_CARDS[1];
   const tileHome =
@@ -228,22 +232,23 @@ export default async function HomePage() {
           <div className="flex flex-col justify-between rounded-2xl border border-black/[0.06] bg-white p-7">
             <div className="space-y-2.5">
               <span className="text-xs font-semibold text-[#745B00]">
-                Abuja Fiber &amp; 5G
+                MTN 5G Routers &amp; Pocket MiFis
               </span>
               <h3 className="font-display text-xl font-bold text-[#1B1B1D]">
                 Lifestyle Connectivity
               </h3>
               <p className="text-sm text-[#44474E]">
-                Check MTN FibreX availability for your home or office, schedule
-                installation, renew plans, or order 5G routers and MiFis.
+                Shop official MTN 5G Broadband Routers, 5G &amp; 4G Pocket
+                MiFis, outdoor 5G ODUs, and MTN smartphones in Abuja — plus
+                MTN FibreX installation support.
               </p>
             </div>
             <div className="mt-6">
               <Link
-                href="/mtn-services/fibrex"
+                href="/connectivity"
                 className="inline-flex items-center gap-1.5 rounded-full bg-[#FFCC00] px-5 py-2.5 text-xs font-bold text-[#001026] hover:bg-[#E6B800]"
               >
-                <span>Check FibreX Availability</span>
+                <span>Shop MTN 5G &amp; MiFis</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
@@ -400,22 +405,23 @@ export default async function HomePage() {
         <div className="flex items-end justify-between">
           <div>
             <h2 className="font-display text-2xl font-bold text-[#1B1B1D] sm:text-3xl">
-              MTN 5G Routers &amp; MiFis
+              MTN 5G Routers, MiFis &amp; Devices
             </h2>
             <p className="mt-1 text-sm text-[#44474E]">
-              In stock in Abuja through Lifestyle Connectivity.
+              Official MTN 5G &amp; 4G hardware in stock in Abuja — same-day
+              dispatch or free Wuye pickup.
             </p>
           </div>
           <Link
-            href="/mtn-services/fibrex"
+            href="/connectivity"
             className="text-xs font-semibold text-[#006A6A] hover:underline"
           >
-            Check FibreX Coverage →
+            View All Devices ({mtnProducts.length}) →
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
-          {mtnProducts.map((product) => (
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          {mtnProducts.slice(0, 4).map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}
         </div>

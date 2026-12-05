@@ -11,6 +11,7 @@ export const ALLOWED_MEDIA_EXTENSIONS = new Set([
 ]);
 
 export const STANDARD_MEDIA_FOLDERS = [
+  'connectivity',
   'products',
   'stays',
   'fleet',

@@ -56,6 +56,27 @@ export interface ProductVariantView {
   wuyeFloorStock: number;
 }
 
+export type ConnectivityDeviceCategory = 'ROUTER_ODU' | 'MIFI' | 'SMARTPHONE';
+export type ConnectivityGeneration = '5G' | '4G';
+export type ConnectivityPricingMode = 'FIXED' | 'WHATSAPP_QUOTE';
+
+export interface ConnectivityFibreXPlan {
+  id: string;
+  name: string;
+  speed: string;
+  priceNaira: number;
+  description: string;
+  features: string[];
+  featured?: boolean;
+}
+
+export interface ConnectivityFibreXConfig {
+  eyebrow: string;
+  headline: string;
+  description: string;
+  plans: ConnectivityFibreXPlan[];
+}
+
 export interface ProductCatalogItem {
   id: string;
   division: RetailDivision;
@@ -70,6 +91,12 @@ export interface ProductCatalogItem {
   specifications: Record<string, string>;
   isWuyePickupEligible: boolean;
   variants: ProductVariantView[];
+  connectivityCategory?: ConnectivityDeviceCategory;
+  networkGeneration?: ConnectivityGeneration;
+  pricingMode?: ConnectivityPricingMode;
+  badge?: string | null;
+  shortSpecs?: string[];
+  featuredOrder?: number;
 }
 
 export interface StayRoomUnitView {
@@ -184,6 +211,7 @@ export interface CmsPageConfig {
   path:
     | '/'
     | '/shop/clothes'
+    | '/connectivity'
     | '/mtn-services/fibrex'
     | '/stays'
     | '/car-hire'

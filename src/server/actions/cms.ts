@@ -6,7 +6,11 @@ import {
   cmsDeleteEntitySchema,
   cmsDeleteStayCategorySchema,
   cmsQuickStockUpdateSchema,
+  cmsReorderConnectivityDeviceSchema,
+  cmsToggleConnectivityStockSchema,
   cmsUpsertCategorySchema,
+  cmsUpsertConnectivityDeviceSchema,
+  cmsUpsertConnectivityFibreXSchema,
   cmsUpsertFleetVehicleSchema,
   cmsUpsertPageConfigSchema,
   cmsUpsertProductSchema,
@@ -23,6 +27,7 @@ import {
 import type {
   CmsCategoryItem,
   CmsPageConfig,
+  ConnectivityFibreXConfig,
   FleetVehicleView,
   ProductCatalogItem,
   StayCategoryItem,
@@ -49,6 +54,8 @@ function revalidateAllStorefrontRoutes(): void {
     revalidatePath('/', 'layout');
     revalidatePath('/');
     revalidatePath('/shop/clothes');
+    revalidatePath('/connectivity');
+    revalidatePath('/mtn-services');
     revalidatePath('/mtn-services/fibrex');
     revalidatePath('/stays');
     revalidatePath('/car-hire');
@@ -60,6 +67,7 @@ function revalidateAllStorefrontRoutes(): void {
     revalidatePath('/admin/pages');
     revalidatePath('/admin/stays');
     revalidatePath('/admin/logistics');
+    revalidatePath('/admin/mtn');
     revalidateTag('products');
     revalidateTag('inventory');
   } catch {
@@ -826,6 +834,295 @@ export async function deleteFleetVehicleCmsAction(
 
   return {
     data: { deletedId: parsed.data.id },
+    error: null,
+  };
+}
+
+export async function upsertConnectivityDeviceCmsAction(
+  rawInput: unknown
+): Promise<ActionResponse<ProductCatalogItem>> {
+  if (!(await verifyAdminAuthorized())) {
+    return UNAUTHORIZED_RESPONSE;
+  }
+
+  const parsed = cmsUpsertConnectivityDeviceSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return {
+      data: null,
+      error: {
+        code: 'ERR_VALIDATION_FAILED',
+        message:
+          parsed.error.issues[0]?.message ??
+          'Please check the MTN device fields.',
+        fieldErrors: parsed.error.flatten().fieldErrors,
+      },
+    };
+  }
+
+  const input = parsed.data;
+  const isQuote = input.pricingMode === 'WHATSAPP_QUOTE';
+  const priceKobo = isQuote ? 0 : nairaToKobo(input.priceNaira);
+  const stockCount = input.inStock
+    ? Math.max(1, input.availableStock || 15)
+    : 0;
+
+  const store = await readCmsStoreAsync();
+  const existingIdx = input.id
+    ? store.products.findIndex((p) => p.id === input.id)
+    : -1;
+  const existing = existingIdx >= 0 ? store.products[existingIdx] : undefined;
+
+  const productId = existing?.id ?? crypto.randomUUID();
+  const baseSlug = slugify(input.name) || `mtn-device-${Date.now()}`;
+  const slugConflict = store.products.some(
+    (p) => p.slug === baseSlug && p.id !== productId
+  );
+  const finalSlug = existing
+    ? existing.slug
+    : slugConflict
+      ? `${baseSlug}-${productId.slice(0, 6)}`
+      : baseSlug;
+
+  const sku =
+    input.sku?.trim() ||
+    existing?.variants[0]?.sku ||
+    `LCN-MTN-${baseSlug.slice(0, 12).toUpperCase()}`;
+
+  const images = [
+    input.imageUrl,
+    ...(input.secondaryImageUrl ? [input.secondaryImageUrl] : []),
+  ];
+
+  const primaryVariantId = existing?.variants[0]?.id ?? crypto.randomUUID();
+  const nextDevice: ProductCatalogItem = {
+    id: productId,
+    division: 'MTN_SERVICES',
+    subPillar: 'MTN_HARDWARE',
+    slug: finalSlug,
+    title: input.name,
+    subtitle:
+      input.subtitle?.trim() ||
+      `Official MTN ${input.generation} Connectivity Device`,
+    description: input.description,
+    basePriceKobo: priceKobo,
+    compareAtPriceKobo: existing?.compareAtPriceKobo ?? null,
+    images,
+    specifications: {
+      ...(existing?.specifications ?? {}),
+      Network: `${input.generation} Broadband`,
+      Category:
+        input.category === 'MIFI'
+          ? 'Pocket MiFi'
+          : input.category === 'SMARTPHONE'
+            ? 'Smartphone'
+            : 'Router / ODU',
+      Warranty: '1-Year Official Manufacturer Warranty',
+      Pickup: 'Suite 83, H&A Plaza, Wuye, Abuja',
+    },
+    isWuyePickupEligible: true,
+    connectivityCategory: input.category,
+    networkGeneration: input.generation,
+    pricingMode: input.pricingMode,
+    badge: input.badge?.trim() || `${input.generation} Device`,
+    shortSpecs: input.shortSpecs,
+    featuredOrder: input.featuredOrder,
+    variants: [
+      {
+        id: primaryVariantId,
+        productId,
+        sku,
+        title: existing?.variants[0]?.title ?? 'Retail Box + MTN SIM',
+        size: existing?.variants[0]?.size ?? 'Standard',
+        colorName: existing?.variants[0]?.colorName ?? 'MTN White',
+        colorHex: existing?.variants[0]?.colorHex ?? '#FFFFFF',
+        priceKobo,
+        compareAtPriceKobo: existing?.variants[0]?.compareAtPriceKobo ?? null,
+        availableStock: stockCount,
+        wuyeFloorStock: Math.min(stockCount, 8),
+      },
+    ],
+  };
+
+  if (existingIdx >= 0) {
+    store.products[existingIdx] = nextDevice;
+  } else {
+    store.products.push(nextDevice);
+  }
+
+  await writeCmsStoreAsync(store);
+  revalidateAllStorefrontRoutes();
+
+  return {
+    data: nextDevice,
+    error: null,
+  };
+}
+
+export async function reorderConnectivityDeviceCmsAction(
+  rawInput: unknown
+): Promise<ActionResponse<ProductCatalogItem[]>> {
+  if (!(await verifyAdminAuthorized())) {
+    return UNAUTHORIZED_RESPONSE;
+  }
+
+  const parsed = cmsReorderConnectivityDeviceSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return {
+      data: null,
+      error: {
+        code: 'ERR_VALIDATION_FAILED',
+        message: 'Invalid reorder request.',
+      },
+    };
+  }
+
+  const store = await readCmsStoreAsync();
+  const mtnDevices = store.products
+    .filter((p) => p.division === 'MTN_SERVICES')
+    .slice()
+    .sort((a, b) => (a.featuredOrder ?? 999) - (b.featuredOrder ?? 999));
+
+  const idx = mtnDevices.findIndex((d) => d.id === parsed.data.id);
+  if (idx < 0) {
+    return {
+      data: null,
+      error: {
+        code: 'ERR_NOT_FOUND',
+        message: 'Connectivity device not found.',
+      },
+    };
+  }
+
+  const swapIdx = parsed.data.direction === 'UP' ? idx - 1 : idx + 1;
+  if (swapIdx >= 0 && swapIdx < mtnDevices.length) {
+    const current = mtnDevices[idx];
+    const target = mtnDevices[swapIdx];
+    if (current && target) {
+      mtnDevices[idx] = target;
+      mtnDevices[swapIdx] = current;
+    }
+  }
+
+  const orderById = new Map<string, number>();
+  mtnDevices.forEach((device, position) => {
+    orderById.set(device.id, position + 1);
+  });
+
+  store.products = store.products.map((product) => {
+    const nextOrder = orderById.get(product.id);
+    if (typeof nextOrder === 'number') {
+      return {
+        ...product,
+        featuredOrder: nextOrder,
+      };
+    }
+    return product;
+  });
+
+  await writeCmsStoreAsync(store);
+  revalidateAllStorefrontRoutes();
+
+  const updatedMtn = store.products
+    .filter((p) => p.division === 'MTN_SERVICES')
+    .sort((a, b) => (a.featuredOrder ?? 999) - (b.featuredOrder ?? 999));
+
+  return {
+    data: updatedMtn,
+    error: null,
+  };
+}
+
+export async function toggleConnectivityDeviceStockCmsAction(
+  rawInput: unknown
+): Promise<ActionResponse<ProductCatalogItem>> {
+  if (!(await verifyAdminAuthorized())) {
+    return UNAUTHORIZED_RESPONSE;
+  }
+
+  const parsed = cmsToggleConnectivityStockSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return {
+      data: null,
+      error: {
+        code: 'ERR_VALIDATION_FAILED',
+        message: 'Invalid stock toggle payload.',
+      },
+    };
+  }
+
+  const store = await readCmsStoreAsync();
+  const idx = store.products.findIndex((p) => p.id === parsed.data.id);
+  const existing = idx >= 0 ? store.products[idx] : undefined;
+
+  if (!existing) {
+    return {
+      data: null,
+      error: {
+        code: 'ERR_NOT_FOUND',
+        message: 'Device not found.',
+      },
+    };
+  }
+
+  const nextStock = parsed.data.inStock ? 15 : 0;
+  const updated: ProductCatalogItem = {
+    ...existing,
+    variants: existing.variants.map((v, variantIdx) =>
+      variantIdx === 0
+        ? {
+            ...v,
+            availableStock: nextStock,
+            wuyeFloorStock: parsed.data.inStock ? 5 : 0,
+          }
+        : v
+    ),
+  };
+
+  store.products[idx] = updated;
+  await writeCmsStoreAsync(store);
+  revalidateAllStorefrontRoutes();
+
+  return {
+    data: updated,
+    error: null,
+  };
+}
+
+export async function upsertConnectivityFibreXCmsAction(
+  rawInput: unknown
+): Promise<ActionResponse<ConnectivityFibreXConfig>> {
+  if (!(await verifyAdminAuthorized())) {
+    return UNAUTHORIZED_RESPONSE;
+  }
+
+  const parsed = cmsUpsertConnectivityFibreXSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return {
+      data: null,
+      error: {
+        code: 'ERR_VALIDATION_FAILED',
+        message:
+          parsed.error.issues[0]?.message ??
+          'Please check the FibreX section fields.',
+        fieldErrors: parsed.error.flatten().fieldErrors,
+      },
+    };
+  }
+
+  const store = await readCmsStoreAsync();
+  const nextConfig: ConnectivityFibreXConfig = {
+    eyebrow: parsed.data.eyebrow,
+    headline: parsed.data.headline,
+    description: parsed.data.description,
+    plans: parsed.data.plans,
+  };
+
+  store.connectivityFibreX = nextConfig;
+  await writeCmsStoreAsync(store);
+  revalidateAllStorefrontRoutes();
+
+  return {
+    data: nextConfig,
     error: null,
   };
 }

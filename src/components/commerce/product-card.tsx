@@ -1,7 +1,10 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
+import { MessageCircle, Router, Smartphone, Wifi } from 'lucide-react';
 import type { ProductCatalogItem } from '@/types';
+import { buildWhatsAppUrl } from '@/lib/whatsapp';
 import { PriceDisplay } from './price-display';
 import { useCart } from './cart-context';
 
@@ -11,13 +14,18 @@ interface ProductCardProps {
 
 export function ProductCard({ product }: ProductCardProps) {
   const { addItem } = useCart();
+  const [imgFailed, setImgFailed] = useState(false);
+
   const primaryVariant =
     product.variants.find((v) => v.availableStock > 0) ?? product.variants[0];
+  const unitPriceKobo = primaryVariant?.priceKobo ?? product.basePriceKobo;
+  const isQuoteOnly =
+    product.pricingMode === 'WHATSAPP_QUOTE' || unitPriceKobo <= 0;
   const isOutOfStock = !primaryVariant || primaryVariant.availableStock <= 0;
   const isFashion = product.division === 'FASHION_BOUTIQUE';
   const detailHref = isFashion
     ? `/shop/clothes/${product.slug}`
-    : `/mtn-services/fibrex?sku=${encodeURIComponent(product.slug)}`;
+    : `/connectivity?device=${encodeURIComponent(product.slug)}#mtn-devices`;
 
   const uniqueColors = Array.from(
     new Map(
@@ -27,8 +35,14 @@ export function ProductCard({ product }: ProductCardProps) {
     ).entries()
   ).slice(0, 4);
 
+  const whatsappQuoteUrl = buildWhatsAppUrl(
+    `Hello Lifestyle Connectivity, please confirm current price and availability for the ${product.title} (${primaryVariant?.sku ?? product.slug}).`
+  );
+
   function handleAddToBag() {
-    if (!primaryVariant || primaryVariant.availableStock <= 0) return;
+    if (isQuoteOnly || !primaryVariant || primaryVariant.availableStock <= 0) {
+      return;
+    }
     addItem({
       variantId: primaryVariant.id,
       productId: product.id,
@@ -43,6 +57,8 @@ export function ProductCard({ product }: ProductCardProps) {
     });
   }
 
+  const primaryImage = product.images[0] ?? '';
+
   return (
     <article className="group flex flex-col justify-between rounded-2xl border border-black/[0.06] bg-white p-4 transition-shadow hover:shadow-md">
       <div>
@@ -52,16 +68,42 @@ export function ProductCard({ product }: ProductCardProps) {
             isFashion ? 'aspect-[4/5]' : 'aspect-square'
           }`}
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={product.images[0] ?? ''}
-            alt={product.title}
-            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-            loading="lazy"
-          />
+          {!primaryImage || imgFailed ? (
+            <div className="flex h-full w-full flex-col items-center justify-center gap-2.5 bg-gradient-to-br from-[#F5F5F7] via-white to-[#ECEEF2] p-5 text-center">
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#001026] text-[#FFCC00]">
+                {product.connectivityCategory === 'SMARTPHONE' ? (
+                  <Smartphone className="h-6 w-6" />
+                ) : product.connectivityCategory === 'MIFI' ? (
+                  <Wifi className="h-6 w-6" />
+                ) : (
+                  <Router className="h-6 w-6" />
+                )}
+              </div>
+              <p className="font-display text-xs font-bold text-[#1B1B1D]">
+                {product.title}
+              </p>
+              <span className="text-[10px] font-medium text-[#6E6E73]">
+                Official Abuja Stock
+              </span>
+            </div>
+          ) : (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={primaryImage}
+              alt={product.title}
+              onError={() => setImgFailed(true)}
+              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+              loading="lazy"
+            />
+          )}
+
           {isOutOfStock ? (
             <span className="absolute top-2.5 left-2.5 rounded-full bg-neutral-900/90 px-2.5 py-1 text-[11px] font-medium text-white shadow-xs">
               Out of Stock
+            </span>
+          ) : product.badge ? (
+            <span className="absolute top-2.5 left-2.5 rounded-full bg-[#FFCC00] px-2.5 py-1 text-[11px] font-bold text-[#001026] shadow-xs">
+              {product.badge}
             </span>
           ) : product.isWuyePickupEligible ? (
             <span className="absolute top-2.5 left-2.5 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-medium text-[#1B1B1D] shadow-xs">
@@ -71,7 +113,7 @@ export function ProductCard({ product }: ProductCardProps) {
         </Link>
 
         <div className="mt-3.5 space-y-1">
-          {uniqueColors.length > 0 ? (
+          {isFashion && uniqueColors.length > 0 ? (
             <div className="flex items-center gap-1.5 pb-0.5">
               {uniqueColors.map(([hex, name]) => (
                 <span
@@ -90,25 +132,43 @@ export function ProductCard({ product }: ProductCardProps) {
             </h3>
           </Link>
 
-          <PriceDisplay
-            amountKobo={primaryVariant?.priceKobo ?? product.basePriceKobo}
-            compareAtKobo={
-              primaryVariant?.compareAtPriceKobo ?? product.compareAtPriceKobo
-            }
-            size="md"
-          />
+          {isQuoteOnly ? (
+            <p className="font-display text-sm font-bold text-[#1B1B1D]">
+              Price on Request
+            </p>
+          ) : (
+            <PriceDisplay
+              amountKobo={unitPriceKobo}
+              compareAtKobo={
+                primaryVariant?.compareAtPriceKobo ?? product.compareAtPriceKobo
+              }
+              size="md"
+            />
+          )}
         </div>
       </div>
 
       <div className="mt-4 grid grid-cols-2 gap-2">
-        <button
-          type="button"
-          disabled={isOutOfStock}
-          onClick={handleAddToBag}
-          className="rounded-full bg-[#001026] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#0B2545] disabled:cursor-not-allowed disabled:bg-neutral-300 disabled:text-neutral-600"
-        >
-          {isOutOfStock ? 'Out of Stock' : 'Add to Bag'}
-        </button>
+        {isQuoteOnly ? (
+          <a
+            href={whatsappQuoteUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center justify-center gap-1 rounded-full bg-[#FFCC00] px-3 py-2 text-xs font-bold text-[#001026] transition hover:bg-[#E6B800]"
+          >
+            <MessageCircle className="h-3.5 w-3.5" />
+            <span>Quote</span>
+          </a>
+        ) : (
+          <button
+            type="button"
+            disabled={isOutOfStock}
+            onClick={handleAddToBag}
+            className="rounded-full bg-[#001026] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#0B2545] disabled:cursor-not-allowed disabled:bg-neutral-300 disabled:text-neutral-600"
+          >
+            {isOutOfStock ? 'Out of Stock' : 'Add to Bag'}
+          </button>
+        )}
         <Link
           href={detailHref}
           className="flex items-center justify-center rounded-full border border-black/[0.1] bg-[#F5F5F7] px-3 py-2 text-xs font-medium text-[#1B1B1D] transition hover:bg-[#EAE7EA]"

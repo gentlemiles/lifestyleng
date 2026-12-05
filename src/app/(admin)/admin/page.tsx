@@ -7,6 +7,7 @@ import {
   getStayPropertiesCatalog,
 } from '@/server/queries/catalog';
 import { ProductsCmsClient } from '@/components/admin/products-cms-client';
+import { MediaSpecsPanel } from '@/components/admin/media-specs-panel';
 
 export const dynamic = 'force-dynamic';
 
@@ -44,6 +45,12 @@ export default async function AdminDashboardPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-xs">
+          <Link
+            href="/admin/mtn"
+            className="rounded-md border border-[#FFCC00] bg-[#FFFBEB] px-3 py-1.5 font-semibold text-[#001026] hover:bg-[#FEF3C7]"
+          >
+            Connectivity CMS (MTN 5G &amp; MiFis)
+          </Link>
           <Link
             href="/admin/pages"
             className="rounded-md border border-neutral-300 bg-white px-3 py-1.5 font-medium text-neutral-700 hover:bg-neutral-50"
@@ -97,6 +104,8 @@ export default async function AdminDashboardPage() {
           </p>
         </div>
       </div>
+
+      <MediaSpecsPanel />
 
       <ProductsCmsClient
         initialProducts={products}
