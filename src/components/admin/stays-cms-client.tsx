@@ -26,6 +26,7 @@ import {
   upsertStayCategoryCmsAction,
   upsertStayPropertyCmsAction,
 } from '@/server/actions/cms';
+import { MediaPickerField } from '@/components/admin/media-picker-field';
 
 function notifyStorefrontSync() {
   try {
@@ -285,18 +286,6 @@ export function StaysCmsClient({
     setIsModalOpen(true);
   }
 
-  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setImageUrl(reader.result);
-      }
-    };
-    reader.readAsDataURL(file);
-  }
-
   function handleAddRoomDraft() {
     setRoomsDraft((prev) => [
       ...prev,
@@ -320,21 +309,6 @@ export function StaysCmsClient({
     setRoomsDraft((prev) =>
       prev.map((rm) => (rm.id === id ? { ...rm, ...patch } : rm))
     );
-  }
-
-  function handleRoomFileUpload(
-    id: string,
-    e: React.ChangeEvent<HTMLInputElement>
-  ) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        handleUpdateRoomDraft(id, { imageUrl: reader.result });
-      }
-    };
-    reader.readAsDataURL(file);
   }
 
   function handleRemoveRoomDraft(id: string) {
@@ -1164,21 +1138,12 @@ export function StaysCmsClient({
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-neutral-700">
-                    Primary Apartment Photo URL *
-                  </label>
-                  <input
-                    type="text"
+                  <MediaPickerField
+                    label="Primary Apartment Photo"
                     value={imageUrl}
-                    onChange={(e) => setImageUrl(e.target.value)}
+                    onChange={setImageUrl}
+                    defaultFolder="stays"
                     required
-                    className="mt-1 w-full rounded border border-neutral-300 px-3 py-2"
-                  />
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handleFileChange}
-                    className="mt-1.5 block w-full text-[11px]"
                   />
                 </div>
               </div>
@@ -1331,32 +1296,18 @@ export function StaysCmsClient({
                           />
                         </div>
 
-                        <div className="sm:col-span-2">
-                          <label className="block text-[11px] font-medium text-neutral-600">
-                            Room Photo URL *
-                          </label>
-                          <input
-                            type="text"
+                        <div className="sm:col-span-4">
+                          <MediaPickerField
+                            label="Room Photo"
                             value={rm.imageUrl}
-                            onChange={(e) =>
+                            onChange={(nextUrl) =>
                               handleUpdateRoomDraft(rm.id, {
-                                imageUrl: e.target.value,
+                                imageUrl: nextUrl,
                               })
                             }
+                            defaultFolder="stays"
                             required
-                            className="mt-1 w-full rounded border border-neutral-300 bg-white px-2.5 py-1.5"
-                          />
-                        </div>
-
-                        <div className="sm:col-span-2">
-                          <label className="block text-[11px] font-medium text-neutral-600">
-                            Or Upload Room Photo
-                          </label>
-                          <input
-                            type="file"
-                            accept="image/*"
-                            onChange={(e) => handleRoomFileUpload(rm.id, e)}
-                            className="mt-1.5 block w-full text-[11px]"
+                            compact
                           />
                         </div>
 

@@ -9,6 +9,7 @@ import {
   deleteFleetVehicleCmsAction,
   upsertFleetVehicleCmsAction,
 } from '@/server/actions/cms';
+import { MediaPickerField } from '@/components/admin/media-picker-field';
 
 function notifyStorefrontSync() {
   try {
@@ -85,18 +86,6 @@ export function LogisticsCmsClient({
     setImageUrl(v.imageUrl);
     setIsAvailable(v.isAvailable);
     setIsModalOpen(true);
-  }
-
-  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setImageUrl(reader.result);
-      }
-    };
-    reader.readAsDataURL(file);
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -414,21 +403,12 @@ export function LogisticsCmsClient({
               </div>
 
               <div>
-                <label className="block font-semibold text-neutral-700">
-                  Image URL *
-                </label>
-                <input
-                  type="text"
+                <MediaPickerField
+                  label="Vehicle Image"
                   value={imageUrl}
-                  onChange={(e) => setImageUrl(e.target.value)}
+                  onChange={setImageUrl}
+                  defaultFolder="fleet"
                   required
-                  className="mt-1 w-full rounded border border-neutral-300 px-3 py-2"
-                />
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handleFileChange}
-                  className="mt-1.5 block w-full text-[11px]"
                 />
               </div>
 

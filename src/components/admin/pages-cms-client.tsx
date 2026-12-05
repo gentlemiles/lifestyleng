@@ -9,6 +9,7 @@ import type {
   CmsPageElementSection,
 } from '@/types';
 import { upsertPageConfigCmsAction } from '@/server/actions/cms';
+import { MediaPickerField } from '@/components/admin/media-picker-field';
 
 function notifyStorefrontSync() {
   try {
@@ -114,40 +115,10 @@ export function PagesCmsClient({
     );
   }
 
-  function handleSectionImageFile(
-    id: string,
-    e: React.ChangeEvent<HTMLInputElement>
-  ) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        handleUpdateSection(id, { imageUrl: reader.result });
-      }
-    };
-    reader.readAsDataURL(file);
-  }
-
   function handleHeroTileChange(index: number, patch: Partial<CmsHeroTile>) {
     setHeroTiles((prev) =>
       prev.map((tile, idx) => (idx === index ? { ...tile, ...patch } : tile))
     );
-  }
-
-  function handleHeroTileFile(
-    index: number,
-    e: React.ChangeEvent<HTMLInputElement>
-  ) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        handleHeroTileChange(index, { imageUrl: reader.result });
-      }
-    };
-    reader.readAsDataURL(file);
   }
 
   async function handleSavePage(e: React.FormEvent) {
@@ -440,26 +411,19 @@ export function PagesCmsClient({
                         placeholder="Link URL"
                         className="w-full rounded border border-neutral-300 bg-white px-2.5 py-1.5 text-xs"
                       />
-                      <input
-                        type="text"
+                      <MediaPickerField
+                        label="Tile Image"
                         value={tile.imageUrl}
-                        onChange={(e) =>
+                        onChange={(nextUrl) =>
                           handleHeroTileChange(idx, {
-                            imageUrl: e.target.value,
+                            imageUrl: nextUrl,
                           })
                         }
-                        placeholder="Image URL"
-                        className="w-full rounded border border-neutral-300 bg-white px-2.5 py-1.5 text-xs"
+                        defaultFolder="pages"
+                        required
+                        compact
+                        showPreview={false}
                       />
-                      <label className="block text-[11px] text-neutral-600">
-                        Or upload image file:
-                        <input
-                          type="file"
-                          accept="image/*"
-                          onChange={(e) => handleHeroTileFile(idx, e)}
-                          className="mt-1 block w-full text-[11px]"
-                        />
-                      </label>
                     </div>
                   ))}
                 </div>
@@ -591,31 +555,17 @@ export function PagesCmsClient({
                             className="mt-1 w-full rounded border border-neutral-300 bg-white px-2.5 py-1.5 text-xs"
                           />
                         </div>
-                        <div>
-                          <label className="block text-[11px] font-medium text-neutral-600">
-                            Section Image URL (Optional)
-                          </label>
-                          <input
-                            type="text"
+                        <div className="sm:col-span-2">
+                          <MediaPickerField
+                            label="Section Image (Optional)"
                             value={sec.imageUrl ?? ''}
-                            onChange={(e) =>
+                            onChange={(nextUrl) =>
                               handleUpdateSection(sec.id, {
-                                imageUrl: e.target.value,
+                                imageUrl: nextUrl,
                               })
                             }
-                            placeholder="https://..."
-                            className="mt-1 w-full rounded border border-neutral-300 bg-white px-2.5 py-1.5 text-xs"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-[11px] font-medium text-neutral-600">
-                            Or Upload Image File
-                          </label>
-                          <input
-                            type="file"
-                            accept="image/*"
-                            onChange={(e) => handleSectionImageFile(sec.id, e)}
-                            className="mt-1.5 block w-full text-xs"
+                            defaultFolder="pages"
+                            compact
                           />
                         </div>
                       </div>

@@ -26,6 +26,7 @@ import {
   upsertProductCmsAction,
 } from '@/server/actions/cms';
 import { PagesCmsClient } from './pages-cms-client';
+import { MediaPickerField } from './media-picker-field';
 
 type StockStatus = 'IN_STOCK' | 'LOW_STOCK' | 'OUT_OF_STOCK';
 type AdminSubTab = 'PRODUCTS' | 'CATEGORIES' | 'PAGES';
@@ -210,24 +211,6 @@ export function ProductsCmsClient({
     });
     setFormError(null);
     setIsFormOpen(true);
-  }
-
-  function handleImageUpload(
-    field: 'imageUrl' | 'secondaryImageUrl',
-    e: React.ChangeEvent<HTMLInputElement>
-  ) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setFormState((prev) => ({
-          ...prev,
-          [field]: reader.result as string,
-        }));
-      }
-    };
-    reader.readAsDataURL(file);
   }
 
   async function handleFormSubmit(e: React.FormEvent) {
@@ -1290,61 +1273,33 @@ export function ProductsCmsClient({
                   />
                 </div>
 
-                <div>
-                  <label className="block text-xs font-semibold text-neutral-700">
-                    Primary Image URL *
-                  </label>
-                  <input
-                    type="text"
+                <div className="sm:col-span-2">
+                  <MediaPickerField
+                    label="Primary Image"
                     value={formState.imageUrl}
-                    onChange={(e) =>
+                    onChange={(nextUrl) =>
                       setFormState((prev) => ({
                         ...prev,
-                        imageUrl: e.target.value,
+                        imageUrl: nextUrl,
                       }))
                     }
-                    placeholder="https://..."
+                    defaultFolder="products"
                     required
-                    className="mt-1 w-full rounded-md border border-neutral-300 px-3 py-2 text-xs text-neutral-900"
                   />
-                  <label className="mt-1.5 block text-[11px] text-neutral-600">
-                    Or upload local image file:
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={(e) => handleImageUpload('imageUrl', e)}
-                      className="mt-1 block w-full text-[11px]"
-                    />
-                  </label>
                 </div>
 
-                <div>
-                  <label className="block text-xs font-semibold text-neutral-700">
-                    Secondary / Hover Image URL (Optional)
-                  </label>
-                  <input
-                    type="text"
+                <div className="sm:col-span-2">
+                  <MediaPickerField
+                    label="Secondary / Hover Image (Optional)"
                     value={formState.secondaryImageUrl}
-                    onChange={(e) =>
+                    onChange={(nextUrl) =>
                       setFormState((prev) => ({
                         ...prev,
-                        secondaryImageUrl: e.target.value,
+                        secondaryImageUrl: nextUrl,
                       }))
                     }
-                    placeholder="https://..."
-                    className="mt-1 w-full rounded-md border border-neutral-300 px-3 py-2 text-xs text-neutral-900"
+                    defaultFolder="products"
                   />
-                  <label className="mt-1.5 block text-[11px] text-neutral-600">
-                    Or upload secondary image:
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={(e) =>
-                        handleImageUpload('secondaryImageUrl', e)
-                      }
-                      className="mt-1 block w-full text-[11px]"
-                    />
-                  </label>
                 </div>
 
                 {formState.imageUrl && (

@@ -249,6 +249,65 @@ export const createMtnDistributionRequestSchema = z.object({
 });
 
 // --- ADMIN CMS CRUD SCHEMAS ---
+export const MAX_INLINE_DATA_URI_BYTES = 100 * 1024; // 100 KB hard guard to prevent Neon JSONB bloat
+
+function isValidCmsImageUrl(value: string): boolean {
+  if (value.startsWith('/')) {
+    return !value.startsWith('//');
+  }
+  if (/^https?:\/\//i.test(value)) {
+    try {
+      const parsed = new URL(value);
+      return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+    } catch {
+      return false;
+    }
+  }
+  if (/^data:image\/(png|jpe?g|webp|avif|gif|svg\+xml);base64,/i.test(value)) {
+    return value.length <= MAX_INLINE_DATA_URI_BYTES;
+  }
+  return false;
+}
+
+export const cmsImageUrlSchema = z
+  .string()
+  .trim()
+  .min(1, 'Image path (/images/...) or https:// URL is required')
+  .superRefine((value, ctx) => {
+    if (/^data:image\//i.test(value) && value.length > MAX_INLINE_DATA_URI_BYTES) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message:
+          'Inline Base64 images over 100 KB are blocked to protect Neon database storage. Commit optimized images to public/images/ and select them from the Media Picker, or use an https:// URL.',
+      });
+      return;
+    }
+    if (!isValidCmsImageUrl(value)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message:
+          'Image must be a root-relative path (e.g. /images/products/item.webp) or a valid https:// URL.',
+      });
+    }
+  });
+
+export const cmsOptionalImageUrlSchema = z
+  .string()
+  .trim()
+  .optional()
+  .superRefine((value, ctx) => {
+    if (!value) return;
+    const res = cmsImageUrlSchema.safeParse(value);
+    if (!res.success) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message:
+          res.error.issues[0]?.message ??
+          'Image must be a root-relative /images/... path or valid https:// URL.',
+      });
+    }
+  });
+
 export const cmsProductSubPillarSchema = z.enum([
   'CLOTHING',
   'SHOES',
@@ -292,8 +351,8 @@ export const cmsUpsertProductSchema = z.object({
   size: z.string().trim().max(30).optional(),
   colorName: z.string().trim().max(50).optional(),
   colorHex: z.string().trim().max(20).optional(),
-  imageUrl: z.string().trim().min(1, 'Product image URL or upload is required'),
-  additionalImages: z.array(z.string().trim()).optional(),
+  imageUrl: cmsImageUrlSchema,
+  additionalImages: z.array(cmsImageUrlSchema).optional(),
   isWuyePickupEligible: z.boolean().default(true),
 });
 
@@ -340,7 +399,7 @@ export const cmsPageSectionSchema = z.object({
   eyebrow: z.string().trim().max(100).optional(),
   title: z.string().trim().min(2).max(160),
   description: z.string().trim().min(2).max(1000),
-  imageUrl: z.string().trim().optional(),
+  imageUrl: cmsOptionalImageUrlSchema,
   ctaText: z.string().trim().max(60).optional(),
   ctaHref: z.string().trim().max(200).optional(),
 });
@@ -349,7 +408,7 @@ export const cmsHeroTileSchema = z.object({
   id: z.string().min(1),
   label: z.string().trim().min(1).max(80),
   subtitle: z.string().trim().max(120).optional(),
-  imageUrl: z.string().trim().min(1),
+  imageUrl: cmsImageUrlSchema,
   href: z.string().trim().min(1),
 });
 
@@ -385,7 +444,7 @@ export const cmsStayRoomUnitSchema = z.object({
   bedType: z.string().trim().min(2, 'Bed type is required').max(120),
   occupancy: z.number().int().min(1).max(20),
   nightlyRateNaira: z.number().positive('Room nightly rate must be greater than ₦0'),
-  imageUrl: z.string().trim().min(1, 'Room photo URL or upload is required'),
+  imageUrl: cmsImageUrlSchema,
   description: z.string().trim().max(500).optional(),
 });
 
@@ -416,8 +475,8 @@ export const cmsUpsertStayPropertySchema = z.object({
   ourPromise: z.string().trim().max(1000).default(''),
   amenityGroups: z.array(cmsStayAmenityGroupSchema).default([]),
   rooms: z.array(cmsStayRoomUnitSchema).default([]),
-  imageUrl: z.string().trim().min(1),
-  additionalImages: z.array(z.string().trim()).optional(),
+  imageUrl: cmsImageUrlSchema,
+  additionalImages: z.array(cmsImageUrlSchema).optional(),
   amenitiesText: z.string().trim().min(3),
 });
 
@@ -436,7 +495,7 @@ export const cmsUpsertFleetVehicleSchema = z.object({
   interStateDailyRateNaira: z.number().positive(),
   passengerCapacity: z.number().int().min(1).max(60),
   luggageCapacity: z.number().int().min(1).max(60),
-  imageUrl: z.string().trim().min(1),
+  imageUrl: cmsImageUrlSchema,
   isAvailable: z.boolean().default(true),
 });
 
