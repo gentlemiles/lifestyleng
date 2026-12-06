@@ -15,7 +15,7 @@ import {
   FibrexCoverageCard,
   MtnB2bDistributionForm,
 } from '@/components/divisions/mtn/fibrex-coverage-card';
-import { ShareButton } from '@/components/shared/ShareButton';
+import { ShareButton } from '@/components/shared/share-button';
 
 export const metadata: Metadata = {
   title:

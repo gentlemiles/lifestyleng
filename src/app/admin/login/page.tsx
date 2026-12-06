@@ -37,7 +37,7 @@ export default async function AdminLoginPage({
           <div className="flex justify-center">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/images/lcn-logo-full.png"
+              src="/images/lcn-logo-full.webp"
               alt="Lifestyle Corporate Networks Ltd."
               width={946}
               height={225}

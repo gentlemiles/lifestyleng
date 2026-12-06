@@ -19,18 +19,12 @@ import {
   revokeStagedMediaTokens,
 } from '@/lib/staged-media';
 
-function notifyStorefrontSync() {
-  try {
-    if (typeof BroadcastChannel !== 'undefined') {
-      const channel = new BroadcastChannel('lifestyleng_cms_sync');
-      channel.postMessage({ type: 'CMS_UPDATED', timestamp: Date.now() });
-      channel.close();
-    }
-    window.localStorage.setItem('lifestyleng_cms_sync_ts', String(Date.now()));
-  } catch {
-    // Ignore broadcast errors
-  }
-}
+import {
+  AdminConfirmDialog,
+  AdminFeedbackBanner,
+  notifyStorefrontSync,
+  type AdminFeedback,
+} from '@/components/admin/admin-cms-shared';
 
 export function LogisticsCmsClient({
   initialVehicles,
@@ -58,10 +52,7 @@ export function LogisticsCmsClient({
   const [formError, setFormError] = useState<string | null>(null);
   const [vehicleToDelete, setVehicleToDelete] =
     useState<FleetVehicleView | null>(null);
-  const [feedback, setFeedback] = useState<{
-    type: 'success' | 'error';
-    message: string;
-  } | null>(null);
+  const [feedback, setFeedback] = useState<AdminFeedback | null>(null);
 
   function closeVehicleModal() {
     revokeStagedMediaTokens([imageUrl]);
@@ -80,9 +71,7 @@ export function LogisticsCmsClient({
     setDailyRateNaira('45000');
     setAirportRateNaira('35000');
     setInterStateRateNaira('95000');
-    setImageUrl(
-      'https://images.unsplash.com/photo-1550355291-bbee04a92027?auto=format&fit=crop&w=1000&q=85'
-    );
+    setImageUrl('');
     setIsAvailable(true);
     setIsModalOpen(true);
   }
@@ -229,26 +218,10 @@ export function LogisticsCmsClient({
         </button>
       </div>
 
-      {feedback && (
-        <div
-          role="status"
-          className={`flex items-center justify-between rounded-md border px-4 py-3 text-xs font-medium ${
-            feedback.type === 'success'
-              ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-              : 'border-red-200 bg-red-50 text-red-900'
-          }`}
-        >
-          <span>{feedback.message}</span>
-          <button
-            type="button"
-            onClick={() => setFeedback(null)}
-            aria-label="Dismiss notification"
-            className="text-neutral-500 hover:text-neutral-900"
-          >
-            <X className="h-3.5 w-3.5" />
-          </button>
-        </div>
-      )}
+      <AdminFeedbackBanner
+        feedback={feedback}
+        onDismiss={() => setFeedback(null)}
+      />
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {vehicles.map((v) => (
@@ -477,41 +450,19 @@ export function LogisticsCmsClient({
         </div>
       )}
 
-      {vehicleToDelete && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-        >
-          <div className="w-full max-w-md space-y-4 rounded-lg border border-neutral-200 bg-white p-6 shadow-xl">
-            <h3 className="text-base font-bold text-neutral-950">
-              Delete {vehicleToDelete.name}?
-            </h3>
-            <p className="text-xs text-neutral-600">
-              Delete <strong>{vehicleToDelete.name}</strong>? This cannot be
-              undone.
-            </p>
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                disabled={isDeleting}
-                onClick={() => setVehicleToDelete(null)}
-                className="rounded border border-neutral-300 px-3.5 py-1.5 text-xs font-medium disabled:opacity-50"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={isDeleting}
-                onClick={handleConfirmDelete}
-                className="rounded bg-red-600 px-3.5 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
-              >
-                {isDeleting ? 'Deleting...' : 'Delete'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <AdminConfirmDialog
+        isOpen={Boolean(vehicleToDelete)}
+        title={`Delete ${vehicleToDelete?.name ?? ''}?`}
+        description={
+          <>
+            Delete <strong>{vehicleToDelete?.name}</strong>? This cannot be
+            undone.
+          </>
+        }
+        isPending={isDeleting}
+        onConfirm={() => void handleConfirmDelete()}
+        onCancel={() => setVehicleToDelete(null)}
+      />
     </div>
   );
 }

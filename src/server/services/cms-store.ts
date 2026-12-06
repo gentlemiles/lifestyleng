@@ -16,7 +16,22 @@ import type {
   StayPropertyView,
 } from '@/types';
 
-const CURRENT_SEED_VERSION = 4;
+const CURRENT_SEED_VERSION = 5;
+
+const LEGACY_KAURA_INTRO =
+  'Experience comfort, convenience and relaxation in our fully furnished apartment, thoughtfully designed to provide a cosy, homely and enjoyable stay for individuals, families and business travellers.';
+const LEGACY_KAURA_PROMISE =
+  'A comfortable home away from home, where convenience meets relaxation and every detail is designed to make your stay enjoyable.';
+
+function upgradeLegacyStayImageUrl(url: string): string {
+  if (
+    url.startsWith('/images/stays/prince-and-princess/') &&
+    url.toLowerCase().endsWith('.jpg')
+  ) {
+    return `${url.slice(0, -4)}.webp`;
+  }
+  return url;
+}
 
 export interface CmsDatabaseState {
   seedVersion?: number;
@@ -194,7 +209,7 @@ const DEFAULT_PAGES: CmsPageConfig[] = [
         id: 'tile-home',
         label: 'Lifestyle Home',
         subtitle: '4-bedroom Kaura duplex & stays',
-        imageUrl: '/images/stays/prince-and-princess/living-room-hero.jpg',
+        imageUrl: '/images/stays/prince-and-princess/living-room-hero.webp',
         href: '/stays',
       },
       {
@@ -419,11 +434,15 @@ function normalizeStayProperty(
         ? persisted.cautionDepositKobo
         : seedMatch.cautionDepositKobo,
     aboutIntro:
-      persisted.aboutIntro && persisted.aboutIntro.trim().length > 0
+      persisted.aboutIntro &&
+      persisted.aboutIntro.trim().length > 0 &&
+      persisted.aboutIntro.trim() !== LEGACY_KAURA_INTRO
         ? persisted.aboutIntro
         : seedMatch.aboutIntro,
     ourPromise:
-      persisted.ourPromise && persisted.ourPromise.trim().length > 0
+      persisted.ourPromise &&
+      persisted.ourPromise.trim().length > 0 &&
+      persisted.ourPromise.trim() !== LEGACY_KAURA_PROMISE
         ? persisted.ourPromise
         : seedMatch.ourPromise,
     amenityGroups:
@@ -435,7 +454,12 @@ function normalizeStayProperty(
       !hasLegacyKauraRoomImages &&
       Array.isArray(persisted.rooms) &&
       persisted.rooms.length > 0
-        ? persisted.rooms
+        ? persisted.rooms.map((room) => ({
+            ...room,
+            imageUrl: room.imageUrl
+              ? upgradeLegacyStayImageUrl(room.imageUrl)
+              : room.imageUrl,
+          }))
         : seedMatch.rooms,
     amenities:
       Array.isArray(persisted.amenities) && persisted.amenities.length > 0
@@ -445,7 +469,7 @@ function normalizeStayProperty(
       !hasLegacyKauraImages &&
       Array.isArray(persisted.images) &&
       persisted.images.length > 0
-        ? persisted.images
+        ? persisted.images.map(upgradeLegacyStayImageUrl)
         : seedMatch.images,
     isFlagship:
       typeof persisted.isFlagship === 'boolean'
@@ -467,6 +491,27 @@ function upgradePersistedPages(
   }
   if (persistedVersion >= CURRENT_SEED_VERSION) {
     return persistedPages;
+  }
+
+  // v4 -> v5: preserve admin page copy edits while rewriting retired stay .jpg paths to .webp
+  if (persistedVersion === 4) {
+    return persistedPages.map((page) => ({
+      ...page,
+      heroTiles: Array.isArray(page.heroTiles)
+        ? page.heroTiles.map((tile) => ({
+            ...tile,
+            imageUrl: upgradeLegacyStayImageUrl(tile.imageUrl),
+          }))
+        : [],
+      customSections: Array.isArray(page.customSections)
+        ? page.customSections.map((section) => ({
+            ...section,
+            imageUrl: section.imageUrl
+              ? upgradeLegacyStayImageUrl(section.imageUrl)
+              : section.imageUrl,
+          }))
+        : [],
+    }));
   }
 
   return defaultPages.map((defaultPage) => {

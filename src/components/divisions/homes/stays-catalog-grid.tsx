@@ -8,7 +8,7 @@ import {
   PriceDisplay,
   formatKoboToNaira,
 } from '@/components/commerce/price-display';
-import { ShareButton } from '@/components/shared/ShareButton';
+import { ShareButton } from '@/components/shared/share-button';
 import { getStayPropertyPath } from '@/lib/share-url';
 
 export function StaysCatalogGrid({

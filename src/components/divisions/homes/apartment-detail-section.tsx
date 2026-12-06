@@ -22,48 +22,43 @@ export function ApartmentDetailSection({
 
   return (
     <div className="space-y-10">
-      {/* Photo Gallery */}
-      <div className="overflow-hidden rounded-2xl border border-black/[0.06] bg-white">
-        <div className="grid h-auto grid-cols-1 gap-2 lg:h-[440px] lg:grid-cols-4">
-          <div className="relative h-[260px] overflow-hidden bg-[#EAE7EA] lg:col-span-2 lg:h-full">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={property.images[0] ?? ''}
-              alt={property.title}
-              className="h-full w-full object-cover"
-            />
-          </div>
+      <div className="grid h-auto grid-cols-1 gap-2 overflow-hidden rounded-2xl border border-black/[0.06] bg-white lg:h-[440px] lg:grid-cols-4">
+        <div className="relative h-[260px] overflow-hidden bg-[#EAE7EA] lg:col-span-2 lg:h-full">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={property.images[0] ?? ''}
+            alt={property.title}
+            className="h-full w-full object-cover"
+          />
+        </div>
 
-          <div className="grid h-[280px] grid-cols-2 gap-2 lg:col-span-2 lg:h-full">
-            {[
-              { img: property.images[1], label: 'Living Room' },
-              { img: property.images[2], label: 'Deluxe Suite' },
-              { img: property.images[3], label: 'Kitchen & Dining' },
-              { img: property.images[4], label: 'Recreation & Lounge' },
-            ].map((slot) => (
-              <div
-                key={slot.label}
-                className="relative overflow-hidden bg-[#EAE7EA]"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={slot.img ?? property.images[0] ?? ''}
-                  alt={slot.label}
-                  className="h-full w-full object-cover"
-                />
-                <span className="absolute bottom-2.5 left-2.5 rounded-full bg-white/95 px-2.5 py-0.5 text-[10px] font-semibold text-[#1B1B1D]">
-                  {slot.label}
-                </span>
-              </div>
-            ))}
-          </div>
+        <div className="grid h-[280px] grid-cols-2 gap-2 lg:col-span-2 lg:h-full">
+          {[
+            { img: property.images[1], label: 'Living Room' },
+            { img: property.images[2], label: 'Deluxe Suite' },
+            { img: property.images[3], label: 'Kitchen & Dining' },
+            { img: property.images[4], label: 'Recreation & Lounge' },
+          ].map((slot) => (
+            <div
+              key={slot.label}
+              className="relative overflow-hidden bg-[#EAE7EA]"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={slot.img ?? property.images[0] ?? ''}
+                alt={slot.label}
+                className="h-full w-full object-cover"
+              />
+              <span className="absolute bottom-2.5 left-2.5 rounded-full bg-white/95 px-2.5 py-0.5 text-[10px] font-semibold text-[#1B1B1D]">
+                {slot.label}
+              </span>
+            </div>
+          ))}
         </div>
       </div>
 
-      {/* Main Two-Column Layout */}
       <section className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12">
         <div className="space-y-10 lg:col-span-7">
-          {/* Exact Address & Quick Summary Card */}
           <div className="space-y-4 rounded-2xl border border-black/[0.06] bg-white p-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="inline-block rounded-full bg-[#F5F5F7] px-3 py-1 text-xs font-semibold text-[#006A6A]">
@@ -134,7 +129,6 @@ export function ApartmentDetailSection({
             </div>
           </div>
 
-          {/* Individual Room Cards & Comparison (Requirement 1) */}
           {property.rooms.length > 0 && (
             <div className="space-y-4">
               <div className="flex flex-wrap items-end justify-between gap-2">
@@ -263,7 +257,6 @@ export function ApartmentDetailSection({
             </div>
           )}
 
-          {/* Apartment & Shared Space Dimensions Breakdown (Requirement 3) */}
           <div className="rounded-2xl border border-black/[0.06] bg-white p-6 space-y-4">
             <div>
               <h2 className="font-display text-xl font-bold text-[#1B1B1D]">
@@ -347,7 +340,6 @@ export function ApartmentDetailSection({
             )}
           </div>
 
-          {/* Structured "About the Apartment" Section (Requirement 2) */}
           <div className="rounded-2xl border border-black/[0.06] bg-white p-6 space-y-6">
             <div className="space-y-2">
               <h2 className="font-display text-2xl font-bold text-[#1B1B1D]">
@@ -395,7 +387,6 @@ export function ApartmentDetailSection({
             )}
           </div>
 
-          {/* House Rules */}
           <div className="rounded-2xl border border-black/[0.06] bg-white p-6 space-y-4">
             <h2 className="font-display text-base font-bold text-[#1B1B1D]">
               House Rules

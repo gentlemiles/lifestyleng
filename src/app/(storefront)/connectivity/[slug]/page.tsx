@@ -9,7 +9,7 @@ import { formatKoboToNaira } from '@/lib/money';
 import { buildEntityMetadata } from '@/lib/seo-metadata';
 import { getConnectivityDevicePath } from '@/lib/share-url';
 import { ConnectivityDetailClient } from '@/components/divisions/mtn/connectivity-detail-client';
-import { ShareButton } from '@/components/shared/ShareButton';
+import { ShareButton } from '@/components/shared/share-button';
 
 export const dynamic = 'force-dynamic';
 

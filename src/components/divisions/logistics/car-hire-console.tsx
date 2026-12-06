@@ -14,7 +14,7 @@ import type { CarHireServiceType, FleetVehicleView } from '@/types';
 import { formatKoboToNaira } from '@/lib/money';
 import { evaluateCarHireLeadTime } from '@/lib/utils';
 import { getFleetVehiclePath } from '@/lib/share-url';
-import { ShareButton } from '@/components/shared/ShareButton';
+import { ShareButton } from '@/components/shared/share-button';
 import {
   submitCarHireBookingAction,
   submitLogisticsShipmentAction,

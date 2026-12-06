@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { OFFICIAL_DISPLAY_PHONES, buildWhatsAppUrl } from '@/lib/whatsapp';
 
-export function AppleFooter() {
+export function SiteFooter() {
   return (
     <footer className="mt-20 border-t border-black/[0.07] bg-white text-xs text-[#44474E]">
       <div className="mx-auto max-w-[1200px] px-4 py-12 sm:px-6">
@@ -14,7 +14,7 @@ export function AppleFooter() {
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/images/lcn-logo-full.png"
+                src="/images/lcn-logo-full.webp"
                 alt="Lifestyle Corporate Networks Ltd. — Corporate • Connectivity • Solutions"
                 width={946}
                 height={225}
@@ -123,7 +123,7 @@ export function AppleFooter() {
         </div>
 
         <div className="mt-10 flex flex-col justify-between gap-2 border-t border-black/[0.06] pt-6 text-[11px] text-[#74777F] sm:flex-row sm:items-center">
-          <p>© {new Date().getFullYear()} Lifestyle Home</p>
+          <p>© {new Date().getFullYear()} Lifestyle Corporate Networks Ltd.</p>
           <p>lifestyleng.org • Abuja, Nigeria</p>
         </div>
       </div>

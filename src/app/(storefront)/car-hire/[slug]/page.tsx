@@ -14,7 +14,7 @@ import {
 } from '@/lib/share-url';
 import { buildWhatsAppUrl } from '@/lib/whatsapp';
 import { CarHireConsole } from '@/components/divisions/logistics/car-hire-console';
-import { ShareButton } from '@/components/shared/ShareButton';
+import { ShareButton } from '@/components/shared/share-button';
 
 export const dynamic = 'force-dynamic';
 

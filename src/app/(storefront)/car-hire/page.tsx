@@ -8,7 +8,7 @@ import {
   LogisticsShipmentForm,
 } from '@/components/divisions/logistics/car-hire-console';
 import { CmsCustomSections } from '@/components/layout/cms-custom-sections';
-import { ShareButton } from '@/components/shared/ShareButton';
+import { ShareButton } from '@/components/shared/share-button';
 
 export const dynamic = 'force-dynamic';
 

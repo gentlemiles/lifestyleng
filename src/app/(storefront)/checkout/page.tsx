@@ -236,7 +236,6 @@ export default function CheckoutPage() {
         className="grid grid-cols-1 gap-8 lg:grid-cols-12"
       >
         <div className="lg:col-span-7 space-y-6">
-          {/* 1. Fulfillment Mode Selection */}
           <div className="rounded-[24px] border border-black/[0.06] bg-white p-6 space-y-4 shadow-[var(--shadow-rest)]">
             <h2 className="font-display text-base font-bold text-[#1D1D1F]">
               1. Delivery or Store Pickup
@@ -301,7 +300,6 @@ export default function CheckoutPage() {
             </div>
           </div>
 
-          {/* 2. Customer Contact & Shipping */}
           <div className="rounded-[24px] border border-black/[0.06] bg-white p-6 space-y-4 shadow-[var(--shadow-rest)]">
             <h2 className="font-display text-base font-bold text-[#1D1D1F]">
               2. Customer Details
@@ -429,7 +427,6 @@ export default function CheckoutPage() {
             </div>
           </div>
 
-          {/* 3. Payment Method & Sandbox Toggle */}
           <div className="rounded-[24px] border border-black/[0.06] bg-white p-6 space-y-4 shadow-[var(--shadow-rest)]">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -544,7 +541,6 @@ export default function CheckoutPage() {
             )}
           </div>
 
-          {/* 4. Mandatory 24-Hour Return Policy Acknowledgment */}
           <div className="rounded-[24px] border border-black/[0.06] bg-white p-6 space-y-4 shadow-[var(--shadow-rest)]">
             <label className="flex items-start gap-3 cursor-pointer">
               <input
@@ -565,7 +561,6 @@ export default function CheckoutPage() {
           </div>
         </div>
 
-        {/* Right Order Summary */}
         <div className="lg:col-span-5">
           <div className="sticky top-24 rounded-[24px] border border-black/[0.08] bg-white p-6 space-y-5 shadow-[var(--shadow-rest)]">
             <div className="flex items-center justify-between">

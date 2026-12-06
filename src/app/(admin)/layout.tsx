@@ -40,7 +40,7 @@ export default async function AdminLayout({
             <Link href="/admin" className="flex shrink-0 items-center gap-2">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/images/lcn-logo-full.png"
+                src="/images/lcn-logo-full.webp"
                 alt="Lifestyle Corporate Networks Ltd. CMS"
                 width={946}
                 height={225}

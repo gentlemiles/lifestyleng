@@ -38,7 +38,7 @@ describe('Public Media Library & Neon Base64 Guard', () => {
     expect(
       assets.some(
         (a) =>
-          a.url === '/images/stays/prince-and-princess/living-room-hero.jpg' &&
+          a.url === '/images/stays/prince-and-princess/living-room-hero.webp' &&
           a.folder === 'stays'
       )
     ).toBe(true);

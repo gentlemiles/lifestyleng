@@ -84,7 +84,6 @@ export function ImageCropModal({
     height: number;
   } | null>(null);
 
-  // Fixed-aspect pan & zoom state
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const dragOriginRef = useRef<{
@@ -95,7 +94,6 @@ export function ImageCropModal({
     startPanY: number;
   } | null>(null);
 
-  // Free-crop normalized box state (0..1 of image)
   const [freeBox, setFreeBox] = useState<FreeBox>({
     left: 0.04,
     top: 0.04,
@@ -113,7 +111,6 @@ export function ImageCropModal({
     stageHeight: number;
   } | null>(null);
 
-  // Reset controls whenever the active file changes
   useEffect(() => {
     const url = URL.createObjectURL(file);
     setImageUrl(url);
@@ -128,7 +125,6 @@ export function ImageCropModal({
     };
   }, [file, vertical]);
 
-  // Fixed-aspect crop frame size inside the preview viewport
   const frameSize = useMemo(() => {
     if (aspectPreset === 'free') {
       return { width: 440, height: 320 };
@@ -175,7 +171,6 @@ export function ImageCropModal({
     }
   }
 
-  // Exact pixel CropRect derived from current mode
   const activeCropRect = useMemo<CropRect | null>(() => {
     if (!naturalSize) return null;
 
@@ -218,7 +213,6 @@ export function ImageCropModal({
     );
   }, [activeCropRect, spec]);
 
-  // Fixed-aspect frame pointer drag handlers
   function onFixedPointerDown(e: React.PointerEvent<HTMLDivElement>) {
     if (!naturalSize || aspectPreset === 'free') return;
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -245,7 +239,6 @@ export function ImageCropModal({
     }
   }
 
-  // Free-crop box drag & corner handle handlers
   function startFreeDrag(
     mode: FreeDragMode,
     e: React.PointerEvent<HTMLElement>
@@ -316,7 +309,6 @@ export function ImageCropModal({
     }
   }
 
-  // Fitted image box inside Free Crop stage
   const freeStageSize = useMemo(() => {
     if (!naturalSize) return { width: 440, height: 320 };
     return computeFrameSize(naturalSize.width / naturalSize.height, 460, 340);
@@ -332,7 +324,6 @@ export function ImageCropModal({
       className="fixed inset-0 z-[70] flex items-center justify-center bg-black/65 p-3 sm:p-4"
     >
       <div className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-2xl">
-        {/* Header */}
         <div className="flex items-center justify-between gap-3 border-b border-neutral-200 px-5 py-3.5">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
@@ -362,7 +353,6 @@ export function ImageCropModal({
           </button>
         </div>
 
-        {/* Aspect Preset Bar */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-200 bg-neutral-50 px-5 py-2.5">
           <div className="flex flex-wrap items-center gap-1.5">
             {spec.aspectPresets.map((preset) => {
@@ -391,9 +381,7 @@ export function ImageCropModal({
           ) : null}
         </div>
 
-        {/* Interactive Crop Stage */}
         <div className="flex flex-1 flex-col items-center justify-center overflow-y-auto bg-neutral-900 px-4 py-6">
-          {/* Hidden image loader to read natural dimensions reliably */}
           {imageUrl && !naturalSize ? (
             /* eslint-disable-next-line @next/next/no-img-element */
             <img
@@ -447,7 +435,6 @@ export function ImageCropModal({
                   }}
                   className="pointer-events-none absolute max-w-none select-none"
                 />
-                {/* Rule-of-thirds overlay */}
                 <div className="pointer-events-none absolute inset-0 grid grid-cols-3 grid-rows-3">
                   {Array.from({ length: 9 }).map((_, idx) => (
                     <div key={idx} className="border border-white/25" />
@@ -480,7 +467,6 @@ export function ImageCropModal({
                   className="h-full w-full object-contain opacity-45"
                 />
 
-                {/* Active crop selection box */}
                 <div
                   onPointerDown={(e) => startFreeDrag('move', e)}
                   onPointerMove={moveFreeDrag}
@@ -494,7 +480,6 @@ export function ImageCropModal({
                   }}
                   className="absolute cursor-move touch-none border-2 border-white shadow-[0_0_0_9999px_rgba(0,0,0,0.45)]"
                 >
-                  {/* Sharp bright image clipped inside the selection box */}
                   <div className="pointer-events-none absolute inset-0 overflow-hidden">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
@@ -510,14 +495,12 @@ export function ImageCropModal({
                     />
                   </div>
 
-                  {/* Rule-of-thirds overlay */}
                   <div className="pointer-events-none absolute inset-0 grid grid-cols-3 grid-rows-3">
                     {Array.from({ length: 9 }).map((_, idx) => (
                       <div key={idx} className="border border-white/25" />
                     ))}
                   </div>
 
-                  {/* 4 Corner Drag Handles */}
                   {(
                     [
                       { mode: 'nw', pos: '-left-2 -top-2 cursor-nwse-resize' },
@@ -547,7 +530,6 @@ export function ImageCropModal({
           ) : null}
         </div>
 
-        {/* Zoom Controls (Fixed-Aspect Mode) */}
         {aspectPreset !== 'free' ? (
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-200 bg-neutral-50 px-5 py-3">
             <div className="flex flex-1 items-center gap-2.5">
@@ -596,7 +578,6 @@ export function ImageCropModal({
           </div>
         ) : null}
 
-        {/* Footer Actions */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-neutral-200 bg-white px-5 py-3.5">
           <div className="flex flex-wrap items-center gap-2">
             <button

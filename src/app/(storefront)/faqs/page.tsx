@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Search, MessageCircle } from 'lucide-react';
 import { OFFICIAL_DISPLAY_PHONES, buildWhatsAppUrl } from '@/lib/whatsapp';
-import { ShareButton } from '@/components/shared/ShareButton';
+import { ShareButton } from '@/components/shared/share-button';
 
 type FaqCategory =
   | 'all'

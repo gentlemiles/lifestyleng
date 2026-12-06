@@ -23,7 +23,7 @@ import {
   PriceDisplay,
   formatKoboToNaira,
 } from '@/components/commerce/price-display';
-import { ShareButton } from '@/components/shared/ShareButton';
+import { ShareButton } from '@/components/shared/share-button';
 import { buildWhatsAppUrl } from '@/lib/whatsapp';
 import {
   buildCanonicalUrl,
@@ -103,7 +103,6 @@ export function ConnectivityDetailClient({
 
   return (
     <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
-      {/* Left Gallery */}
       <div className="space-y-3 lg:col-span-6">
         <div className="aspect-square overflow-hidden rounded-[24px] border border-black/[0.06] bg-white p-3 shadow-xs">
           {isImageMissing ? (
@@ -164,7 +163,6 @@ export function ConnectivityDetailClient({
         ) : null}
       </div>
 
-      {/* Right Buy-Box */}
       <div className="space-y-6 lg:col-span-6">
         <div className="space-y-2.5 border-b border-black/[0.06] pb-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -300,7 +298,6 @@ export function ConnectivityDetailClient({
           </div>
         ) : null}
 
-        {/* Actions */}
         <div className="space-y-2.5">
           {isQuoteOnly ? (
             <a

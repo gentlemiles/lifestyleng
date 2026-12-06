@@ -28,7 +28,7 @@ import {
   PriceDisplay,
   formatKoboToNaira,
 } from '@/components/commerce/price-display';
-import { ShareButton } from '@/components/shared/ShareButton';
+import { ShareButton } from '@/components/shared/share-button';
 import { buildWhatsAppUrl } from '@/lib/whatsapp';
 import {
   buildCanonicalUrl,
@@ -84,7 +84,6 @@ export function QuickViewModal({ product, onClose }: QuickViewModalProps) {
   const [variantError, setVariantError] = useState<string | null>(null);
   const [addedToast, setAddedToast] = useState<string | null>(null);
 
-  // Reset modal controls whenever product changes
   useEffect(() => {
     if (!product) return;
     const defaultVariant =
@@ -98,7 +97,6 @@ export function QuickViewModal({ product, onClose }: QuickViewModalProps) {
     setAddedToast(null);
   }, [product]);
 
-  // Body scroll lock + focus capture & restore
   useEffect(() => {
     if (!product) return;
 
@@ -126,7 +124,6 @@ export function QuickViewModal({ product, onClose }: QuickViewModalProps) {
     [product]
   );
 
-  // Keyboard shortcuts: Escape closes modal, Left/Right cycles gallery images
   useEffect(() => {
     if (!product) return;
 
@@ -254,7 +251,6 @@ export function QuickViewModal({ product, onClose }: QuickViewModalProps) {
         onClick={(e) => e.stopPropagation()}
         className="relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[28px] bg-white shadow-2xl md:max-h-[90dvh] md:max-w-4xl md:rounded-[28px]"
       >
-        {/* Mobile bottom-sheet handle bar + compact top header */}
         <div className="flex items-center justify-between border-b border-black/[0.06] px-4 py-3 md:hidden">
           <span className="text-xs font-semibold text-[#44474E]">
             Quick View
@@ -279,86 +275,82 @@ export function QuickViewModal({ product, onClose }: QuickViewModalProps) {
           </div>
         </div>
 
-        {/* Main Split-Pane Content */}
         <div className="grid flex-1 grid-cols-1 overflow-y-auto md:grid-cols-12 md:overflow-hidden">
-          {/* Left Fixed Media Gallery */}
           <div className="flex flex-col justify-between bg-[#F5F5F7] p-4 sm:p-6 md:col-span-6">
-            <div className="relative overflow-hidden rounded-2xl bg-white ring-1 ring-black/[0.06]">
-              <div
-                className={cn(
-                  'relative w-full overflow-hidden bg-[#F5F5F7]',
-                  isConnectivity
-                    ? 'aspect-square'
-                    : 'aspect-[4/3] sm:aspect-[4/4] md:aspect-[4/5]'
-                )}
-              >
-                {isImageMissing ? (
-                  <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-gradient-to-br from-[#F5F5F7] via-white to-[#ECEEF2] p-6 text-center">
-                    <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#001026] text-[#FFCC00] shadow-sm">
-                      {product.connectivityCategory === 'SMARTPHONE' ? (
-                        <Smartphone className="h-8 w-8" />
-                      ) : product.connectivityCategory === 'MIFI' ? (
-                        <Wifi className="h-8 w-8" />
-                      ) : (
-                        <Router className="h-8 w-8" />
-                      )}
-                    </div>
-                    <p className="font-display text-sm font-bold text-[#1B1B1D]">
-                      {product.title}
-                    </p>
-                    <span className="text-[11px] text-[#6E6E73]">
-                      Verified Abuja Stock • LifestyleNG
-                    </span>
+            <div
+              className={cn(
+                'relative w-full overflow-hidden rounded-2xl bg-white ring-1 ring-black/[0.06]',
+                isConnectivity
+                  ? 'aspect-square'
+                  : 'aspect-[4/3] sm:aspect-[4/4] md:aspect-[4/5]'
+              )}
+            >
+              {isImageMissing ? (
+                <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-gradient-to-br from-[#F5F5F7] via-white to-[#ECEEF2] p-6 text-center">
+                  <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#001026] text-[#FFCC00] shadow-sm">
+                    {product.connectivityCategory === 'SMARTPHONE' ? (
+                      <Smartphone className="h-8 w-8" />
+                    ) : product.connectivityCategory === 'MIFI' ? (
+                      <Wifi className="h-8 w-8" />
+                    ) : (
+                      <Router className="h-8 w-8" />
+                    )}
                   </div>
-                ) : (
-                  /* eslint-disable-next-line @next/next/no-img-element */
-                  <img
-                    src={activeImage}
-                    alt={product.title}
-                    onError={() =>
-                      setFailedImages((prev) => ({
-                        ...prev,
-                        [activeImage]: true,
-                      }))
-                    }
-                    className="h-full w-full object-cover"
-                  />
-                )}
+                  <p className="font-display text-sm font-bold text-[#1B1B1D]">
+                    {product.title}
+                  </p>
+                  <span className="text-[11px] text-[#6E6E73]">
+                    Abuja Stock • LifestyleNG
+                  </span>
+                </div>
+              ) : (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={activeImage}
+                  alt={product.title}
+                  onError={() =>
+                    setFailedImages((prev) => ({
+                      ...prev,
+                      [activeImage]: true,
+                    }))
+                  }
+                  className="h-full w-full object-cover"
+                />
+              )}
 
-                {galleryImages.length > 1 ? (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setActiveImageIdx(
-                          (prev) =>
-                            (prev - 1 + galleryImages.length) %
-                            galleryImages.length
-                        )
-                      }
-                      aria-label="Previous image"
-                      className="absolute left-2.5 top-1/2 -translate-y-1/2 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-[#1B1B1D] shadow-sm backdrop-blur-xs transition hover:bg-white"
-                    >
-                      <ChevronLeft className="h-4 w-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setActiveImageIdx(
-                          (prev) => (prev + 1) % galleryImages.length
-                        )
-                      }
-                      aria-label="Next image"
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-[#1B1B1D] shadow-sm backdrop-blur-xs transition hover:bg-white"
-                    >
-                      <ChevronRight className="h-4 w-4" />
-                    </button>
-                    <span className="absolute bottom-2.5 right-2.5 rounded-full bg-black/70 px-2.5 py-0.5 text-[10px] font-semibold text-white tabular-nums">
-                      {activeImageIdx + 1} / {galleryImages.length}
-                    </span>
-                  </>
-                ) : null}
-              </div>
+              {galleryImages.length > 1 ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setActiveImageIdx(
+                        (prev) =>
+                          (prev - 1 + galleryImages.length) %
+                          galleryImages.length
+                      )
+                    }
+                    aria-label="Previous image"
+                    className="absolute left-2.5 top-1/2 -translate-y-1/2 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-[#1B1B1D] shadow-sm backdrop-blur-xs transition hover:bg-white"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setActiveImageIdx(
+                        (prev) => (prev + 1) % galleryImages.length
+                      )
+                    }
+                    aria-label="Next image"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-[#1B1B1D] shadow-sm backdrop-blur-xs transition hover:bg-white"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                  <span className="absolute bottom-2.5 right-2.5 rounded-full bg-black/70 px-2.5 py-0.5 text-[10px] font-semibold text-white tabular-nums">
+                    {activeImageIdx + 1} / {galleryImages.length}
+                  </span>
+                </>
+              ) : null}
             </div>
 
             {galleryImages.length > 1 ? (
@@ -389,10 +381,8 @@ export function QuickViewModal({ product, onClose }: QuickViewModalProps) {
             ) : null}
           </div>
 
-          {/* Right Scrollable Buy-Box */}
           <div className="flex flex-col justify-between md:col-span-6 md:overflow-y-auto">
             <div className="space-y-4 p-5 sm:p-6">
-              {/* Desktop Header Bar: Badges + Share + Close */}
               <div className="flex items-start justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span
@@ -439,7 +429,6 @@ export function QuickViewModal({ product, onClose }: QuickViewModalProps) {
                 </div>
               </div>
 
-              {/* Title & Price */}
               <div className="space-y-1.5 border-b border-black/[0.06] pb-4">
                 <h2
                   id="quick-view-product-title"
@@ -466,17 +455,16 @@ export function QuickViewModal({ product, onClose }: QuickViewModalProps) {
                 </div>
               </div>
 
-              {/* Trust / Delivery Value Strip */}
               <div className="grid grid-cols-1 gap-2 rounded-2xl bg-[#F5F5F7] p-3 text-[11px] text-[#44474E] sm:grid-cols-2">
                 <span className="flex items-center gap-1.5 font-medium text-[#1B1B1D]">
                   <Truck className="h-3.5 w-3.5 shrink-0 text-[#006A6A]" />
-                  Fast Abuja &amp; Nationwide Delivery
+                  Abuja &amp; Nationwide Delivery
                 </span>
                 <span className="flex items-center gap-1.5 font-medium text-[#1B1B1D]">
                   <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#006A6A]" />
                   {isConnectivity
-                    ? 'Verified Authentic • 1-Yr Warranty'
-                    : 'Verified Authentic • 24h Returns'}
+                    ? 'Official MTN Warranty'
+                    : '24-Hour Return Window'}
                 </span>
                 <span className="flex items-center gap-1.5 sm:col-span-2">
                   <MapPin className="h-3.5 w-3.5 shrink-0 text-[#006A6A]" />
@@ -484,7 +472,6 @@ export function QuickViewModal({ product, onClose }: QuickViewModalProps) {
                 </span>
               </div>
 
-              {/* Variant Selector (Collections / Multi-Variant Products) */}
               {!isConnectivity || product.variants.length > 1 ? (
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between text-xs">
@@ -553,7 +540,6 @@ export function QuickViewModal({ product, onClose }: QuickViewModalProps) {
                 </div>
               ) : null}
 
-              {/* Quantity Stepper */}
               {!isQuoteOnly && !isOutOfStock ? (
                 <div className="flex items-center justify-between gap-4 rounded-2xl border border-black/[0.07] px-3.5 py-2.5">
                   <div>
@@ -592,7 +578,6 @@ export function QuickViewModal({ product, onClose }: QuickViewModalProps) {
                 </div>
               ) : null}
 
-              {/* Key Specs & Expandable Description */}
               {specBullets.length > 0 ? (
                 <ul className="space-y-1.5 text-xs text-[#44474E]">
                   {specBullets.map((spec) => (
@@ -646,20 +631,16 @@ export function QuickViewModal({ product, onClose }: QuickViewModalProps) {
                 </div>
               ) : null}
 
-              {/* Open Full Product Page Link */}
-              <div className="pt-1">
-                <Link
-                  href={canonicalPath}
-                  onClick={onClose}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#006A6A] hover:underline"
-                >
-                  <span>Open Full Product Page</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-              </div>
+              <Link
+                href={canonicalPath}
+                onClick={onClose}
+                className="inline-flex items-center gap-1.5 pt-1 text-xs font-semibold text-[#006A6A] hover:underline"
+              >
+                <span>Open Full Product Page</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
             </div>
 
-            {/* Sticky Bottom Action Bar */}
             <div className="sticky bottom-0 border-t border-black/[0.08] bg-white/98 p-4 backdrop-blur-md sm:px-6">
               {isQuoteOnly ? (
                 <a

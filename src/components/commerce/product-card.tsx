@@ -12,7 +12,7 @@ import {
 } from '@/lib/share-url';
 import { formatKoboToNaira, PriceDisplay } from './price-display';
 import { useCart } from './cart-context';
-import { ShareButton } from '@/components/shared/ShareButton';
+import { ShareButton } from '@/components/shared/share-button';
 
 interface ProductCardProps {
   product: ProductCatalogItem;

@@ -10,7 +10,7 @@ import {
 import { PriceDisplay, formatKoboToNaira } from '@/components/commerce/price-display';
 import { CmsCustomSections } from '@/components/layout/cms-custom-sections';
 import { HomeProductShelf } from '@/components/storefront/home-product-shelf';
-import { ShareButton } from '@/components/shared/ShareButton';
+import { ShareButton } from '@/components/shared/share-button';
 import { getFleetVehiclePath, getStayPropertyPath } from '@/lib/share-url';
 
 export const dynamic = 'force-dynamic';
@@ -36,7 +36,7 @@ const DEFAULT_HERO_BRANCH_CARDS = [
     label: 'Lifestyle Home',
     subtitle: '4-bedroom Kaura duplex & stays',
     href: '/stays',
-    imageUrl: '/images/stays/prince-and-princess/living-room-hero.jpg',
+    imageUrl: '/images/stays/prince-and-princess/living-room-hero.webp',
   },
   {
     id: 'tile-logistics',

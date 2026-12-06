@@ -322,7 +322,7 @@ export const SEED_FASHION_PRODUCTS: ProductCatalogItem[] = [
     title: 'Handcrafted Pebble Leather Tote',
     subtitle: 'Leather Goods · Limited Edition • Cognac Brown · Laptop Compartment',
     description:
-      'Luxury handcrafted full-grain pebble leather tote bag in rich warm cognac brown with brushed antique brass hardware, reinforced rolled handles, and dedicated 16" laptop compartment.',
+      'Full-grain pebble leather tote bag in cognac brown with brushed brass hardware, reinforced rolled handles, and a padded 16" laptop compartment.',
     basePriceKobo: 8500000, // ₦85,000
     compareAtPriceKobo: 9800000,
     images: [
@@ -374,7 +374,7 @@ export const SEED_FASHION_PRODUCTS: ProductCatalogItem[] = [
     title: 'Cashmere-Blend Overshirt',
     subtitle: 'Layering · Autumn Drop • Slate Blue · Unlined Comfort',
     description:
-      'Crafted from brushed cashmere and virgin wool blend in slate blue with horn button closures and clean angled pocketing for refined executive travel.',
+      'Brushed cashmere and virgin wool blend overshirt in slate blue with horn buttons and angled side pockets.',
     basePriceKobo: 6200000, // ₦62,000
     compareAtPriceKobo: null,
     images: [
@@ -805,7 +805,7 @@ export const SEED_MTN_PRODUCTS: ProductCatalogItem[] = [
     title: 'MTN 5G Smartphone',
     subtitle: 'Official MTN 5G-Enabled Handset • Fast Streaming & Mobile Hotspot',
     description:
-      'Official MTN 5G smartphone designed for low-latency video calls, rapid downloads, and seamless 5G tethering on Nigeria’s fastest network.',
+      'Official MTN 5G smartphone built for clear video calls, fast downloads, and reliable 5G hotspot tethering across Nigeria.',
     basePriceKobo: 15000000, // ₦150,000
     compareAtPriceKobo: null,
     images: ['/images/connectivity/mtn-5g-smartphone-01.webp'],
@@ -907,9 +907,9 @@ export const SEED_STAY_PROPERTIES: StayPropertyView[] = [
     monthlyRateKobo: 295000000, // ₦2,950,000 / month
     cautionDepositKobo: 5000000, // ₦50,000 refundable caution deposit
     aboutIntro:
-      'Experience comfort, convenience and relaxation in our fully furnished apartment, thoughtfully designed to provide a cosy, homely and enjoyable stay for individuals, families and business travellers.',
+      'Fully furnished 4-bedroom duplex in Prince & Princess Estate, Kaura, available per room or as a whole apartment for families, solo guests, and work trips in Abuja.',
     ourPromise:
-      'A comfortable home away from home, where convenience meets relaxation and every detail is designed to make your stay enjoyable.',
+      'Clean en-suite rooms, 24/7 solar-backed power, MTN FibreX Wi-Fi, and estate security for a dependable Abuja stay.',
     amenityGroups: [
       {
         id: 'ag-comfort',
@@ -943,7 +943,7 @@ export const SEED_STAY_PROPERTIES: StayPropertyView[] = [
         id: 'ag-connectivity',
         title: 'Connectivity & Entertainment',
         items: [
-          'Fast MTN FibreX Wi-Fi for seamless internet connectivity',
+          'Fast MTN FibreX Wi-Fi across the apartment',
           'Smart Cable TV with access to Netflix and YouTube',
         ],
       },
@@ -980,7 +980,7 @@ export const SEED_STAY_PROPERTIES: StayPropertyView[] = [
         bedType: '1 Queen-size bed',
         occupancy: 2,
         nightlyRateKobo: 5800000, // ₦58,000
-        imageUrl: '/images/stays/prince-and-princess/deluxe-room-1.jpg',
+        imageUrl: '/images/stays/prince-and-princess/deluxe-room-1.webp',
         description:
           'Spacious 15 sqm primary suite with a 3 sqm private en-suite bathroom, Queen-size bed, Smart Cable TV, and MTN FibreX Wi-Fi.',
       },
@@ -992,7 +992,7 @@ export const SEED_STAY_PROPERTIES: StayPropertyView[] = [
         bedType: '1 Queen-size bed',
         occupancy: 2,
         nightlyRateKobo: 5500000, // ₦55,000
-        imageUrl: '/images/stays/prince-and-princess/deluxe-room-2.jpg',
+        imageUrl: '/images/stays/prince-and-princess/deluxe-room-2.webp',
         description:
           'Bright 14 sqm room with a 3 sqm private en-suite bathroom, Queen-size bed, split A/C, and wall mirror.',
       },
@@ -1004,7 +1004,7 @@ export const SEED_STAY_PROPERTIES: StayPropertyView[] = [
         bedType: '2 Single beds',
         occupancy: 2,
         nightlyRateKobo: 5500000, // ₦55,000
-        imageUrl: '/images/stays/prince-and-princess/double-room-1.jpg',
+        imageUrl: '/images/stays/prince-and-princess/double-room-1.webp',
         description:
           'Well-appointed 14 sqm twin room with 2 single beds and a 3 sqm private en-suite bathroom.',
       },
@@ -1016,7 +1016,7 @@ export const SEED_STAY_PROPERTIES: StayPropertyView[] = [
         bedType: '2 Single beds',
         occupancy: 2,
         nightlyRateKobo: 5000000, // ₦50,000
-        imageUrl: '/images/stays/prince-and-princess/double-room-2.jpg',
+        imageUrl: '/images/stays/prince-and-princess/double-room-2.webp',
         description:
           'Cosy 12 sqm twin room featuring 2 single beds and a 3 sqm private en-suite bathroom.',
       },
@@ -1033,14 +1033,14 @@ export const SEED_STAY_PROPERTIES: StayPropertyView[] = [
       'Professional Cleaning & Housekeeping Three Times a Week',
     ],
     images: [
-      '/images/stays/prince-and-princess/living-room-hero.jpg',
-      '/images/stays/prince-and-princess/living-room-ayo-and-lounge.jpg',
-      '/images/stays/prince-and-princess/deluxe-room-1.jpg',
-      '/images/stays/prince-and-princess/dining-and-coffee-bar.jpg',
-      '/images/stays/prince-and-princess/table-soccer-recreation.jpg',
-      '/images/stays/prince-and-princess/equipped-kitchen.jpg',
-      '/images/stays/prince-and-princess/ensuite-bathroom.jpg',
-      '/images/stays/prince-and-princess/exterior-front.jpg',
+      '/images/stays/prince-and-princess/living-room-hero.webp',
+      '/images/stays/prince-and-princess/living-room-ayo-and-lounge.webp',
+      '/images/stays/prince-and-princess/deluxe-room-1.webp',
+      '/images/stays/prince-and-princess/dining-and-coffee-bar.webp',
+      '/images/stays/prince-and-princess/table-soccer-recreation.webp',
+      '/images/stays/prince-and-princess/equipped-kitchen.webp',
+      '/images/stays/prince-and-princess/ensuite-bathroom.webp',
+      '/images/stays/prince-and-princess/exterior-front.webp',
     ],
     isFlagship: true,
     blockedDates: [

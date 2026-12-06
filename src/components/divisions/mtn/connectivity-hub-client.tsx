@@ -28,8 +28,8 @@ import {
   getConnectivityDevicePath,
 } from '@/lib/share-url';
 import { useCart } from '@/components/commerce/cart-context';
-import { ShareButton } from '@/components/shared/ShareButton';
-import { QuickViewModal } from '@/components/storefront/QuickViewModal';
+import { ShareButton } from '@/components/shared/share-button';
+import { QuickViewModal } from '@/components/storefront/quick-view-modal';
 import { useQuickViewSync } from '@/hooks/use-quick-view-sync';
 
 type DeviceFilterKey =

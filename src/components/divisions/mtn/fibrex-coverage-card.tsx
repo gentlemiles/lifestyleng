@@ -6,7 +6,7 @@ import {
   submitFibrexEnquiryAction,
   submitMtnDistributionAction,
 } from '@/server/actions';
-import { ShareButton } from '@/components/shared/ShareButton';
+import { ShareButton } from '@/components/shared/share-button';
 import { getFibreXPlanPath } from '@/lib/share-url';
 import type {
   ConnectivityFibreXConfig,

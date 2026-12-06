@@ -237,7 +237,9 @@ describe('Server Action Concurrency, Security & Domain Validation Suite', () => 
       'Security',
       'Housekeeping Services',
     ]);
-    expect(kaura?.ourPromise).toContain('home away from home');
+    expect(kaura?.ourPromise).toContain('24/7 solar-backed power');
+    expect(kaura?.images.every((url) => url.endsWith('.webp'))).toBe(true);
+    expect(kaura?.rooms.every((r) => r.imageUrl.endsWith('.webp'))).toBe(true);
   });
 
   it('executes full authorized Apartment Categories CRUD with duplicate prevention, instant rename propagation, and safe deletion reassignment', async () => {

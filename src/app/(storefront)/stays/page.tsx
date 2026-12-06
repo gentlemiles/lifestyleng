@@ -9,7 +9,7 @@ import { PropertyMgmtForm } from '@/components/divisions/homes/stay-booking-widg
 import { ApartmentDetailSection } from '@/components/divisions/homes/apartment-detail-section';
 import { StaysCatalogGrid } from '@/components/divisions/homes/stays-catalog-grid';
 import { CmsCustomSections } from '@/components/layout/cms-custom-sections';
-import { ShareButton } from '@/components/shared/ShareButton';
+import { ShareButton } from '@/components/shared/share-button';
 import { formatKoboToNaira } from '@/lib/money';
 import { getStayPropertyPath } from '@/lib/share-url';
 

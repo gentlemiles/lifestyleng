@@ -32,7 +32,7 @@ async function copyTextToClipboard(text: string): Promise<boolean> {
       await navigator.clipboard.writeText(text);
       return true;
     } catch {
-      // Fall through to legacy execCommand fallback
+      // Clipboard API can fail on unfocused tabs or non-HTTPS origins; fall back to execCommand.
     }
   }
 
@@ -135,7 +135,6 @@ export function ShareButton({
         if (err instanceof DOMException && err.name === 'AbortError') {
           return;
         }
-        // Fall through to popover menu when native share is unavailable or blocked
       }
     }
 

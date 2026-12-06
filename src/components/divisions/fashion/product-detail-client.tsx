@@ -16,7 +16,7 @@ import {
 } from '@/components/commerce/price-display';
 import { VariantSelector } from '@/components/commerce/variant-selector';
 import { useCart } from '@/components/commerce/cart-context';
-import { ShareButton } from '@/components/shared/ShareButton';
+import { ShareButton } from '@/components/shared/share-button';
 import { buildWhatsAppUrl } from '@/lib/whatsapp';
 import {
   buildCanonicalUrl,
@@ -100,7 +100,6 @@ export function ProductDetailClient({
 
   return (
     <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
-      {/* Left Image Gallery */}
       <div className="lg:col-span-6 space-y-3">
         <div className="aspect-[4/5] overflow-hidden rounded-[24px] border border-black/[0.06] bg-white p-3 shadow-[var(--shadow-rest)]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -138,7 +137,6 @@ export function ProductDetailClient({
         ) : null}
       </div>
 
-      {/* Right Buy Box */}
       <div className="lg:col-span-6 space-y-6">
         <div className="space-y-2 border-b border-black/[0.06] pb-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -182,7 +180,6 @@ export function ProductDetailClient({
           onSelect={setSelectedVariant}
         />
 
-        {/* Omnichannel Actions */}
         <div className="space-y-3 pt-2">
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             <button
@@ -234,7 +231,6 @@ export function ProductDetailClient({
           </a>
         </div>
 
-        {/* Return & Exchange Policy */}
         <div className="rounded-[16px] border border-black/[0.06] bg-white p-4 space-y-1.5 text-xs">
           <div className="flex items-center gap-2 font-semibold text-[#1D1D1F]">
             <ShieldAlert className="h-4 w-4 text-[#B45309]" />

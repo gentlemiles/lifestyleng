@@ -20,18 +20,12 @@ import {
   revokeStagedMediaTokens,
 } from '@/lib/staged-media';
 
-function notifyStorefrontSync() {
-  try {
-    if (typeof BroadcastChannel !== 'undefined') {
-      const channel = new BroadcastChannel('lifestyleng_cms_sync');
-      channel.postMessage({ type: 'CMS_UPDATED', timestamp: Date.now() });
-      channel.close();
-    }
-    window.localStorage.setItem('lifestyleng_cms_sync_ts', String(Date.now()));
-  } catch {
-    // Ignore broadcast errors
-  }
-}
+import {
+  AdminConfirmDialog,
+  AdminFeedbackBanner,
+  notifyStorefrontSync,
+  type AdminFeedback,
+} from '@/components/admin/admin-cms-shared';
 
 export function PagesCmsClient({
   initialPages,
@@ -79,10 +73,7 @@ export function PagesCmsClient({
 
   const [isSaving, setIsSaving] = useState(false);
   const [saveStatus, setSaveStatus] = useState('Saving...');
-  const [feedback, setFeedback] = useState<{
-    type: 'success' | 'error';
-    message: string;
-  } | null>(null);
+  const [feedback, setFeedback] = useState<AdminFeedback | null>(null);
   const [sectionToDelete, setSectionToDelete] =
     useState<CmsPageElementSection | null>(null);
 
@@ -298,18 +289,10 @@ export function PagesCmsClient({
               </div>
             </div>
 
-            {feedback && (
-              <div
-                role="status"
-                className={`rounded-md border px-4 py-3 text-xs font-medium ${
-                  feedback.type === 'success'
-                    ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-                    : 'border-red-200 bg-red-50 text-red-900'
-                }`}
-              >
-                {feedback.message}
-              </div>
-            )}
+            <AdminFeedbackBanner
+              feedback={feedback}
+              onDismiss={() => setFeedback(null)}
+            />
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
@@ -627,44 +610,21 @@ export function PagesCmsClient({
         ) : null}
       </div>
 
-      {sectionToDelete && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-        >
-          <div className="w-full max-w-md space-y-4 rounded-lg border border-neutral-200 bg-white p-6 shadow-xl">
-            <h3 className="text-base font-bold text-neutral-950">
-              Delete &ldquo;{sectionToDelete.title}&rdquo;?
-            </h3>
-            <p className="text-xs text-neutral-600">
-              Delete {sectionToDelete.title}? This cannot be undone once you
-              save the page.
-            </p>
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setSectionToDelete(null)}
-                className="rounded-md border border-neutral-300 px-3.5 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-50"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setCustomSections((prev) =>
-                    prev.filter((s) => s.id !== sectionToDelete.id)
-                  );
-                  setSectionToDelete(null);
-                }}
-                className="rounded-md bg-red-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-red-700"
-              >
-                Confirm Delete
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <AdminConfirmDialog
+        isOpen={Boolean(sectionToDelete)}
+        title={`Delete "${sectionToDelete?.title ?? ''}"?`}
+        description={`Delete ${sectionToDelete?.title ?? ''}? This cannot be undone once you save the page.`}
+        confirmLabel="Confirm Delete"
+        onConfirm={() => {
+          if (sectionToDelete) {
+            setCustomSections((prev) =>
+              prev.filter((s) => s.id !== sectionToDelete.id)
+            );
+          }
+          setSectionToDelete(null);
+        }}
+        onCancel={() => setSectionToDelete(null)}
+      />
     </div>
   );
 }

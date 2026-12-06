@@ -2,7 +2,7 @@
 
 import type { ProductCatalogItem } from '@/types';
 import { ProductCard } from '@/components/commerce/product-card';
-import { QuickViewModal } from '@/components/storefront/QuickViewModal';
+import { QuickViewModal } from '@/components/storefront/quick-view-modal';
 import { useQuickViewSync } from '@/hooks/use-quick-view-sync';
 
 export function HomeProductShelf({

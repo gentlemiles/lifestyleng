@@ -7,7 +7,7 @@ import { formatKoboToNaira } from '@/lib/money';
 import { buildEntityMetadata } from '@/lib/seo-metadata';
 import { getStayPropertyPath } from '@/lib/share-url';
 import { ApartmentDetailSection } from '@/components/divisions/homes/apartment-detail-section';
-import { ShareButton } from '@/components/shared/ShareButton';
+import { ShareButton } from '@/components/shared/share-button';
 
 export const dynamic = 'force-dynamic';
 

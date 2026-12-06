@@ -3,7 +3,7 @@ import { Phone, MessageCircle, ArrowUpRight } from 'lucide-react';
 import { OFFICIAL_DISPLAY_PHONES, buildWhatsAppUrl } from '@/lib/whatsapp';
 import { getStorefrontPageConfig } from '@/server/queries/catalog';
 import { CmsCustomSections } from '@/components/layout/cms-custom-sections';
-import { ShareButton } from '@/components/shared/ShareButton';
+import { ShareButton } from '@/components/shared/share-button';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,7 +31,7 @@ const PHYSICAL_LOCATIONS = [
     title: 'Lifestyle Home — Kaura Duplex',
     address:
       'House 43, 1st Crescent, Off Drive 2, Prince & Princess Estate, First gate, opposite Kaura Market, Kaura District.',
-    image: '/images/stays/prince-and-princess/exterior-front.jpg',
+    image: '/images/stays/prince-and-princess/exterior-front.webp',
     hours: 'Check-in 2:00 PM • Check-out 11:00 AM',
     note: 'Individual en-suite rooms & full-apartment furnished stays',
     mapUrl:

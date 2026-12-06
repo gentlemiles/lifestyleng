@@ -4,7 +4,7 @@ import { ArrowRight } from 'lucide-react';
 import { buildWhatsAppUrl } from '@/lib/whatsapp';
 import { getStorefrontPageConfig } from '@/server/queries/catalog';
 import { CmsCustomSections } from '@/components/layout/cms-custom-sections';
-import { ShareButton } from '@/components/shared/ShareButton';
+import { ShareButton } from '@/components/shared/share-button';
 
 export const dynamic = 'force-dynamic';
 
