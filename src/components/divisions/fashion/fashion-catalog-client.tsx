@@ -6,6 +6,9 @@ import { MapPin, RotateCcw, Search, ShoppingBag, Truck, X } from 'lucide-react';
 import type { CmsCategoryItem, ProductCatalogItem } from '@/types';
 import { ProductCard } from '@/components/commerce/product-card';
 import { useCart } from '@/components/commerce/cart-context';
+import { QuickViewModal } from '@/components/storefront/QuickViewModal';
+import { ShareButton } from '@/components/shared/ShareButton';
+import { useQuickViewSync } from '@/hooks/use-quick-view-sync';
 import { formatKoboToNaira } from '@/lib/money';
 import { buildWhatsAppUrl } from '@/lib/whatsapp';
 
@@ -41,6 +44,7 @@ export function FashionCatalogClient({
   initialCategory,
   initialSize,
   initialSort,
+  initialItemSlug,
 }: {
   products: ReadonlyArray<ProductCatalogItem>;
   categories?: ReadonlyArray<CmsCategoryItem>;
@@ -51,8 +55,13 @@ export function FashionCatalogClient({
   initialCategory?: string;
   initialSize?: string;
   initialSort?: string;
+  initialItemSlug?: string;
 }) {
   const router = useRouter();
+  const { activeProduct, openQuickView, closeQuickView } = useQuickViewSync(
+    products,
+    { syncUrl: true, initialItemSlug }
+  );
   const {
     itemCount,
     subtotalKobo,
@@ -197,17 +206,27 @@ export function FashionCatalogClient({
           <p className="max-w-2xl text-sm text-[#44474E]">{heroDescription}</p>
         </div>
 
-        <button
-          type="button"
-          onClick={openCart}
-          className="inline-flex items-center gap-2 self-start rounded-full bg-[#001026] px-5 py-2.5 text-xs font-semibold text-white md:self-auto"
-        >
-          <ShoppingBag className="h-4 w-4" />
-          <span>Bag ({itemCount})</span>
-          <span className="text-white/80 tabular-nums">
-            • {formatKoboToNaira(subtotalKobo)}
-          </span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2 self-start md:self-auto">
+          <ShareButton
+            title={heroHeadline}
+            path="/shop/clothes"
+            summary={heroDescription}
+            variant="button"
+            size="md"
+            tone="solid"
+          />
+          <button
+            type="button"
+            onClick={openCart}
+            className="inline-flex items-center gap-2 rounded-full bg-[#001026] px-5 py-2.5 text-xs font-semibold text-white"
+          >
+            <ShoppingBag className="h-4 w-4" />
+            <span>Bag ({itemCount})</span>
+            <span className="text-white/80 tabular-nums">
+              • {formatKoboToNaira(subtotalKobo)}
+            </span>
+          </button>
+        </div>
       </section>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -396,10 +415,16 @@ export function FashionCatalogClient({
       ) : (
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {filtered.map((product) => (
-            <ProductCard key={product.id} product={product} />
+            <ProductCard
+              key={product.id}
+              product={product}
+              onQuickView={openQuickView}
+            />
           ))}
         </div>
       )}
+
+      <QuickViewModal product={activeProduct} onClose={closeQuickView} />
     </div>
   );
 }

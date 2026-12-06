@@ -4,7 +4,12 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { MapPin } from 'lucide-react';
 import type { StayCategoryItem, StayPropertyView } from '@/types';
-import { PriceDisplay } from '@/components/commerce/price-display';
+import {
+  PriceDisplay,
+  formatKoboToNaira,
+} from '@/components/commerce/price-display';
+import { ShareButton } from '@/components/shared/ShareButton';
+import { getStayPropertyPath } from '@/lib/share-url';
 
 export function StaysCatalogGrid({
   properties,
@@ -98,13 +103,22 @@ export function StaysCatalogGrid({
               className="flex flex-col justify-between rounded-2xl border border-black/[0.06] bg-white p-4"
             >
               <div>
-                <div className="aspect-[16/10] overflow-hidden rounded-xl bg-[#F5F5F7]">
+                <div className="relative aspect-[16/10] overflow-hidden rounded-xl bg-[#F5F5F7]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={prop.images[0] ?? ''}
                     alt={prop.title}
                     className="h-full w-full object-cover"
                   />
+                  <div className="absolute right-2.5 top-2.5 z-10">
+                    <ShareButton
+                      title={prop.title}
+                      path={getStayPropertyPath(prop.slug)}
+                      priceLabel={`${formatKoboToNaira(prop.nightlyRateKobo)}/night`}
+                      variant="icon"
+                      tone="glass"
+                    />
+                  </div>
                 </div>
                 <div className="mt-3 flex items-center justify-between gap-2">
                   <span className="inline-block rounded-full bg-[#F5F5F7] px-2.5 py-0.5 text-[10px] font-semibold text-[#006A6A]">

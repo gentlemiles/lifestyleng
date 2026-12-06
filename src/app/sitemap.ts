@@ -2,6 +2,8 @@ import type { MetadataRoute } from 'next';
 import { resolveAppUrl } from '@/lib/app-url';
 import {
   getFashionCatalog,
+  getFleetVehiclesCatalog,
+  getMtnHardwareCatalog,
   getStayPropertiesCatalog,
 } from '@/server/queries/catalog';
 
@@ -70,9 +72,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   try {
-    const [products, stays] = await Promise.all([
+    const [products, mtnDevices, stays, vehicles] = await Promise.all([
       getFashionCatalog(),
+      getMtnHardwareCatalog(),
       getStayPropertiesCatalog(),
+      getFleetVehiclesCatalog(),
     ]);
 
     const productRoutes: MetadataRoute.Sitemap = products.map((product) => ({
@@ -82,6 +86,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.8,
     }));
 
+    const connectivityRoutes: MetadataRoute.Sitemap = mtnDevices.map(
+      (device) => ({
+        url: `${SITE_URL}/connectivity/${device.slug}`,
+        lastModified: now,
+        changeFrequency: 'weekly',
+        priority: 0.85,
+      })
+    );
+
     const stayRoutes: MetadataRoute.Sitemap = stays.map((stay) => ({
       url: `${SITE_URL}/stays/${stay.slug}`,
       lastModified: now,
@@ -89,7 +102,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.85,
     }));
 
-    return [...staticRoutes, ...productRoutes, ...stayRoutes];
+    const vehicleRoutes: MetadataRoute.Sitemap = vehicles.map((vehicle) => ({
+      url: `${SITE_URL}/car-hire/${vehicle.slug}`,
+      lastModified: now,
+      changeFrequency: 'weekly',
+      priority: 0.8,
+    }));
+
+    return [
+      ...staticRoutes,
+      ...connectivityRoutes,
+      ...productRoutes,
+      ...stayRoutes,
+      ...vehicleRoutes,
+    ];
   } catch {
     return staticRoutes;
   }

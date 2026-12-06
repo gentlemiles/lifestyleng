@@ -42,6 +42,16 @@ export async function getMtnHardwareCatalog(): Promise<ProductCatalogItem[]> {
     .sort((a, b) => (a.featuredOrder ?? 999) - (b.featuredOrder ?? 999));
 }
 
+export async function getMtnDeviceBySlug(
+  slug: string
+): Promise<ProductCatalogItem | null> {
+  return (
+    (await readCmsStoreAsync()).products.find(
+      (p) => p.division === 'MTN_SERVICES' && p.slug === slug
+    ) ?? null
+  );
+}
+
 export async function getConnectivityFibreXConfig(): Promise<ConnectivityFibreXConfig> {
   const store = await readCmsStoreAsync();
   return store.connectivityFibreX ?? DEFAULT_CONNECTIVITY_FIBREX;
@@ -70,6 +80,15 @@ export async function getStayPropertyBySlug(
 
 export async function getFleetVehiclesCatalog(): Promise<FleetVehicleView[]> {
   return (await readCmsStoreAsync()).fleetVehicles;
+}
+
+export async function getFleetVehicleBySlug(
+  slug: string
+): Promise<FleetVehicleView | null> {
+  return (
+    (await readCmsStoreAsync()).fleetVehicles.find((v) => v.slug === slug) ??
+    null
+  );
 }
 
 export async function getStorefrontPageConfig(

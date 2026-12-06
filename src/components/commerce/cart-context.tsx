@@ -24,7 +24,11 @@ interface CartContextValue {
   openCart: () => void;
   closeCart: () => void;
   setFulfillmentType: (type: FulfillmentType) => void;
-  addItem: (item: Omit<CartItemView, 'quantity'>, quantity?: number) => void;
+  addItem: (
+    item: Omit<CartItemView, 'quantity'>,
+    quantity?: number,
+    options?: { openDrawer?: boolean }
+  ) => void;
   updateQuantity: (variantId: string, quantity: number) => void;
   clearCart: () => void;
   syncCartWithCatalog: () => Promise<void>;
@@ -231,7 +235,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, [isHydrated, syncCartWithCatalog]);
 
   const addItem = useCallback(
-    (newItem: Omit<CartItemView, 'quantity'>, quantity: number = 1) => {
+    (
+      newItem: Omit<CartItemView, 'quantity'>,
+      quantity: number = 1,
+      options?: { openDrawer?: boolean }
+    ) => {
       if (newItem.availableStock <= 0 || quantity <= 0) return;
       const safeQty = Math.floor(quantity);
       if (safeQty <= 0) return;
@@ -263,7 +271,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           },
         ];
       });
-      setIsOpen(true);
+      if (options?.openDrawer !== false) {
+        setIsOpen(true);
+      }
     },
     []
   );

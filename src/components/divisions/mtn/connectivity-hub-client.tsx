@@ -6,6 +6,7 @@ import {
   ArrowDown,
   CheckCircle2,
   Cpu,
+  Eye,
   MessageCircle,
   Router,
   ShieldCheck,
@@ -22,7 +23,14 @@ import type {
 } from '@/types';
 import { formatKoboToNaira } from '@/lib/money';
 import { buildWhatsAppUrl } from '@/lib/whatsapp';
+import {
+  buildCanonicalUrl,
+  getConnectivityDevicePath,
+} from '@/lib/share-url';
 import { useCart } from '@/components/commerce/cart-context';
+import { ShareButton } from '@/components/shared/ShareButton';
+import { QuickViewModal } from '@/components/storefront/QuickViewModal';
+import { useQuickViewSync } from '@/hooks/use-quick-view-sync';
 
 type DeviceFilterKey =
   | 'ALL'
@@ -41,7 +49,9 @@ function inferCategory(device: ProductCatalogItem): ConnectivityDeviceCategory {
   if (device.connectivityCategory) return device.connectivityCategory;
   const upper = device.title.toUpperCase();
   if (upper.includes('MIFI')) return 'MIFI';
-  if (upper.includes('PHONE') || upper.includes('SMARTPHONE')) return 'SMARTPHONE';
+  if (upper.includes('PHONE') || upper.includes('SMARTPHONE')) {
+    return 'SMARTPHONE';
+  }
   return 'ROUTER_ODU';
 }
 
@@ -126,9 +136,11 @@ function DeviceMediaFrame({
 function ConnectivityDeviceCard({
   device,
   featured = false,
+  onQuickView,
 }: {
   device: ProductCatalogItem;
   featured?: boolean;
+  onQuickView: (device: ProductCatalogItem) => void;
 }) {
   const router = useRouter();
   const { addItem } = useCart();
@@ -151,29 +163,39 @@ function ConnectivityDeviceCard({
           .map(([k, v]) => `${k}: ${v}`);
 
   const formattedPrice = isQuote
-    ? 'Price on Request'
+    ? 'Request Quote'
     : formatKoboToNaira(priceKobo);
+  const canonicalPath = getConnectivityDevicePath(device.slug);
+  const canonicalUrl = buildCanonicalUrl(canonicalPath);
 
   const whatsappOrderUrl = buildWhatsAppUrl(
     isQuote
-      ? `Hello Lifestyle Connectivity Desk,\n\nI would like to request the current price and availability for:\n• Device: ${device.title}\n• Category: ${generation} ${categoryDisplayLabel(category)}\n• Delivery / Wuye Pickup: Please advise.`
-      : `Hello Lifestyle Connectivity Desk,\n\nI would like to order:\n• Device: ${device.title}\n• Price: ${formattedPrice}\n• Delivery / Free Pickup at Suite 83, H&A Plaza, Wuye, Abuja.`
+      ? `Hello Lifestyle Connectivity Desk,\n\nI would like to request the current price and availability for:\n• Device: ${device.title}\n• Category: ${generation} ${categoryDisplayLabel(category)}\n• Link: ${canonicalUrl}\n• Delivery / Wuye Pickup: Please advise.`
+      : `Hello Lifestyle Connectivity Desk,\n\nI would like to order:\n• Device: ${device.title}\n• Price: ${formattedPrice}\n• Link: ${canonicalUrl}\n• Delivery / Free Pickup at Suite 83, H&A Plaza, Wuye, Abuja.`
   );
 
-  function addDeviceToCart(goToCheckout = false) {
+  function addDeviceToCart(
+    e: React.MouseEvent<HTMLButtonElement>,
+    goToCheckout = false
+  ) {
+    e.stopPropagation();
     if (!primaryVariant || !inStock || isQuote) return;
-    addItem({
-      variantId: primaryVariant.id,
-      productId: device.id,
-      slug: device.slug,
-      title: device.title,
-      variantTitle: primaryVariant.title,
-      sku: primaryVariant.sku,
-      division: 'MTN_SERVICES',
-      unitPriceKobo: primaryVariant.priceKobo,
-      availableStock: primaryVariant.availableStock,
-      imageUrl: device.images[0] ?? '',
-    });
+    addItem(
+      {
+        variantId: primaryVariant.id,
+        productId: device.id,
+        slug: device.slug,
+        title: device.title,
+        variantTitle: primaryVariant.title,
+        sku: primaryVariant.sku,
+        division: 'MTN_SERVICES',
+        unitPriceKobo: primaryVariant.priceKobo,
+        availableStock: primaryVariant.availableStock,
+        imageUrl: device.images[0] ?? '',
+      },
+      1,
+      { openDrawer: !goToCheckout }
+    );
     if (goToCheckout) {
       router.push('/checkout');
     }
@@ -181,7 +203,8 @@ function ConnectivityDeviceCard({
 
   return (
     <article
-      className={`group flex flex-col justify-between rounded-[24px] bg-white p-5 transition-shadow hover:shadow-md ${
+      onClick={() => onQuickView(device)}
+      className={`group relative flex cursor-pointer flex-col justify-between rounded-[24px] bg-white p-5 transition-shadow hover:shadow-md ${
         featured
           ? 'border-2 border-[#001026]/85 shadow-xs'
           : 'border border-black/[0.07]'
@@ -202,14 +225,28 @@ function ConnectivityDeviceCard({
             ) : null}
           </div>
 
-          <span
-            className={`pointer-events-none absolute right-3 top-3 rounded-full px-2.5 py-0.5 text-[10px] font-semibold shadow-xs ${
-              inStock
-                ? 'bg-white/95 text-[#047857]'
-                : 'bg-neutral-900/90 text-white'
-            }`}
-          >
-            {inStock ? 'In Stock' : 'Out of Stock'}
+          <div className="absolute right-3 top-3 z-10 flex items-center gap-1.5">
+            <span
+              className={`pointer-events-none rounded-full px-2.5 py-0.5 text-[10px] font-semibold shadow-xs ${
+                inStock
+                  ? 'bg-white/95 text-[#047857]'
+                  : 'bg-neutral-900/90 text-white'
+              }`}
+            >
+              {inStock ? 'In Stock' : 'Out of Stock'}
+            </span>
+            <ShareButton
+              title={device.title}
+              path={canonicalPath}
+              priceLabel={formattedPrice}
+              variant="icon"
+              tone="glass"
+            />
+          </div>
+
+          <span className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 inline-flex items-center gap-1 rounded-full bg-[#001026]/90 px-3 py-1 text-[11px] font-semibold text-white opacity-0 shadow-sm backdrop-blur-xs transition-opacity duration-200 group-hover:opacity-100">
+            <Eye className="h-3 w-3" />
+            Quick View
           </span>
         </div>
 
@@ -219,7 +256,10 @@ function ConnectivityDeviceCard({
               <button
                 key={`${device.id}-thumb-${idx}`}
                 type="button"
-                onClick={() => setImageIdx(idx)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setImageIdx(idx);
+                }}
                 aria-label={`View photo ${idx + 1} of ${device.title}`}
                 className={`h-11 w-11 overflow-hidden rounded-lg border bg-[#F5F5F7] transition ${
                   imageIdx === idx
@@ -242,7 +282,7 @@ function ConnectivityDeviceCard({
           <p className="text-[11px] font-semibold uppercase tracking-wider text-[#006A6A]">
             {categoryDisplayLabel(category)}
           </p>
-          <h3 className="font-display text-lg font-bold leading-snug text-[#1B1B1D]">
+          <h3 className="font-display text-lg font-bold leading-snug text-[#1B1B1D] group-hover:text-[#0B2545]">
             {device.title}
           </h3>
           {device.subtitle ? (
@@ -282,6 +322,7 @@ function ConnectivityDeviceCard({
             href={whatsappOrderUrl}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={(e) => e.stopPropagation()}
             className="flex w-full items-center justify-center gap-2 rounded-full bg-[#FFCC00] px-4 py-3 text-xs font-bold text-[#001026] transition hover:bg-[#E6B800]"
           >
             <MessageCircle className="h-4 w-4" />
@@ -293,7 +334,7 @@ function ConnectivityDeviceCard({
               <button
                 type="button"
                 disabled={!inStock}
-                onClick={() => addDeviceToCart(false)}
+                onClick={(e) => addDeviceToCart(e, false)}
                 className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#001026] px-3 py-2.5 text-xs font-semibold text-white transition hover:bg-[#0B2545] disabled:cursor-not-allowed disabled:bg-neutral-300 disabled:text-neutral-600"
               >
                 <ShoppingBag className="h-3.5 w-3.5" />
@@ -302,8 +343,8 @@ function ConnectivityDeviceCard({
               <button
                 type="button"
                 disabled={!inStock}
-                onClick={() => addDeviceToCart(true)}
-                className="inline-flex items-center justify-center gap-1 rounded-full bg-[#FFCC00] px-3 py-2.5 text-xs font-bold text-[#001026] transition hover:bg-[#E6B800] disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-500"
+                onClick={(e) => addDeviceToCart(e, true)}
+                className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#FFCC00] px-3 py-2.5 text-xs font-bold text-[#001026] transition hover:bg-[#E6B800] disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-500"
               >
                 <Zap className="h-3.5 w-3.5" />
                 <span>Buy Now</span>
@@ -313,6 +354,7 @@ function ConnectivityDeviceCard({
               href={whatsappOrderUrl}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={(e) => e.stopPropagation()}
               className="flex w-full items-center justify-center gap-1.5 rounded-full bg-[#ECFDF5] px-4 py-2 text-xs font-semibold text-[#047857] transition hover:bg-[#D1FAE5]"
             >
               <MessageCircle className="h-3.5 w-3.5" />
@@ -330,11 +372,13 @@ export function ConnectivityHubClient({
   heroEyebrow,
   heroHeadline,
   heroDescription,
+  initialItemSlug,
 }: {
   devices: ProductCatalogItem[];
   heroEyebrow: string;
   heroHeadline: string;
   heroDescription: string;
+  initialItemSlug?: string;
 }) {
   const [activeFilter, setActiveFilter] = useState<DeviceFilterKey>('ALL');
 
@@ -344,6 +388,11 @@ export function ConnectivityHubClient({
         .slice()
         .sort((a, b) => (a.featuredOrder ?? 999) - (b.featuredOrder ?? 999)),
     [devices]
+  );
+
+  const { activeProduct, openQuickView, closeQuickView } = useQuickViewSync(
+    sortedDevices,
+    { syncUrl: true, initialItemSlug }
   );
 
   const heroSpotlights = sortedDevices.slice(0, 2);
@@ -415,6 +464,14 @@ export function ConnectivityHubClient({
                 <span>FibreX Broadband</span>
                 <ArrowDown className="h-3.5 w-3.5" />
               </a>
+              <ShareButton
+                title="Lifestyle Connectivity — MTN 5G Routers & Pocket MiFis"
+                path="/connectivity"
+                summary={heroDescription}
+                variant="button"
+                size="md"
+                tone="solid"
+              />
             </div>
 
             <div className="grid grid-cols-1 gap-2.5 border-t border-black/[0.06] pt-5 text-xs text-[#44474E] sm:grid-cols-2">
@@ -432,13 +489,34 @@ export function ConnectivityHubClient({
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-6">
             {heroSpotlights.map((item) => {
               const isQuote = isQuoteOnlyDevice(item);
-              const priceKobo = item.variants[0]?.priceKobo ?? item.basePriceKobo;
+              const priceKobo =
+                item.variants[0]?.priceKobo ?? item.basePriceKobo;
+              const priceLabel = isQuote
+                ? 'Request Quote'
+                : formatKoboToNaira(priceKobo);
               return (
-                <a
+                <div
                   key={item.id}
-                  href="#mtn-devices"
-                  className="group flex flex-col justify-between rounded-2xl border border-black/[0.07] bg-[#FAFAFC] p-4 transition hover:border-[#001026]/30 hover:bg-white hover:shadow-sm"
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => openQuickView(item)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      openQuickView(item);
+                    }
+                  }}
+                  className="group relative flex cursor-pointer flex-col justify-between rounded-2xl border border-black/[0.07] bg-[#FAFAFC] p-4 transition hover:border-[#001026]/30 hover:bg-white hover:shadow-sm"
                 >
+                  <div className="absolute right-6 top-6 z-10">
+                    <ShareButton
+                      title={item.title}
+                      path={getConnectivityDevicePath(item.slug)}
+                      priceLabel={priceLabel}
+                      variant="icon"
+                      tone="glass"
+                    />
+                  </div>
                   <div className="space-y-3">
                     <DeviceMediaFrame
                       device={item}
@@ -455,15 +533,13 @@ export function ConnectivityHubClient({
                   </div>
                   <div className="mt-3 flex items-center justify-between border-t border-black/[0.06] pt-3">
                     <span className="font-display text-base font-bold text-[#1B1B1D] tabular-nums">
-                      {isQuote
-                        ? 'Request Quote'
-                        : formatKoboToNaira(priceKobo)}
+                      {priceLabel}
                     </span>
                     <span className="text-xs font-semibold text-[#006A6A] group-hover:underline">
-                      View →
+                      Quick View →
                     </span>
                   </div>
-                </a>
+                </div>
               );
             })}
           </div>
@@ -481,8 +557,8 @@ export function ConnectivityHubClient({
               MTN 5G Routers, Pocket MiFis &amp; Smartphones
             </h2>
             <p className="mt-1 text-sm text-[#44474E]">
-              Buy directly online with bank transfer / checkout or order
-              instantly via WhatsApp.
+              Click any device to Quick-View specs, select quantity, buy online,
+              or share directly.
             </p>
           </div>
 
@@ -519,10 +595,13 @@ export function ConnectivityHubClient({
               key={device.id}
               device={device}
               featured={activeFilter === 'ALL' && index < 2}
+              onQuickView={openQuickView}
             />
           ))}
         </div>
       </section>
+
+      <QuickViewModal product={activeProduct} onClose={closeQuickView} />
     </div>
   );
 }

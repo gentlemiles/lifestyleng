@@ -2,17 +2,24 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { MessageCircle, Router, Smartphone, Wifi } from 'lucide-react';
+import { Eye, MessageCircle, Router, Smartphone, Wifi } from 'lucide-react';
 import type { ProductCatalogItem } from '@/types';
 import { buildWhatsAppUrl } from '@/lib/whatsapp';
-import { PriceDisplay } from './price-display';
+import {
+  buildCanonicalUrl,
+  getConnectivityDevicePath,
+  getFashionProductPath,
+} from '@/lib/share-url';
+import { formatKoboToNaira, PriceDisplay } from './price-display';
 import { useCart } from './cart-context';
+import { ShareButton } from '@/components/shared/ShareButton';
 
 interface ProductCardProps {
   product: ProductCatalogItem;
+  onQuickView?: (product: ProductCatalogItem) => void;
 }
 
-export function ProductCard({ product }: ProductCardProps) {
+export function ProductCard({ product, onQuickView }: ProductCardProps) {
   const { addItem } = useCart();
   const [imgFailed, setImgFailed] = useState(false);
 
@@ -24,8 +31,12 @@ export function ProductCard({ product }: ProductCardProps) {
   const isOutOfStock = !primaryVariant || primaryVariant.availableStock <= 0;
   const isFashion = product.division === 'FASHION_BOUTIQUE';
   const detailHref = isFashion
-    ? `/shop/clothes/${product.slug}`
-    : `/connectivity?device=${encodeURIComponent(product.slug)}#mtn-devices`;
+    ? getFashionProductPath(product.slug)
+    : getConnectivityDevicePath(product.slug);
+
+  const priceLabel = isQuoteOnly
+    ? 'Request Quote'
+    : formatKoboToNaira(unitPriceKobo);
 
   const uniqueColors = Array.from(
     new Map(
@@ -36,10 +47,11 @@ export function ProductCard({ product }: ProductCardProps) {
   ).slice(0, 4);
 
   const whatsappQuoteUrl = buildWhatsAppUrl(
-    `Hello Lifestyle Connectivity, please confirm current price and availability for the ${product.title} (${primaryVariant?.sku ?? product.slug}).`
+    `Hello Lifestyle Connectivity, please confirm current price and availability for the ${product.title} (${primaryVariant?.sku ?? product.slug}).\nLink: ${buildCanonicalUrl(detailHref)}`
   );
 
-  function handleAddToBag() {
+  function handleAddToBag(e: React.MouseEvent<HTMLButtonElement>) {
+    e.stopPropagation();
     if (isQuoteOnly || !primaryVariant || primaryVariant.availableStock <= 0) {
       return;
     }
@@ -57,60 +69,91 @@ export function ProductCard({ product }: ProductCardProps) {
     });
   }
 
+  function handleCardQuickView(e: React.MouseEvent) {
+    if (!onQuickView) return;
+    e.preventDefault();
+    onQuickView(product);
+  }
+
   const primaryImage = product.images[0] ?? '';
 
   return (
-    <article className="group flex flex-col justify-between rounded-2xl border border-black/[0.06] bg-white p-4 transition-shadow hover:shadow-md">
+    <article
+      onClick={onQuickView ? () => onQuickView(product) : undefined}
+      className={`group relative flex flex-col justify-between rounded-2xl border border-black/[0.06] bg-white p-4 transition-shadow hover:shadow-md ${
+        onQuickView ? 'cursor-pointer' : ''
+      }`}
+    >
       <div>
-        <Link
-          href={detailHref}
-          className={`relative block w-full overflow-hidden rounded-xl bg-[#F5F5F7] ${
-            isFashion ? 'aspect-[4/5]' : 'aspect-square'
-          }`}
-        >
-          {!primaryImage || imgFailed ? (
-            <div className="flex h-full w-full flex-col items-center justify-center gap-2.5 bg-gradient-to-br from-[#F5F5F7] via-white to-[#ECEEF2] p-5 text-center">
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#001026] text-[#FFCC00]">
-                {product.connectivityCategory === 'SMARTPHONE' ? (
-                  <Smartphone className="h-6 w-6" />
-                ) : product.connectivityCategory === 'MIFI' ? (
-                  <Wifi className="h-6 w-6" />
-                ) : (
-                  <Router className="h-6 w-6" />
-                )}
+        <div className="relative">
+          <Link
+            href={detailHref}
+            onClick={handleCardQuickView}
+            className={`relative block w-full overflow-hidden rounded-xl bg-[#F5F5F7] ${
+              isFashion ? 'aspect-[4/5]' : 'aspect-square'
+            }`}
+          >
+            {!primaryImage || imgFailed ? (
+              <div className="flex h-full w-full flex-col items-center justify-center gap-2.5 bg-gradient-to-br from-[#F5F5F7] via-white to-[#ECEEF2] p-5 text-center">
+                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#001026] text-[#FFCC00]">
+                  {product.connectivityCategory === 'SMARTPHONE' ? (
+                    <Smartphone className="h-6 w-6" />
+                  ) : product.connectivityCategory === 'MIFI' ? (
+                    <Wifi className="h-6 w-6" />
+                  ) : (
+                    <Router className="h-6 w-6" />
+                  )}
+                </div>
+                <p className="font-display text-xs font-bold text-[#1B1B1D]">
+                  {product.title}
+                </p>
+                <span className="text-[10px] font-medium text-[#6E6E73]">
+                  Official Abuja Stock
+                </span>
               </div>
-              <p className="font-display text-xs font-bold text-[#1B1B1D]">
-                {product.title}
-              </p>
-              <span className="text-[10px] font-medium text-[#6E6E73]">
-                Official Abuja Stock
-              </span>
-            </div>
-          ) : (
-            /* eslint-disable-next-line @next/next/no-img-element */
-            <img
-              src={primaryImage}
-              alt={product.title}
-              onError={() => setImgFailed(true)}
-              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-              loading="lazy"
-            />
-          )}
+            ) : (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                src={primaryImage}
+                alt={product.title}
+                onError={() => setImgFailed(true)}
+                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                loading="lazy"
+              />
+            )}
 
-          {isOutOfStock ? (
-            <span className="absolute top-2.5 left-2.5 rounded-full bg-neutral-900/90 px-2.5 py-1 text-[11px] font-medium text-white shadow-xs">
-              Out of Stock
-            </span>
-          ) : product.badge ? (
-            <span className="absolute top-2.5 left-2.5 rounded-full bg-[#FFCC00] px-2.5 py-1 text-[11px] font-bold text-[#001026] shadow-xs">
-              {product.badge}
-            </span>
-          ) : product.isWuyePickupEligible ? (
-            <span className="absolute top-2.5 left-2.5 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-medium text-[#1B1B1D] shadow-xs">
-              {isFashion ? 'Wuye Pickup' : 'MTN Warranty'}
-            </span>
-          ) : null}
-        </Link>
+            {isOutOfStock ? (
+              <span className="absolute left-2.5 top-2.5 rounded-full bg-neutral-900/90 px-2.5 py-1 text-[11px] font-medium text-white shadow-xs">
+                Out of Stock
+              </span>
+            ) : product.badge ? (
+              <span className="absolute left-2.5 top-2.5 rounded-full bg-[#FFCC00] px-2.5 py-1 text-[11px] font-bold text-[#001026] shadow-xs">
+                {product.badge}
+              </span>
+            ) : product.isWuyePickupEligible ? (
+              <span className="absolute left-2.5 top-2.5 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-medium text-[#1B1B1D] shadow-xs">
+                {isFashion ? 'Wuye Pickup' : 'MTN Warranty'}
+              </span>
+            ) : null}
+
+            {onQuickView ? (
+              <span className="pointer-events-none absolute bottom-2.5 left-1/2 -translate-x-1/2 inline-flex items-center gap-1 rounded-full bg-[#001026]/90 px-3 py-1 text-[11px] font-semibold text-white opacity-0 shadow-sm backdrop-blur-xs transition-opacity duration-200 group-hover:opacity-100">
+                <Eye className="h-3 w-3" />
+                Quick View
+              </span>
+            ) : null}
+          </Link>
+
+          <div className="absolute right-2.5 top-2.5 z-10">
+            <ShareButton
+              title={product.title}
+              path={detailHref}
+              priceLabel={priceLabel}
+              variant="icon"
+              tone="glass"
+            />
+          </div>
+        </div>
 
         <div className="mt-3.5 space-y-1">
           {isFashion && uniqueColors.length > 0 ? (
@@ -126,7 +169,11 @@ export function ProductCard({ product }: ProductCardProps) {
             </div>
           ) : null}
 
-          <Link href={detailHref} className="block">
+          <Link
+            href={detailHref}
+            onClick={handleCardQuickView}
+            className="block"
+          >
             <h3 className="line-clamp-2 font-display text-base font-semibold text-[#1B1B1D] group-hover:text-[#0B2545]">
               {product.title}
             </h3>
@@ -134,7 +181,7 @@ export function ProductCard({ product }: ProductCardProps) {
 
           {isQuoteOnly ? (
             <p className="font-display text-sm font-bold text-[#1B1B1D]">
-              Price on Request
+              Request Quote
             </p>
           ) : (
             <PriceDisplay
@@ -154,6 +201,7 @@ export function ProductCard({ product }: ProductCardProps) {
             href={whatsappQuoteUrl}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={(e) => e.stopPropagation()}
             className="inline-flex items-center justify-center gap-1 rounded-full bg-[#FFCC00] px-3 py-2 text-xs font-bold text-[#001026] transition hover:bg-[#E6B800]"
           >
             <MessageCircle className="h-3.5 w-3.5" />
@@ -169,12 +217,27 @@ export function ProductCard({ product }: ProductCardProps) {
             {isOutOfStock ? 'Out of Stock' : 'Add to Bag'}
           </button>
         )}
-        <Link
-          href={detailHref}
-          className="flex items-center justify-center rounded-full border border-black/[0.1] bg-[#F5F5F7] px-3 py-2 text-xs font-medium text-[#1B1B1D] transition hover:bg-[#EAE7EA]"
-        >
-          View Details
-        </Link>
+
+        {onQuickView ? (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onQuickView(product);
+            }}
+            className="flex items-center justify-center gap-1 rounded-full border border-black/[0.1] bg-[#F5F5F7] px-3 py-2 text-xs font-medium text-[#1B1B1D] transition hover:bg-[#EAE7EA]"
+          >
+            <Eye className="h-3.5 w-3.5" />
+            <span>Quick View</span>
+          </button>
+        ) : (
+          <Link
+            href={detailHref}
+            className="flex items-center justify-center rounded-full border border-black/[0.1] bg-[#F5F5F7] px-3 py-2 text-xs font-medium text-[#1B1B1D] transition hover:bg-[#EAE7EA]"
+          >
+            View Details
+          </Link>
+        )}
       </div>
     </article>
   );

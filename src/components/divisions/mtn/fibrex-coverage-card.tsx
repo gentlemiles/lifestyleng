@@ -1,11 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CheckCircle2, MessageCircle, Phone } from 'lucide-react';
 import {
   submitFibrexEnquiryAction,
   submitMtnDistributionAction,
 } from '@/server/actions';
+import { ShareButton } from '@/components/shared/ShareButton';
+import { getFibreXPlanPath } from '@/lib/share-url';
 import type {
   ConnectivityFibreXConfig,
   ConnectivityFibreXPlan,
@@ -75,8 +77,10 @@ function formatNairaWhole(amountNaira: number): string {
 
 export function FibrexCoverageCard({
   fibreXConfig,
+  initialPlanSlug,
 }: {
   fibreXConfig?: ConnectivityFibreXConfig;
+  initialPlanSlug?: string;
 }) {
   const plans =
     fibreXConfig && fibreXConfig.plans.length > 0
@@ -86,6 +90,9 @@ export function FibrexCoverageCard({
     plans.find((p) => p.featured) ?? plans[0] ?? DEFAULT_FIBREX_PLANS[1]!;
   const defaultPlanLabel = `${defaultFeaturedPlan.name} — ${defaultFeaturedPlan.speed} (${formatNairaWhole(defaultFeaturedPlan.priceNaira)}/mo)`;
 
+  const [highlightedPlanId, setHighlightedPlanId] = useState<string | null>(
+    initialPlanSlug?.trim() || null
+  );
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
@@ -100,6 +107,27 @@ export function FibrexCoverageCard({
   const [requestType, setRequestType] =
     useState<FibrexRequestType>('NEW_INSTALLATION');
   const [preferredPlan, setPreferredPlan] = useState(defaultPlanLabel);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const fromUrl =
+      initialPlanSlug?.trim() ||
+      new URLSearchParams(window.location.search).get('plan')?.trim() ||
+      '';
+    if (!fromUrl) return;
+    const matched = plans.find(
+      (p) => p.id.toLowerCase() === fromUrl.toLowerCase()
+    );
+    if (!matched) return;
+    setHighlightedPlanId(matched.id);
+    setPreferredPlan(
+      `${matched.name} — ${matched.speed} (${formatNairaWhole(matched.priceNaira)}/mo)`
+    );
+    const el = document.getElementById(`plan-${matched.id}`);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [initialPlanSlug, plans]);
   const [result, setResult] = useState<{
     referenceCode: string;
     whatsappAvailabilityUrl: string;
@@ -387,24 +415,43 @@ export function FibrexCoverageCard({
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           {plans.map((tier) => {
             const priceLabel = formatNairaWhole(tier.priceNaira);
+            const isHighlighted = highlightedPlanId === tier.id;
             return (
               <div
                 key={tier.id}
-                className={`flex flex-col justify-between rounded-2xl bg-white p-6 ${
-                  tier.featured
-                    ? 'border-2 border-[#001026]'
-                    : 'border border-black/[0.06]'
+                id={`plan-${tier.id}`}
+                className={`scroll-mt-24 flex flex-col justify-between rounded-2xl bg-white p-6 transition ${
+                  isHighlighted
+                    ? 'border-2 border-[#FFCC00] ring-4 ring-[#FFCC00]/25'
+                    : tier.featured
+                      ? 'border-2 border-[#001026]'
+                      : 'border border-black/[0.06]'
                 }`}
               >
                 <div>
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2">
                     <h3 className="font-display text-lg font-bold text-[#1B1B1D]">
                       {tier.name}
                     </h3>
-                    <span className="rounded-full bg-[#F5F5F7] px-3 py-1 text-xs font-semibold text-[#1B1B1D]">
-                      {tier.speed}
-                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="rounded-full bg-[#F5F5F7] px-3 py-1 text-xs font-semibold text-[#1B1B1D]">
+                        {tier.speed}
+                      </span>
+                      <ShareButton
+                        title={`MTN ${tier.name} (${tier.speed})`}
+                        path={getFibreXPlanPath(tier.id)}
+                        priceLabel={`${priceLabel}/mo`}
+                        summary={tier.description}
+                        variant="icon"
+                        tone="solid"
+                      />
+                    </div>
                   </div>
+                  {isHighlighted ? (
+                    <span className="mt-2 inline-block rounded-full bg-[#FFCC00]/30 px-2.5 py-0.5 text-[10px] font-bold text-[#745B00]">
+                      Shared Plan Selected
+                    </span>
+                  ) : null}
                   <p className="mt-1.5 text-xs text-[#44474E]">
                     {tier.description}
                   </p>

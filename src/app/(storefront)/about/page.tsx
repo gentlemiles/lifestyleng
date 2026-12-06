@@ -4,6 +4,7 @@ import { ArrowRight } from 'lucide-react';
 import { buildWhatsAppUrl } from '@/lib/whatsapp';
 import { getStorefrontPageConfig } from '@/server/queries/catalog';
 import { CmsCustomSections } from '@/components/layout/cms-custom-sections';
+import { ShareButton } from '@/components/shared/ShareButton';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,26 +19,48 @@ export default async function AboutPage() {
 
   return (
     <div className="mx-auto max-w-[1200px] space-y-14 px-4 py-10 sm:px-6 sm:py-14">
-      <section className="max-w-3xl space-y-3">
-        <p className="text-xs font-semibold uppercase tracking-wider text-[#006A6A]">
-          {pageConfig.heroEyebrow}
-        </p>
-        <h1 className="font-display text-3xl font-bold tracking-tight text-[#1B1B1D] sm:text-5xl">
-          {pageConfig.heroHeadline}
-        </h1>
-        <p className="text-base leading-relaxed text-[#44474E]">
-          {pageConfig.heroDescription}
-        </p>
+      <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div className="max-w-3xl space-y-3">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#006A6A]">
+            {pageConfig.heroEyebrow}
+          </p>
+          <h1 className="font-display text-3xl font-bold tracking-tight text-[#1B1B1D] sm:text-5xl">
+            {pageConfig.heroHeadline}
+          </h1>
+          <p className="text-base leading-relaxed text-[#44474E]">
+            {pageConfig.heroDescription}
+          </p>
+        </div>
+        <ShareButton
+          title="About Lifestyle Corporate Networks Ltd. (LifestyleNG)"
+          path="/about"
+          summary={pageConfig.heroDescription}
+          variant="button"
+          size="md"
+          tone="solid"
+          className="self-start sm:self-auto"
+        />
       </section>
 
       <CmsCustomSections sections={pageConfig.customSections} />
 
       <section className="grid grid-cols-1 gap-6 md:grid-cols-2">
-        <div className="flex flex-col justify-between rounded-2xl border border-black/[0.06] bg-white p-7">
+        <div
+          id="service-collections"
+          className="flex flex-col justify-between rounded-2xl border border-black/[0.06] bg-white p-7"
+        >
           <div className="space-y-2">
-            <span className="text-xs font-semibold text-[#006A6A]">
-              Wuye, Abuja
-            </span>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-[#006A6A]">
+                Wuye, Abuja
+              </span>
+              <ShareButton
+                title="Lifestyle Collections"
+                path="/shop/clothes"
+                variant="icon"
+                tone="ghost"
+              />
+            </div>
             <h2 className="font-display text-xl font-bold text-[#1B1B1D]">
               Lifestyle Collections
             </h2>
@@ -56,34 +79,56 @@ export default async function AboutPage() {
           </Link>
         </div>
 
-        <div className="flex flex-col justify-between rounded-2xl border border-black/[0.06] bg-white p-7">
+        <div
+          id="service-connectivity"
+          className="flex flex-col justify-between rounded-2xl border border-black/[0.06] bg-white p-7"
+        >
           <div className="space-y-2">
-            <span className="text-xs font-semibold text-[#745B00]">
-              Abuja Fiber &amp; 5G
-            </span>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-[#745B00]">
+                MTN 5G Routers, MiFis &amp; FibreX
+              </span>
+              <ShareButton
+                title="Lifestyle Connectivity"
+                path="/connectivity"
+                variant="icon"
+                tone="ghost"
+              />
+            </div>
             <h2 className="font-display text-xl font-bold text-[#1B1B1D]">
               Lifestyle Connectivity
             </h2>
             <p className="text-sm text-[#44474E]">
-              We help Abuja residents and offices check MTN FibreX coverage,
-              schedule fiber installation, renew monthly plans, and purchase
-              genuine 5G routers and pocket MiFis.
+              Shop official MTN 5G routers, pocket MiFis, outdoor ODUs, and
+              smartphones, plus MTN FibreX estate coverage checks and monthly
+              plan renewals across Abuja.
             </p>
           </div>
           <Link
-            href="/mtn-services/fibrex"
+            href="/connectivity"
             className="mt-6 inline-flex items-center gap-1.5 text-xs font-bold text-[#006A6A] hover:underline"
           >
-            <span>Check FibreX Availability</span>
+            <span>Shop MTN 5G &amp; MiFis</span>
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
 
-        <div className="flex flex-col justify-between rounded-2xl border border-black/[0.06] bg-white p-7">
+        <div
+          id="service-home"
+          className="flex flex-col justify-between rounded-2xl border border-black/[0.06] bg-white p-7"
+        >
           <div className="space-y-2">
-            <span className="text-xs font-semibold text-[#006A6A]">
-              Prince &amp; Princess Estate, Kaura District
-            </span>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-[#006A6A]">
+                Prince &amp; Princess Estate, Kaura District
+              </span>
+              <ShareButton
+                title="Lifestyle Home"
+                path="/stays"
+                variant="icon"
+                tone="ghost"
+              />
+            </div>
             <h2 className="font-display text-xl font-bold text-[#1B1B1D]">
               Lifestyle Home
             </h2>
@@ -102,11 +147,22 @@ export default async function AboutPage() {
           </Link>
         </div>
 
-        <div className="flex flex-col justify-between rounded-2xl border border-black/[0.06] bg-white p-7">
+        <div
+          id="service-logistics"
+          className="flex flex-col justify-between rounded-2xl border border-black/[0.06] bg-white p-7"
+        >
           <div className="space-y-2">
-            <span className="text-xs font-semibold text-[#006A6A]">
-              Abuja &amp; All 36 States
-            </span>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-[#006A6A]">
+                Abuja &amp; All 36 States
+              </span>
+              <ShareButton
+                title="Lifestyle Logistics"
+                path="/car-hire"
+                variant="icon"
+                tone="ghost"
+              />
+            </div>
             <h2 className="font-display text-xl font-bold text-[#1B1B1D]">
               Lifestyle Logistics
             </h2>

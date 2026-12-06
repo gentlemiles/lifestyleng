@@ -9,6 +9,9 @@ import { PropertyMgmtForm } from '@/components/divisions/homes/stay-booking-widg
 import { ApartmentDetailSection } from '@/components/divisions/homes/apartment-detail-section';
 import { StaysCatalogGrid } from '@/components/divisions/homes/stays-catalog-grid';
 import { CmsCustomSections } from '@/components/layout/cms-custom-sections';
+import { ShareButton } from '@/components/shared/ShareButton';
+import { formatKoboToNaira } from '@/lib/money';
+import { getStayPropertyPath } from '@/lib/share-url';
 
 export const dynamic = 'force-dynamic';
 
@@ -72,12 +75,26 @@ export default async function StaysHubPage() {
           )}
         </div>
 
-        <a
-          href="#property-management"
-          className="self-start rounded-full border border-black/[0.1] bg-white px-4 py-2 text-xs font-semibold text-[#1B1B1D] hover:bg-[#F5F5F7] lg:self-auto"
-        >
-          List Your Property for Management →
-        </a>
+        <div className="flex flex-wrap items-center gap-2 self-start lg:self-auto">
+          <ShareButton
+            title={flagship ? flagship.title : pageConfig.heroHeadline}
+            path={flagship ? getStayPropertyPath(flagship.slug) : '/stays'}
+            priceLabel={
+              flagship
+                ? `${formatKoboToNaira(flagship.nightlyRateKobo)}/night`
+                : undefined
+            }
+            variant="button"
+            size="md"
+            tone="solid"
+          />
+          <a
+            href="#property-management"
+            className="rounded-full border border-black/[0.1] bg-white px-4 py-2 text-xs font-semibold text-[#1B1B1D] hover:bg-[#F5F5F7]"
+          >
+            List Your Property for Management →
+          </a>
+        </div>
       </div>
 
       <CmsCustomSections sections={pageConfig.customSections} />

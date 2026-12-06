@@ -7,9 +7,11 @@ import {
   getStayPropertiesCatalog,
   getStorefrontPageConfig,
 } from '@/server/queries/catalog';
-import { ProductCard } from '@/components/commerce/product-card';
 import { PriceDisplay, formatKoboToNaira } from '@/components/commerce/price-display';
 import { CmsCustomSections } from '@/components/layout/cms-custom-sections';
+import { HomeProductShelf } from '@/components/storefront/home-product-shelf';
+import { ShareButton } from '@/components/shared/ShareButton';
+import { getFleetVehiclePath, getStayPropertyPath } from '@/lib/share-url';
 
 export const dynamic = 'force-dynamic';
 
@@ -204,11 +206,22 @@ export default async function HomePage() {
         </div>
 
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          <div className="flex flex-col justify-between rounded-2xl border border-black/[0.06] bg-white p-7">
+          <div
+            id="service-collections"
+            className="flex flex-col justify-between rounded-2xl border border-black/[0.06] bg-white p-7"
+          >
             <div className="space-y-2.5">
-              <span className="text-xs font-semibold text-[#006A6A]">
-                Wuye, Abuja
-              </span>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-[#006A6A]">
+                  Wuye, Abuja
+                </span>
+                <ShareButton
+                  title="Lifestyle Collections — Menswear & Leather Goods"
+                  path="/shop/clothes"
+                  variant="icon"
+                  tone="ghost"
+                />
+              </div>
               <h3 className="font-display text-xl font-bold text-[#1B1B1D]">
                 Lifestyle Collections
               </h3>
@@ -229,11 +242,22 @@ export default async function HomePage() {
             </div>
           </div>
 
-          <div className="flex flex-col justify-between rounded-2xl border border-black/[0.06] bg-white p-7">
+          <div
+            id="service-connectivity"
+            className="flex flex-col justify-between rounded-2xl border border-black/[0.06] bg-white p-7"
+          >
             <div className="space-y-2.5">
-              <span className="text-xs font-semibold text-[#745B00]">
-                MTN 5G Routers &amp; Pocket MiFis
-              </span>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-[#745B00]">
+                  MTN 5G Routers &amp; Pocket MiFis
+                </span>
+                <ShareButton
+                  title="Lifestyle Connectivity — MTN 5G Routers & Pocket MiFis"
+                  path="/connectivity"
+                  variant="icon"
+                  tone="ghost"
+                />
+              </div>
               <h3 className="font-display text-xl font-bold text-[#1B1B1D]">
                 Lifestyle Connectivity
               </h3>
@@ -254,11 +278,22 @@ export default async function HomePage() {
             </div>
           </div>
 
-          <div className="flex flex-col justify-between rounded-2xl border border-black/[0.06] bg-white p-7">
+          <div
+            id="service-home"
+            className="flex flex-col justify-between rounded-2xl border border-black/[0.06] bg-white p-7"
+          >
             <div className="space-y-2.5">
-              <span className="text-xs font-semibold text-[#006A6A]">
-                Prince &amp; Princess Estate, Kaura
-              </span>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-[#006A6A]">
+                  Prince &amp; Princess Estate, Kaura
+                </span>
+                <ShareButton
+                  title="Lifestyle Home — 4-Bedroom Kaura Duplex & Stays"
+                  path="/stays"
+                  variant="icon"
+                  tone="ghost"
+                />
+              </div>
               <h3 className="font-display text-xl font-bold text-[#1B1B1D]">
                 Lifestyle Home
               </h3>
@@ -279,11 +314,22 @@ export default async function HomePage() {
             </div>
           </div>
 
-          <div className="flex flex-col justify-between rounded-2xl border border-black/[0.06] bg-white p-7">
+          <div
+            id="service-logistics"
+            className="flex flex-col justify-between rounded-2xl border border-black/[0.06] bg-white p-7"
+          >
             <div className="space-y-2.5">
-              <span className="text-xs font-semibold text-[#006A6A]">
-                Abuja &amp; Nationwide
-              </span>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-[#006A6A]">
+                  Abuja &amp; Nationwide
+                </span>
+                <ShareButton
+                  title="Lifestyle Logistics — Car Hire & Airport Transfers"
+                  path="/car-hire"
+                  variant="icon"
+                  tone="ghost"
+                />
+              </div>
               <h3 className="font-display text-xl font-bold text-[#1B1B1D]">
                 Lifestyle Logistics
               </h3>
@@ -324,11 +370,7 @@ export default async function HomePage() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {fashionProducts.slice(0, 4).map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
-        </div>
+        <HomeProductShelf products={fashionProducts.slice(0, 4)} />
       </section>
 
       {flagshipDuplex ? (
@@ -346,10 +388,19 @@ export default async function HomePage() {
               />
             </div>
             <div className="space-y-4 lg:col-span-5">
-              <p className="flex items-start gap-1.5 text-xs font-semibold text-[#006A6A]">
-                <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                <span>{flagshipDuplex.address}</span>
-              </p>
+              <div className="flex items-start justify-between gap-2">
+                <p className="flex items-start gap-1.5 text-xs font-semibold text-[#006A6A]">
+                  <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                  <span>{flagshipDuplex.address}</span>
+                </p>
+                <ShareButton
+                  title={flagshipDuplex.title}
+                  path={getStayPropertyPath(flagshipDuplex.slug)}
+                  priceLabel={`${formatKoboToNaira(flagshipDuplex.nightlyRateKobo)}/night`}
+                  variant="icon"
+                  tone="solid"
+                />
+              </div>
               <h2 className="font-display text-2xl font-bold text-[#1B1B1D]">
                 {flagshipDuplex.title}
               </h2>
@@ -420,11 +471,7 @@ export default async function HomePage() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {mtnProducts.slice(0, 4).map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
-        </div>
+        <HomeProductShelf products={mtnProducts.slice(0, 4)} />
       </section>
 
       <section id="fleet" className="space-y-6">
@@ -447,46 +494,61 @@ export default async function HomePage() {
         </div>
 
         <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-          {fleetVehicles.slice(0, 3).map((vehicle) => (
-            <div
-              key={vehicle.id}
-              className="flex flex-col justify-between rounded-2xl border border-black/[0.06] bg-white p-5"
-            >
-              <div>
-                <div className="aspect-[16/10] overflow-hidden rounded-xl bg-[#F5F5F7]">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={vehicle.imageUrl}
-                    alt={vehicle.name}
-                    className="h-full w-full object-cover"
-                  />
-                </div>
-                <h3 className="mt-4 font-display text-base font-bold text-[#1B1B1D]">
-                  {vehicle.name}
-                </h3>
-                <p className="mt-1 text-xs text-[#44474E]">
-                  Up to {vehicle.passengerCapacity} passengers •{' '}
-                  {vehicle.luggageCapacity} bags • Chauffeur included
-                </p>
-              </div>
-              <div className="mt-5 flex items-center justify-between border-t border-black/[0.06] pt-4">
+          {fleetVehicles.slice(0, 3).map((vehicle) => {
+            const vehiclePath = getFleetVehiclePath(vehicle.slug);
+            const dailyRate = formatKoboToNaira(vehicle.dailyIntraCityRateKobo);
+            return (
+              <div
+                key={vehicle.id}
+                className="relative flex flex-col justify-between rounded-2xl border border-black/[0.06] bg-white p-5"
+              >
                 <div>
-                  <span className="block text-[11px] text-[#74777F]">
-                    Abuja Daily Rate
-                  </span>
-                  <span className="font-display text-base font-bold text-[#1B1B1D] tabular-nums">
-                    {formatKoboToNaira(vehicle.dailyIntraCityRateKobo)}
-                  </span>
+                  <div className="relative aspect-[16/10] overflow-hidden rounded-xl bg-[#F5F5F7]">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={vehicle.imageUrl}
+                      alt={vehicle.name}
+                      className="h-full w-full object-cover"
+                    />
+                    <div className="absolute right-2.5 top-2.5 z-10">
+                      <ShareButton
+                        title={vehicle.name}
+                        path={vehiclePath}
+                        priceLabel={`${dailyRate}/day`}
+                        variant="icon"
+                        tone="glass"
+                      />
+                    </div>
+                  </div>
+                  <Link href={vehiclePath} className="block">
+                    <h3 className="mt-4 font-display text-base font-bold text-[#1B1B1D] hover:text-[#0B2545]">
+                      {vehicle.name}
+                    </h3>
+                  </Link>
+                  <p className="mt-1 text-xs text-[#44474E]">
+                    Up to {vehicle.passengerCapacity} passengers •{' '}
+                    {vehicle.luggageCapacity} bags • Chauffeur included
+                  </p>
                 </div>
-                <Link
-                  href="/car-hire"
-                  className="rounded-full bg-[#001026] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0B2545]"
-                >
-                  Book Vehicle
-                </Link>
+                <div className="mt-5 flex items-center justify-between border-t border-black/[0.06] pt-4">
+                  <div>
+                    <span className="block text-[11px] text-[#74777F]">
+                      Abuja Daily Rate
+                    </span>
+                    <span className="font-display text-base font-bold text-[#1B1B1D] tabular-nums">
+                      {dailyRate}
+                    </span>
+                  </div>
+                  <Link
+                    href={vehiclePath}
+                    className="rounded-full bg-[#001026] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0B2545]"
+                  >
+                    Book Vehicle
+                  </Link>
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </section>
     </div>

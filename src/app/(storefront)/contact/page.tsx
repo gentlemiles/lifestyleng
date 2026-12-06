@@ -3,6 +3,7 @@ import { Phone, MessageCircle, ArrowUpRight } from 'lucide-react';
 import { OFFICIAL_DISPLAY_PHONES, buildWhatsAppUrl } from '@/lib/whatsapp';
 import { getStorefrontPageConfig } from '@/server/queries/catalog';
 import { CmsCustomSections } from '@/components/layout/cms-custom-sections';
+import { ShareButton } from '@/components/shared/ShareButton';
 
 export const dynamic = 'force-dynamic';
 
@@ -56,14 +57,25 @@ export default async function ContactPage() {
 
   return (
     <div className="mx-auto max-w-[1200px] space-y-12 px-4 py-10 sm:px-6 sm:py-14">
-      <section className="max-w-2xl space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-wider text-[#006A6A]">
-          {pageConfig.heroEyebrow}
-        </p>
-        <h1 className="font-display text-3xl font-bold tracking-tight text-[#1B1B1D] sm:text-5xl">
-          {pageConfig.heroHeadline}
-        </h1>
-        <p className="text-base text-[#44474E]">{pageConfig.heroDescription}</p>
+      <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div className="max-w-2xl space-y-2">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#006A6A]">
+            {pageConfig.heroEyebrow}
+          </p>
+          <h1 className="font-display text-3xl font-bold tracking-tight text-[#1B1B1D] sm:text-5xl">
+            {pageConfig.heroHeadline}
+          </h1>
+          <p className="text-base text-[#44474E]">{pageConfig.heroDescription}</p>
+        </div>
+        <ShareButton
+          title="LifestyleNG Locations & Contact — Abuja"
+          path="/contact"
+          summary={pageConfig.heroDescription}
+          variant="button"
+          size="md"
+          tone="solid"
+          className="self-start sm:self-auto"
+        />
       </section>
 
       <CmsCustomSections sections={pageConfig.customSections} />
@@ -110,13 +122,22 @@ export default async function ContactPage() {
                 <span>Open in Google Maps</span>
                 <ArrowUpRight className="h-3.5 w-3.5" />
               </a>
-              <a
-                href={`tel:${loc.phone}`}
-                aria-label={`Call ${loc.title}`}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-[#F5F5F7] text-[#1B1B1D] hover:bg-[#EAE7EA]"
-              >
-                <Phone className="h-4 w-4" />
-              </a>
+              <div className="flex items-center gap-1.5">
+                <ShareButton
+                  title={`${loc.title} (${loc.district})`}
+                  path="/contact"
+                  summary={loc.address}
+                  variant="icon"
+                  tone="solid"
+                />
+                <a
+                  href={`tel:${loc.phone}`}
+                  aria-label={`Call ${loc.title}`}
+                  className="flex h-9 w-9 items-center justify-center rounded-full bg-[#F5F5F7] text-[#1B1B1D] hover:bg-[#EAE7EA]"
+                >
+                  <Phone className="h-4 w-4" />
+                </a>
+              </div>
             </div>
           </div>
         ))}

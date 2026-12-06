@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Search, MessageCircle } from 'lucide-react';
 import { OFFICIAL_DISPLAY_PHONES, buildWhatsAppUrl } from '@/lib/whatsapp';
+import { ShareButton } from '@/components/shared/ShareButton';
 
 type FaqCategory =
   | 'all'
@@ -125,13 +126,24 @@ export default function FaqsPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-8 px-4 py-10 sm:px-6 sm:py-14">
       <section className="space-y-4">
-        <h1 className="font-display text-3xl font-bold tracking-tight text-[#1B1B1D] sm:text-5xl">
-          Frequently Asked Questions
-        </h1>
-        <p className="text-sm text-[#44474E]">
-          Answers about Lifestyle Collections, returns, Lifestyle Connectivity,
-          Lifestyle Home, and Lifestyle Logistics.
-        </p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="space-y-1">
+            <h1 className="font-display text-3xl font-bold tracking-tight text-[#1B1B1D] sm:text-5xl">
+              Frequently Asked Questions
+            </h1>
+            <p className="text-sm text-[#44474E]">
+              Answers about Lifestyle Collections, returns, Lifestyle
+              Connectivity, Lifestyle Home, and Lifestyle Logistics.
+            </p>
+          </div>
+          <ShareButton
+            title="LifestyleNG FAQs"
+            path="/faqs"
+            variant="button"
+            size="md"
+            tone="solid"
+          />
+        </div>
 
         <div className="relative flex items-center rounded-2xl border border-black/[0.1] bg-white">
           <Search className="pointer-events-none absolute left-4 h-4 w-4 text-[#44474E]" />

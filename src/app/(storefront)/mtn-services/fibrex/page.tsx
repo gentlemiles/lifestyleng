@@ -1,17 +1,34 @@
 import type { Metadata } from 'next';
-import { ConnectivityPageView } from '@/components/divisions/mtn/connectivity-page-view';
+import {
+  ConnectivityPageView,
+  buildConnectivityHubMetadata,
+  type ConnectivitySearchParams,
+} from '@/components/divisions/mtn/connectivity-page-view';
 
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = {
-  title: 'Lifestyle Connectivity — MTN 5G Routers, Pocket MiFis & FibreX in Abuja',
-  description:
-    'Order official MTN 5G Broadband Routers, Pocket MiFis, 5G Outdoor ODUs, and smartphones in Abuja, or check MTN FibreX availability in your estate.',
-  alternates: {
-    canonical: '/connectivity',
-  },
-};
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<ConnectivitySearchParams>;
+}): Promise<Metadata> {
+  return buildConnectivityHubMetadata({
+    searchParams,
+    canonicalPath: '/mtn-services/fibrex',
+  });
+}
 
-export default async function MtnFibrexHubPage() {
-  return <ConnectivityPageView configPath="/mtn-services/fibrex" />;
+export default async function MtnFibrexHubPage({
+  searchParams,
+}: {
+  searchParams: Promise<ConnectivitySearchParams>;
+}) {
+  const sp = await searchParams;
+  return (
+    <ConnectivityPageView
+      configPath="/mtn-services/fibrex"
+      initialItemSlug={sp.item ?? sp.device ?? sp.sku}
+      initialPlanSlug={sp.plan}
+    />
+  );
 }

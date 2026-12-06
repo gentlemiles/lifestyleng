@@ -8,6 +8,7 @@ import {
   LogisticsShipmentForm,
 } from '@/components/divisions/logistics/car-hire-console';
 import { CmsCustomSections } from '@/components/layout/cms-custom-sections';
+import { ShareButton } from '@/components/shared/ShareButton';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,16 +27,27 @@ export default async function CarHireAndLogisticsPage() {
 
   return (
     <div className="mx-auto max-w-[1200px] space-y-12 px-4 py-8 sm:px-6 sm:py-12">
-      <section className="max-w-3xl space-y-3">
-        <p className="text-xs font-semibold uppercase tracking-wider text-[#006A6A]">
-          {pageConfig.heroEyebrow}
-        </p>
-        <h1 className="font-display text-3xl font-bold tracking-tight text-[#1B1B1D] sm:text-5xl">
-          {pageConfig.heroHeadline}
-        </h1>
-        <p className="text-base leading-relaxed text-[#44474E]">
-          {pageConfig.heroDescription}
-        </p>
+      <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div className="max-w-3xl space-y-3">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#006A6A]">
+            {pageConfig.heroEyebrow}
+          </p>
+          <h1 className="font-display text-3xl font-bold tracking-tight text-[#1B1B1D] sm:text-5xl">
+            {pageConfig.heroHeadline}
+          </h1>
+          <p className="text-base leading-relaxed text-[#44474E]">
+            {pageConfig.heroDescription}
+          </p>
+        </div>
+        <ShareButton
+          title="Lifestyle Logistics — Abuja Car Hire & Airport Transfers"
+          path="/car-hire"
+          summary={pageConfig.heroDescription}
+          variant="button"
+          size="md"
+          tone="solid"
+          className="self-start sm:self-auto"
+        />
       </section>
 
       <CmsCustomSections sections={pageConfig.customSections} />

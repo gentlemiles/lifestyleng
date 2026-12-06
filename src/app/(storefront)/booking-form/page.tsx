@@ -15,6 +15,7 @@ import {
   FibrexCoverageCard,
   MtnB2bDistributionForm,
 } from '@/components/divisions/mtn/fibrex-coverage-card';
+import { ShareButton } from '@/components/shared/ShareButton';
 
 export const metadata: Metadata = {
   title:
@@ -32,17 +33,27 @@ export default async function UnifiedBookingFormPage() {
 
   return (
     <div className="mx-auto max-w-[1200px] space-y-14 px-4 py-8 sm:px-6 sm:py-12">
-      <div className="max-w-2xl space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-wider text-[#006A6A]">
-          Lifestyle Corporate Networks Ltd. • Abuja
-        </p>
-        <h1 className="font-display text-3xl font-bold tracking-tight text-[#1B1B1D] sm:text-5xl">
-          Book a Service
-        </h1>
-        <p className="text-base text-[#44474E]">
-          Reserve our 4-bedroom Kaura duplex, book a car and driver, or check
-          MTN FibreX coverage for your home or office.
-        </p>
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div className="max-w-2xl space-y-2">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#006A6A]">
+            Lifestyle Corporate Networks Ltd. • Abuja
+          </p>
+          <h1 className="font-display text-3xl font-bold tracking-tight text-[#1B1B1D] sm:text-5xl">
+            Book a Service
+          </h1>
+          <p className="text-base text-[#44474E]">
+            Reserve our 4-bedroom Kaura duplex, book a car and driver, or check
+            MTN FibreX coverage for your home or office.
+          </p>
+        </div>
+        <ShareButton
+          title="Book a Service — LifestyleNG"
+          path="/booking-form"
+          variant="button"
+          size="md"
+          tone="solid"
+          className="self-start sm:self-auto"
+        />
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -66,10 +77,19 @@ export default async function UnifiedBookingFormPage() {
         </a>
       </div>
 
-      <section id="desk-shortlet" className="space-y-4">
-        <h2 className="font-display text-2xl font-bold text-[#1B1B1D]">
-          1. Lifestyle Home — Stays &amp; Property Management
-        </h2>
+      <section id="desk-shortlet" className="scroll-mt-24 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-display text-2xl font-bold text-[#1B1B1D]">
+            1. Lifestyle Home — Stays &amp; Property Management
+          </h2>
+          <ShareButton
+            title="Book Lifestyle Home — Abuja Short-Let Duplex"
+            path="/booking-form#desk-shortlet"
+            variant="button"
+            size="sm"
+            tone="solid"
+          />
+        </div>
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {flagshipProperty ? (
             <div className="lg:col-span-5">
@@ -82,18 +102,36 @@ export default async function UnifiedBookingFormPage() {
         </div>
       </section>
 
-      <section id="desk-carhire" className="space-y-4">
-        <h2 className="font-display text-2xl font-bold text-[#1B1B1D]">
-          2. Lifestyle Logistics — Car Hire, Airport Transfers &amp; Cargo
-        </h2>
+      <section id="desk-carhire" className="scroll-mt-24 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-display text-2xl font-bold text-[#1B1B1D]">
+            2. Lifestyle Logistics — Car Hire, Airport Transfers &amp; Cargo
+          </h2>
+          <ShareButton
+            title="Book Lifestyle Logistics — Car Hire & Airport Transfer"
+            path="/booking-form#desk-carhire"
+            variant="button"
+            size="sm"
+            tone="solid"
+          />
+        </div>
         <CarHireConsole vehicles={fleetVehicles} />
         <LogisticsShipmentForm />
       </section>
 
-      <section id="desk-mtn" className="space-y-4">
-        <h2 className="font-display text-2xl font-bold text-[#1B1B1D]">
-          3. Lifestyle Connectivity — FibreX Coverage &amp; Bulk Hardware
-        </h2>
+      <section id="desk-mtn" className="scroll-mt-24 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-display text-2xl font-bold text-[#1B1B1D]">
+            3. Lifestyle Connectivity — FibreX Coverage &amp; Bulk Hardware
+          </h2>
+          <ShareButton
+            title="Lifestyle Connectivity — MTN FibreX & Bulk Hardware"
+            path="/booking-form#desk-mtn"
+            variant="button"
+            size="sm"
+            tone="solid"
+          />
+        </div>
         <FibrexCoverageCard />
         <MtnB2bDistributionForm />
       </section>

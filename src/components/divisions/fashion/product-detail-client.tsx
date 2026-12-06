@@ -1,7 +1,14 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ShoppingBag, MapPin, ShieldAlert, MessageCircle } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import {
+  ShoppingBag,
+  MapPin,
+  ShieldAlert,
+  MessageCircle,
+  Zap,
+} from 'lucide-react';
 import type { ProductCatalogItem, ProductVariantView } from '@/types';
 import {
   PriceDisplay,
@@ -9,7 +16,12 @@ import {
 } from '@/components/commerce/price-display';
 import { VariantSelector } from '@/components/commerce/variant-selector';
 import { useCart } from '@/components/commerce/cart-context';
+import { ShareButton } from '@/components/shared/ShareButton';
 import { buildWhatsAppUrl } from '@/lib/whatsapp';
+import {
+  buildCanonicalUrl,
+  getFashionProductPath,
+} from '@/lib/share-url';
 
 function getInitialVariant(product: ProductCatalogItem): ProductVariantView {
   return (
@@ -31,6 +43,7 @@ export function ProductDetailClient({
 }: {
   product: ProductCatalogItem;
 }) {
+  const router = useRouter();
   const { addItem, setFulfillmentType } = useCart();
   const [selectedVariant, setSelectedVariant] = useState<ProductVariantView>(
     () => getInitialVariant(product)
@@ -50,28 +63,39 @@ export function ProductDetailClient({
   const activeImage = galleryImages[activeImageIdx] ?? galleryImages[0] ?? '';
   const isOutOfStock = selectedVariant.availableStock <= 0;
 
+  const canonicalPath = getFashionProductPath(product.slug);
+  const canonicalUrl = buildCanonicalUrl(canonicalPath);
+  const priceLabel = formatKoboToNaira(selectedVariant.priceKobo);
+
   const whatsappReserveUrl = buildWhatsAppUrl(
     `Hello Lifestyle Collections (Suite 83 / Block B70, H&A Plaza, Wuye, Abuja),\n\nI would like to reserve/enquire about:\n• Product: ${
       product.title
     }\n• Variant: ${selectedVariant.title} (SKU: ${
       selectedVariant.sku
-    })\n• Price: ${formatKoboToNaira(selectedVariant.priceKobo)}`
+    })\n• Price: ${priceLabel}\n• Link: ${canonicalUrl}`
   );
 
-  function addSelectedVariantToBag() {
+  function addSelectedVariantToBag(goToCheckout = false) {
     if (isOutOfStock) return;
-    addItem({
-      variantId: selectedVariant.id,
-      productId: product.id,
-      slug: product.slug,
-      title: product.title,
-      variantTitle: selectedVariant.title,
-      sku: selectedVariant.sku,
-      division: product.division,
-      unitPriceKobo: selectedVariant.priceKobo,
-      availableStock: selectedVariant.availableStock,
-      imageUrl: product.images[0] ?? '',
-    });
+    addItem(
+      {
+        variantId: selectedVariant.id,
+        productId: product.id,
+        slug: product.slug,
+        title: product.title,
+        variantTitle: selectedVariant.title,
+        sku: selectedVariant.sku,
+        division: product.division,
+        unitPriceKobo: selectedVariant.priceKobo,
+        availableStock: selectedVariant.availableStock,
+        imageUrl: product.images[0] ?? '',
+      },
+      1,
+      { openDrawer: !goToCheckout }
+    );
+    if (goToCheckout) {
+      router.push('/checkout');
+    }
   }
 
   return (
@@ -117,9 +141,19 @@ export function ProductDetailClient({
       {/* Right Buy Box */}
       <div className="lg:col-span-6 space-y-6">
         <div className="space-y-2 border-b border-black/[0.06] pb-5">
-          <span className="inline-flex items-center rounded-full bg-[#F5F5F7] px-3 py-1 text-xs font-semibold text-[#0B2545]">
-            {product.subPillar} • SKU: {selectedVariant.sku}
-          </span>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center rounded-full bg-[#F5F5F7] px-3 py-1 text-xs font-semibold text-[#0B2545]">
+              {product.subPillar} • SKU: {selectedVariant.sku}
+            </span>
+            <ShareButton
+              title={product.title}
+              path={canonicalPath}
+              priceLabel={priceLabel}
+              variant="button"
+              size="sm"
+              tone="solid"
+            />
+          </div>
           <h1 className="font-display text-2xl font-bold text-[#1D1D1F] sm:text-3xl">
             {product.title}
           </h1>
@@ -150,17 +184,26 @@ export function ProductDetailClient({
 
         {/* Omnichannel Actions */}
         <div className="space-y-3 pt-2">
-          <button
-            type="button"
-            disabled={isOutOfStock}
-            onClick={addSelectedVariantToBag}
-            className="flex w-full items-center justify-center gap-2 rounded-full bg-[#1D1D1F] py-4 text-sm font-semibold text-white transition hover:bg-black/85 disabled:cursor-not-allowed disabled:bg-neutral-300 disabled:text-neutral-600"
-          >
-            <ShoppingBag className="h-4 w-4" />
-            {isOutOfStock
-              ? 'Currently Out of Stock'
-              : `Add to Bag — ${formatKoboToNaira(selectedVariant.priceKobo)}`}
-          </button>
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <button
+              type="button"
+              disabled={isOutOfStock}
+              onClick={() => addSelectedVariantToBag(false)}
+              className="flex w-full items-center justify-center gap-2 rounded-full bg-[#1D1D1F] py-4 text-sm font-semibold text-white transition hover:bg-black/85 disabled:cursor-not-allowed disabled:bg-neutral-300 disabled:text-neutral-600"
+            >
+              <ShoppingBag className="h-4 w-4" />
+              {isOutOfStock ? 'Out of Stock' : 'Add to Bag'}
+            </button>
+            <button
+              type="button"
+              disabled={isOutOfStock}
+              onClick={() => addSelectedVariantToBag(true)}
+              className="flex w-full items-center justify-center gap-2 rounded-full bg-[#FFCC00] py-4 text-sm font-bold text-[#001026] transition hover:bg-[#E6B800] disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-500"
+            >
+              <Zap className="h-4 w-4" />
+              Buy Now — {priceLabel}
+            </button>
+          </div>
 
           {product.isWuyePickupEligible ? (
             <button

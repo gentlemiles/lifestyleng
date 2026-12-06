@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import {
   Car,
   Plane,
@@ -12,6 +13,8 @@ import {
 import type { CarHireServiceType, FleetVehicleView } from '@/types';
 import { formatKoboToNaira } from '@/lib/money';
 import { evaluateCarHireLeadTime } from '@/lib/utils';
+import { getFleetVehiclePath } from '@/lib/share-url';
+import { ShareButton } from '@/components/shared/ShareButton';
 import {
   submitCarHireBookingAction,
   submitLogisticsShipmentAction,
@@ -26,13 +29,19 @@ function formatLocalDateTimeInput(date: Date): string {
 
 interface CarHireConsoleProps {
   vehicles: ReadonlyArray<FleetVehicleView>;
+  initialVehicleId?: string;
+  hideVehicleGrid?: boolean;
 }
 
-export function CarHireConsole({ vehicles }: CarHireConsoleProps) {
+export function CarHireConsole({
+  vehicles,
+  initialVehicleId,
+  hideVehicleGrid = false,
+}: CarHireConsoleProps) {
   const [serviceType, setServiceType] =
     useState<CarHireServiceType>('INTRA_CITY_HIRE');
   const [selectedVehicleId, setSelectedVehicleId] = useState(
-    vehicles[0]?.id ?? ''
+    initialVehicleId || vehicles[0]?.id || ''
   );
   const [durationMode, setDurationMode] = useState<
     'HOURLY' | 'DAILY' | 'FIXED_TRANSFER'
@@ -141,69 +150,94 @@ export function CarHireConsole({ vehicles }: CarHireConsoleProps) {
 
   return (
     <div className="space-y-8">
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4">
-        {vehicles.map((vehicle) => {
-          const isSelected = vehicle.id === selectedVehicle?.id;
-          return (
-            <div
-              key={vehicle.id}
-              role="button"
-              tabIndex={0}
-              aria-pressed={isSelected}
-              onClick={() => setSelectedVehicleId(vehicle.id)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  setSelectedVehicleId(vehicle.id);
-                }
-              }}
-              className={`cursor-pointer rounded-2xl border p-4 transition focus:outline-none focus:ring-2 focus:ring-[#001026] ${
-                isSelected
-                  ? 'border-[#001026] bg-white ring-2 ring-[#001026]/10'
-                  : 'border-black/[0.06] bg-white hover:border-black/20'
-              }`}
-            >
-              <div className="aspect-[16/10] overflow-hidden rounded-xl bg-[#F5F5F7]">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={vehicle.imageUrl}
-                  alt={vehicle.name}
-                  className="h-full w-full object-cover"
-                />
-              </div>
-              <div className="mt-3">
-                <h3 className="font-display text-sm font-bold text-[#1B1B1D]">
-                  {vehicle.name}
-                </h3>
-                <div className="mt-2 flex items-center gap-3 text-xs text-[#44474E]">
-                  <span className="inline-flex items-center gap-1">
-                    <Users className="h-3.5 w-3.5" />{' '}
-                    {vehicle.passengerCapacity} Seats
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <Briefcase className="h-3.5 w-3.5" />{' '}
-                    {vehicle.luggageCapacity} Bags
-                  </span>
-                </div>
-                <div className="mt-3 space-y-1 border-t border-black/[0.06] pt-2.5 text-xs">
-                  <div className="flex justify-between">
-                    <span className="text-[#44474E]">Abuja Daily:</span>
-                    <span className="font-bold text-[#1B1B1D] tabular-nums">
-                      {formatKoboToNaira(vehicle.dailyIntraCityRateKobo)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-[#44474E]">Airport Pickup:</span>
-                    <span className="font-bold text-[#1B1B1D] tabular-nums">
-                      {formatKoboToNaira(vehicle.airportTransferRateKobo)}
-                    </span>
+      {!hideVehicleGrid ? (
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4">
+          {vehicles.map((vehicle) => {
+            const isSelected = vehicle.id === selectedVehicle?.id;
+            const vehiclePath = getFleetVehiclePath(vehicle.slug);
+            const dailyRate = formatKoboToNaira(vehicle.dailyIntraCityRateKobo);
+            return (
+              <div
+                key={vehicle.id}
+                role="button"
+                tabIndex={0}
+                aria-pressed={isSelected}
+                onClick={() => setSelectedVehicleId(vehicle.id)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setSelectedVehicleId(vehicle.id);
+                  }
+                }}
+                className={`relative cursor-pointer rounded-2xl border p-4 transition focus:outline-none focus:ring-2 focus:ring-[#001026] ${
+                  isSelected
+                    ? 'border-[#001026] bg-white ring-2 ring-[#001026]/10'
+                    : 'border-black/[0.06] bg-white hover:border-black/20'
+                }`}
+              >
+                <div className="relative aspect-[16/10] overflow-hidden rounded-xl bg-[#F5F5F7]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={vehicle.imageUrl}
+                    alt={vehicle.name}
+                    className="h-full w-full object-cover"
+                  />
+                  <div className="absolute right-2.5 top-2.5 z-10">
+                    <ShareButton
+                      title={vehicle.name}
+                      path={vehiclePath}
+                      priceLabel={`${dailyRate}/day`}
+                      variant="icon"
+                      tone="glass"
+                    />
                   </div>
                 </div>
+                <div className="mt-3">
+                  <h3 className="font-display text-sm font-bold text-[#1B1B1D]">
+                    {vehicle.name}
+                  </h3>
+                  <div className="mt-2 flex items-center gap-3 text-xs text-[#44474E]">
+                    <span className="inline-flex items-center gap-1">
+                      <Users className="h-3.5 w-3.5" />{' '}
+                      {vehicle.passengerCapacity} Seats
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <Briefcase className="h-3.5 w-3.5" />{' '}
+                      {vehicle.luggageCapacity} Bags
+                    </span>
+                  </div>
+                  <div className="mt-3 space-y-1 border-t border-black/[0.06] pt-2.5 text-xs">
+                    <div className="flex justify-between">
+                      <span className="text-[#44474E]">Abuja Daily:</span>
+                      <span className="font-bold text-[#1B1B1D] tabular-nums">
+                        {dailyRate}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#44474E]">Airport Pickup:</span>
+                      <span className="font-bold text-[#1B1B1D] tabular-nums">
+                        {formatKoboToNaira(vehicle.airportTransferRateKobo)}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="mt-3 flex items-center justify-between border-t border-black/[0.06] pt-2.5 text-[11px]">
+                    <span className="font-semibold text-[#006A6A]">
+                      {isSelected ? 'Selected for booking' : 'Click to select'}
+                    </span>
+                    <Link
+                      href={vehiclePath}
+                      onClick={(e) => e.stopPropagation()}
+                      className="font-semibold text-[#1B1B1D] hover:underline"
+                    >
+                      View Details →
+                    </Link>
+                  </div>
+                </div>
               </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      ) : null}
 
       <div className="rounded-2xl border border-black/[0.06] bg-white p-6 sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-black/[0.06] pb-4">
