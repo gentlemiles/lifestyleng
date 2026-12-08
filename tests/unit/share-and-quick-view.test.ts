@@ -60,15 +60,15 @@ describe('Canonical Share URL Utility', () => {
       getFashionProductUrl('venetian-suede-loafers', 'https://lifestyleng.org')
     ).toBe('https://lifestyleng.org/shop/clothes/venetian-suede-loafers');
 
-    expect(getStayPropertyPath('prince-and-princess-4bed-duplex')).toBe(
-      '/stays/prince-and-princess-4bed-duplex'
+    expect(getStayPropertyPath('kaura-4-bedroom-bungalow')).toBe(
+      '/stays/kaura-4-bedroom-bungalow'
     );
     expect(
       getStayPropertyUrl(
-        'prince-and-princess-4bed-duplex',
+        'kaura-4-bedroom-bungalow',
         'https://lifestyleng.org'
       )
-    ).toBe('https://lifestyleng.org/stays/prince-and-princess-4bed-duplex');
+    ).toBe('https://lifestyleng.org/stays/kaura-4-bedroom-bungalow');
 
     expect(getFleetVehiclePath('toyota-prado-txl')).toBe(
       '/car-hire/toyota-prado-txl'

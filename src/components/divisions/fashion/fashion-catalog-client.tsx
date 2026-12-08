@@ -273,7 +273,6 @@ export function FashionCatalogClient({
         </button>
       </div>
 
-      {/* Filter Toolbar + Search Input */}
       <div className="space-y-3">
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div

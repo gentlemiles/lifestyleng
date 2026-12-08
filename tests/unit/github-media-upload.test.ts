@@ -429,7 +429,7 @@ describe('CMS Media Usage Scanner & Guarded Library Deletion', () => {
       stayProperties: [
         {
           id: 's1',
-          slug: 'kaura-duplex',
+          slug: 'kaura-bungalow',
           title: '2-Bed Estate Suite',
           subtitle: 'Kaura',
           category: 'Executive Suite',

@@ -44,7 +44,7 @@ describe('Server Action Concurrency, Security & Domain Validation Suite', () => 
     expect(unauthDelete.error?.code).toBe('ERR_UNAUTHORIZED');
   });
 
-  it('rejects overlapping dates on the Prince & Princess Estate 4-Bedroom Duplex in Kaura with ERR_STAY_DATES_UNAVAILABLE', async () => {
+  it('rejects overlapping dates on the Prince & Princess Estate 4-Bedroom Bungalow in Kaura with ERR_STAY_DATES_UNAVAILABLE', async () => {
     const overlappingRes = await submitStayBookingAction({
       propertyId: '31111111-1111-4111-8111-111111111101',
       guestName: 'Bola Adeyemi',
@@ -176,9 +176,11 @@ describe('Server Action Concurrency, Security & Domain Validation Suite', () => 
     }
   });
 
-  it('verifies Prince & Princess Estate exact address, 22 sqm living room, 3 sqm ensuites, 4 individual rooms, and structured amenity groups', async () => {
-    const kaura = await getStayPropertyBySlug('kaura-4-bedroom-luxury-duplex');
+  it('verifies Prince & Princess Estate 4-Bedroom Bungalow address, ₦240,000 rate, 4 rooms (₦65k/₦60k), kitchen collage photo, and structured amenity groups', async () => {
+    const kaura = await getStayPropertyBySlug('kaura-4-bedroom-bungalow');
     expect(kaura).not.toBeNull();
+    expect(kaura?.title).toContain('4-Bedroom Bungalow');
+    expect(kaura?.nightlyRateKobo).toBe(24000000);
     expect(kaura?.address).toBe(
       'House 43, 1st Crescent, Off Drive 2, Prince & Princess Estate, First gate, opposite Kaura Market, Kaura District'
     );
@@ -201,7 +203,7 @@ describe('Server Action Concurrency, Security & Domain Validation Suite', () => 
         ensuiteSizeSqm: 3,
         bedType: '1 Queen-size bed',
         occupancy: 2,
-        nightlyRateKobo: 5800000,
+        nightlyRateKobo: 6500000,
       },
       {
         name: 'Deluxe Room 2',
@@ -209,7 +211,7 @@ describe('Server Action Concurrency, Security & Domain Validation Suite', () => 
         ensuiteSizeSqm: 3,
         bedType: '1 Queen-size bed',
         occupancy: 2,
-        nightlyRateKobo: 5500000,
+        nightlyRateKobo: 6500000,
       },
       {
         name: 'Double Room 1',
@@ -217,7 +219,7 @@ describe('Server Action Concurrency, Security & Domain Validation Suite', () => 
         ensuiteSizeSqm: 3,
         bedType: '2 Single beds',
         occupancy: 2,
-        nightlyRateKobo: 5500000,
+        nightlyRateKobo: 6000000,
       },
       {
         name: 'Double Room 2',
@@ -225,9 +227,15 @@ describe('Server Action Concurrency, Security & Domain Validation Suite', () => 
         ensuiteSizeSqm: 3,
         bedType: '2 Single beds',
         occupancy: 2,
-        nightlyRateKobo: 5000000,
+        nightlyRateKobo: 6000000,
       },
     ]);
+    expect(kaura?.images[3]).toBe(
+      '/images/stays/prince-and-princess/equipped-kitchen.webp'
+    );
+    expect(kaura?.images[4]).toBe(
+      '/images/stays/prince-and-princess/dining-and-coffee-bar.webp'
+    );
     expect(kaura?.amenityGroups.map((g) => g.title)).toEqual([
       'Comfort & Living',
       'Recreation & Entertainment',
@@ -324,13 +332,13 @@ describe('Server Action Concurrency, Security & Domain Validation Suite', () => 
       // 5. Delete category -> verify safe reassignment of the assigned apartment
       const delCatRes = await deleteStayCategoryCmsAction({
         id: createdCategory.id,
-        reassignToCategoryName: 'Short-Let Duplex',
+        reassignToCategoryName: 'Short-Let Bungalow',
       });
       expect(delCatRes.error).toBeNull();
       expect(delCatRes.data?.reassignedApartmentsCount).toBe(1);
 
       const aptAfterDeleteCat = await getStayPropertyBySlug(createdApt.slug);
-      expect(aptAfterDeleteCat?.category).toBe('Short-Let Duplex');
+      expect(aptAfterDeleteCat?.category).toBe('Short-Let Bungalow');
 
       // Cleanup test apartment
       await deleteStayPropertyCmsAction({ id: createdApt.id });

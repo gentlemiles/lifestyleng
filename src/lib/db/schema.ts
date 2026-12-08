@@ -274,7 +274,7 @@ export const stayProperties = pgTable('stay_properties', {
   slug: text('slug').notNull().unique(),
   title: text('title').notNull(),
   subtitle: text('subtitle').notNull(),
-  category: text('category').default('Short-Let Duplex').notNull(),
+  category: text('category').default('Short-Let Bungalow').notNull(),
   district: text('district').notNull(),
   estateName: text('estate_name').notNull(),
   address: text('address').notNull(),

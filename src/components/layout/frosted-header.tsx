@@ -40,7 +40,7 @@ const STORE_CATEGORIES = [
   {
     href: '/stays',
     label: 'Lifestyle Home',
-    detail: '4-bedroom Kaura duplex & furnished stays',
+    detail: '4-bedroom Kaura bungalow & furnished stays',
   },
   {
     href: '/car-hire',

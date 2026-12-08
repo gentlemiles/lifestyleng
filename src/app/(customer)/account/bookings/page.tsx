@@ -26,7 +26,7 @@ export default function CustomerBookingsPage() {
             Lifestyle Home
           </span>
           <h2 className="font-display text-base font-bold text-[#1D1D1F]">
-            4-Bedroom Luxury Duplex — Kaura
+            4-Bedroom Bungalow — Kaura
           </h2>
           <p className="text-xs text-[#6E6E73]">
             Prince &amp; Princess Estate, Kaura District, Abuja • Status: Confirmed

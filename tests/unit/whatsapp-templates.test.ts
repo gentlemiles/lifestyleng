@@ -2,6 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   OFFICIAL_WHATSAPP_NUMBERS,
   WhatsAppTemplates,
+  buildDirectOrderWhatsAppUrl,
+  buildTelHref,
+  formatNigerianLocalPhone,
+  getPrimaryOrderPhoneDigits,
+  normalizeNigerianPhoneDigits,
 } from '@/lib/whatsapp';
 
 describe('Deterministic Divisional WhatsApp Deep-Link Builders (src/lib/whatsapp.ts)', () => {
@@ -55,19 +60,19 @@ describe('Deterministic Divisional WhatsApp Deep-Link Builders (src/lib/whatsapp
 
     const stayUrl = WhatsAppTemplates.stayReservation({
       ref: 'LNG-STAY-001',
-      property: '4-Bedroom Luxury Duplex — Prince & Princess Estate, Kaura',
+      property: '4-Bedroom Bungalow — Prince & Princess Estate, Kaura',
       mode: 'SHORT_LET',
       checkIn: '2026-12-10',
       checkOut: '2026-12-14',
       guests: 4,
-      totalFormatted: '₦790,000',
+      totalFormatted: '₦1,010,000',
     });
     expect(decodeURIComponent(stayUrl)).toContain('Prince & Princess Estate');
 
     const propMgmtUrl = WhatsAppTemplates.propertyManagement({
       ref: 'LNG-PM-001',
       owner: 'Chief Danjuma',
-      propertyType: 'DUPLEX',
+      propertyType: 'BUNGALOW',
       bedrooms: 4,
       district: 'Kaura',
     });
@@ -79,5 +84,34 @@ describe('Deterministic Divisional WhatsApp Deep-Link Builders (src/lib/whatsapp
       totalFormatted: '₦145,000',
     });
     expect(decodeURIComponent(fashionUrl)).toContain('Wuye, Abuja');
+  });
+
+  it('formats Nigerian direct-order phone numbers, tel: hrefs, and pre-filled WhatsApp order links', () => {
+    expect(normalizeNigerianPhoneDigits('08064912969')).toBe('2348064912969');
+    expect(normalizeNigerianPhoneDigits('+234 806 491 2969')).toBe(
+      '2348064912969'
+    );
+    expect(getPrimaryOrderPhoneDigits(undefined)).toBe('2348064912969');
+    expect(getPrimaryOrderPhoneDigits('09134275487')).toBe('2349134275487');
+    expect(formatNigerianLocalPhone('2348064912969')).toBe('0806 491 2969');
+    expect(formatNigerianLocalPhone('2349134275487')).toBe('0913 427 5487');
+    expect(buildTelHref('2348064912969')).toBe('tel:+2348064912969');
+
+    const orderUrl = buildDirectOrderWhatsAppUrl({
+      itemTitle: 'MTN 5G Pocket MiFi',
+      priceLabel: '₦63,000',
+      canonicalPath: '/connectivity/mtn-5g-pocket-mifi',
+      division: 'MTN_SERVICES',
+      phoneDigits: '2348064912969',
+    });
+    expect(orderUrl.startsWith('https://wa.me/2348064912969?text=')).toBe(true);
+    const decoded = decodeURIComponent(orderUrl);
+    expect(decoded).toContain('MTN 5G Pocket MiFi');
+    expect(decoded).toContain('₦63,000');
+    expect(decoded).toContain(
+      'https://lifestyleng.org/connectivity/mtn-5g-pocket-mifi'
+    );
+    expect(decoded).not.toContain('02018883300');
+    expect(decoded).not.toContain('09069802000');
   });
 });

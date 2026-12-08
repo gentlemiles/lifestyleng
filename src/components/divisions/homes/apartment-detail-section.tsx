@@ -1,17 +1,46 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
+  Bath,
   BedDouble,
   Check,
+  ChevronLeft,
+  ChevronRight,
   MapPin,
   Maximize2,
-  Bath,
   Users,
+  X,
 } from 'lucide-react';
 import type { StayPropertyView } from '@/types';
 import { formatKoboToNaira } from '@/lib/money';
 import { StayBookingWidget } from './stay-booking-widget';
+
+const STAY_PHOTO_CLASS =
+  'h-full w-full object-cover brightness-[1.08] contrast-[1.04] saturate-[1.05]';
+
+function getStayPhotoLabel(url: string, index: number): string {
+  if (url.includes('equipped-kitchen')) return 'Equipped Kitchen';
+  if (url.includes('dining-and-coffee-bar')) return 'Dining & Coffee Bar';
+  if (url.includes('living-room-hero')) return 'Living Room';
+  if (url.includes('living-room-ayo')) return 'Living Lounge';
+  if (url.includes('deluxe-room-1')) return 'Deluxe Room 1';
+  if (url.includes('deluxe-room-2')) return 'Deluxe Room 2';
+  if (url.includes('double-room-1')) return 'Double Room 1';
+  if (url.includes('double-room-2')) return 'Double Room 2';
+  if (url.includes('table-soccer')) return 'Table Soccer & Lounge';
+  if (url.includes('ensuite-bathroom')) return 'En-Suite Bathroom';
+  if (url.includes('exterior-front')) return 'Bungalow Exterior';
+  if (url.includes('security-code-lock')) return 'Security Code Access';
+  const fallbacks = [
+    'Living Room',
+    'Living Lounge',
+    'Deluxe Suite',
+    'Equipped Kitchen',
+    'Dining & Coffee Bar',
+  ];
+  return fallbacks[index] ?? `Gallery Photo ${index + 1}`;
+}
 
 export function ApartmentDetailSection({
   property,
@@ -19,42 +48,121 @@ export function ApartmentDetailSection({
   property: StayPropertyView;
 }) {
   const [selectedRoomId, setSelectedRoomId] = useState<string | null>(null);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+
+  const gallery = property.images.filter(Boolean);
+  const heroImage = gallery[0] ?? '';
+  const collageTiles = gallery.slice(1, 5);
+  const extraPhotos = gallery.slice(5);
+
+  const isBungalow = property.title.toLowerCase().includes('bungalow');
+  const unitLabel = isBungalow ? 'Whole Bungalow' : 'Whole Apartment';
+  const sumOfRoomsKobo = property.rooms.reduce(
+    (sum, r) => sum + r.nightlyRateKobo,
+    0
+  );
+  const savingsKobo =
+    property.rooms.length > 0 && sumOfRoomsKobo > property.nightlyRateKobo
+      ? sumOfRoomsKobo - property.nightlyRateKobo
+      : 0;
+
+  useEffect(() => {
+    if (lightboxIndex === null) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        setLightboxIndex(null);
+      } else if (e.key === 'ArrowRight' && gallery.length > 1) {
+        setLightboxIndex((prev) =>
+          prev === null ? null : (prev + 1) % gallery.length
+        );
+      } else if (e.key === 'ArrowLeft' && gallery.length > 1) {
+        setLightboxIndex((prev) =>
+          prev === null ? null : (prev - 1 + gallery.length) % gallery.length
+        );
+      }
+    }
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [lightboxIndex, gallery.length]);
 
   return (
     <div className="space-y-10">
-      <div className="grid h-auto grid-cols-1 gap-2 overflow-hidden rounded-2xl border border-black/[0.06] bg-white lg:h-[440px] lg:grid-cols-4">
-        <div className="relative h-[260px] overflow-hidden bg-[#EAE7EA] lg:col-span-2 lg:h-full">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={property.images[0] ?? ''}
-            alt={property.title}
-            className="h-full w-full object-cover"
-          />
+      <div className="space-y-2.5">
+        <div className="grid h-auto grid-cols-1 gap-2 overflow-hidden rounded-2xl border border-black/[0.06] bg-white lg:h-[460px] lg:grid-cols-4">
+          <button
+            type="button"
+            onClick={() => setLightboxIndex(0)}
+            className="group relative h-[260px] overflow-hidden bg-[#F5F5F7] text-left lg:col-span-2 lg:h-full"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={heroImage}
+              alt={`${property.title} — ${getStayPhotoLabel(heroImage, 0)}`}
+              className={`${STAY_PHOTO_CLASS} transition-transform duration-500 group-hover:scale-[1.03]`}
+            />
+            <span className="absolute bottom-3 left-3 rounded-full bg-white/95 px-3 py-1 text-[11px] font-semibold text-[#1B1B1D] shadow-xs">
+              {getStayPhotoLabel(heroImage, 0)}
+            </span>
+          </button>
+
+          <div className="grid h-[280px] grid-cols-2 gap-2 lg:col-span-2 lg:h-full">
+            {[0, 1, 2, 3].map((slotOffset) => {
+              const imgIndex = slotOffset + 1;
+              const imgUrl = collageTiles[slotOffset] ?? heroImage;
+              const label = getStayPhotoLabel(imgUrl, imgIndex);
+              return (
+                <button
+                  key={`${imgUrl}-${imgIndex}`}
+                  type="button"
+                  onClick={() =>
+                    setLightboxIndex(
+                      collageTiles[slotOffset] ? imgIndex : 0
+                    )
+                  }
+                  className="group relative overflow-hidden bg-[#F5F5F7] text-left"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={imgUrl}
+                    alt={`${property.title} — ${label}`}
+                    className={`${STAY_PHOTO_CLASS} transition-transform duration-500 group-hover:scale-[1.04]`}
+                  />
+                  <span className="absolute bottom-2.5 left-2.5 rounded-full bg-white/95 px-2.5 py-0.5 text-[10px] font-semibold text-[#1B1B1D] shadow-xs">
+                    {label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        <div className="grid h-[280px] grid-cols-2 gap-2 lg:col-span-2 lg:h-full">
-          {[
-            { img: property.images[1], label: 'Living Room' },
-            { img: property.images[2], label: 'Deluxe Suite' },
-            { img: property.images[3], label: 'Kitchen & Dining' },
-            { img: property.images[4], label: 'Recreation & Lounge' },
-          ].map((slot) => (
-            <div
-              key={slot.label}
-              className="relative overflow-hidden bg-[#EAE7EA]"
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={slot.img ?? property.images[0] ?? ''}
-                alt={slot.label}
-                className="h-full w-full object-cover"
-              />
-              <span className="absolute bottom-2.5 left-2.5 rounded-full bg-white/95 px-2.5 py-0.5 text-[10px] font-semibold text-[#1B1B1D]">
-                {slot.label}
-              </span>
-            </div>
-          ))}
-        </div>
+        {extraPhotos.length > 0 ? (
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+            {extraPhotos.map((imgUrl, offset) => {
+              const imgIndex = offset + 5;
+              const label = getStayPhotoLabel(imgUrl, imgIndex);
+              return (
+                <button
+                  key={`${imgUrl}-${imgIndex}`}
+                  type="button"
+                  onClick={() => setLightboxIndex(imgIndex)}
+                  className="group relative aspect-[4/3] overflow-hidden rounded-xl border border-black/[0.06] bg-[#F5F5F7] text-left"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={imgUrl}
+                    alt={`${property.title} — ${label}`}
+                    loading="lazy"
+                    className={`${STAY_PHOTO_CLASS} transition-transform duration-300 group-hover:scale-105`}
+                  />
+                  <span className="absolute bottom-1.5 left-1.5 max-w-[calc(100%-12px)] truncate rounded-full bg-white/95 px-2 py-0.5 text-[10px] font-semibold text-[#1B1B1D] shadow-xs">
+                    {label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
       </div>
 
       <section className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12">
@@ -117,7 +225,7 @@ export function ApartmentDetailSection({
                   Booking Flexibility
                 </span>
                 <strong className="text-[#006A6A]">
-                  Per room or whole apartment
+                  Per room or {unitLabel.toLowerCase()}
                 </strong>
               </div>
               <div className="rounded-xl border border-black/[0.05] bg-[#FAFAFC] p-3">
@@ -129,7 +237,7 @@ export function ApartmentDetailSection({
             </div>
           </div>
 
-          {property.rooms.length > 0 && (
+          {property.rooms.length > 0 ? (
             <div className="space-y-4">
               <div className="flex flex-wrap items-end justify-between gap-2">
                 <div>
@@ -138,8 +246,10 @@ export function ApartmentDetailSection({
                   </h2>
                   <p className="mt-0.5 text-xs text-[#44474E]">
                     Compare room sizes, bed setups, and nightly rates to book
-                    individual rooms or the entire {property.bedrooms}-bedroom
-                    apartment.
+                    individual rooms or the {unitLabel.toLowerCase()}.
+                    {savingsKobo > 0
+                      ? ` Booking the ${unitLabel.toLowerCase()} saves ${formatKoboToNaira(savingsKobo)}/night.`
+                      : ''}
                   </p>
                 </div>
 
@@ -152,7 +262,7 @@ export function ApartmentDetailSection({
                       : 'border border-black/[0.1] bg-white text-[#1B1B1D] hover:bg-[#F5F5F7]'
                   }`}
                 >
-                  Book Whole Apartment ({formatKoboToNaira(property.nightlyRateKobo)}
+                  Book {unitLabel} ({formatKoboToNaira(property.nightlyRateKobo)}
                   /night)
                 </button>
               </div>
@@ -173,16 +283,16 @@ export function ApartmentDetailSection({
                         <div className="relative aspect-[16/10] overflow-hidden bg-[#F5F5F7]">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
-                            src={room.imageUrl || property.images[0] || ''}
+                            src={room.imageUrl || heroImage}
                             alt={room.name}
-                            className="h-full w-full object-cover"
+                            className={STAY_PHOTO_CLASS}
                           />
                           <span className="absolute right-3 top-3 rounded-full bg-[#001026]/90 px-3 py-1 text-xs font-bold text-white tabular-nums">
                             {formatKoboToNaira(room.nightlyRateKobo)} / night
                           </span>
                         </div>
 
-                        <div className="p-4 space-y-2.5">
+                        <div className="space-y-2.5 p-4">
                           <div className="flex items-center justify-between">
                             <h3 className="font-display text-base font-bold text-[#1B1B1D]">
                               {room.name}
@@ -202,11 +312,11 @@ export function ApartmentDetailSection({
                             </strong>
                           </p>
 
-                          {room.description && (
+                          {room.description ? (
                             <p className="text-xs text-[#44474E]">
                               {room.description}
                             </p>
-                          )}
+                          ) : null}
 
                           <div className="grid grid-cols-2 gap-2 border-t border-black/[0.06] pt-2.5 text-[11px] text-[#44474E]">
                             <span className="flex items-center gap-1">
@@ -255,12 +365,13 @@ export function ApartmentDetailSection({
                 })}
               </div>
             </div>
-          )}
+          ) : null}
 
-          <div className="rounded-2xl border border-black/[0.06] bg-white p-6 space-y-4">
+          <div className="space-y-4 rounded-2xl border border-black/[0.06] bg-white p-6">
             <div>
               <h2 className="font-display text-xl font-bold text-[#1B1B1D]">
-                Apartment &amp; Shared Space Dimensions
+                {isBungalow ? 'Bungalow' : 'Apartment'} &amp; Shared Space
+                Dimensions
               </h2>
               <p className="mt-0.5 text-xs text-[#44474E]">
                 Verified spatial breakdown of shared living areas, bedrooms, and
@@ -296,7 +407,7 @@ export function ApartmentDetailSection({
               </div>
             </div>
 
-            {property.rooms.length > 0 && (
+            {property.rooms.length > 0 ? (
               <div className="overflow-x-auto rounded-xl border border-black/[0.06]">
                 <table className="w-full text-left text-xs">
                   <thead className="border-b border-black/[0.06] bg-[#F5F5F7] text-[#44474E]">
@@ -337,27 +448,27 @@ export function ApartmentDetailSection({
                   </tbody>
                 </table>
               </div>
-            )}
+            ) : null}
           </div>
 
-          <div className="rounded-2xl border border-black/[0.06] bg-white p-6 space-y-6">
+          <div className="space-y-6 rounded-2xl border border-black/[0.06] bg-white p-6">
             <div className="space-y-2">
               <h2 className="font-display text-2xl font-bold text-[#1B1B1D]">
-                About the Apartment
+                About the {isBungalow ? 'Bungalow' : 'Apartment'}
               </h2>
-              {property.aboutIntro && (
+              {property.aboutIntro ? (
                 <p className="text-sm leading-relaxed text-[#44474E]">
                   {property.aboutIntro}
                 </p>
-              )}
+              ) : null}
             </div>
 
-            {property.amenityGroups.length > 0 && (
+            {property.amenityGroups.length > 0 ? (
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 {property.amenityGroups.map((group) => (
                   <div
                     key={group.id}
-                    className="rounded-xl border border-black/[0.06] bg-[#FAFAFC] p-4 space-y-2"
+                    className="space-y-2 rounded-xl border border-black/[0.06] bg-[#FAFAFC] p-4"
                   >
                     <h3 className="font-display text-sm font-bold text-[#1B1B1D]">
                       {group.title}
@@ -373,9 +484,9 @@ export function ApartmentDetailSection({
                   </div>
                 ))}
               </div>
-            )}
+            ) : null}
 
-            {property.ourPromise && (
+            {property.ourPromise ? (
               <div className="rounded-xl border border-[#006A6A]/20 bg-[#F5F5F7] p-4">
                 <span className="block text-[11px] font-bold uppercase tracking-wider text-[#006A6A]">
                   Our Promise
@@ -384,10 +495,10 @@ export function ApartmentDetailSection({
                   {property.ourPromise}
                 </p>
               </div>
-            )}
+            ) : null}
           </div>
 
-          <div className="rounded-2xl border border-black/[0.06] bg-white p-6 space-y-4">
+          <div className="space-y-4 rounded-2xl border border-black/[0.06] bg-white p-6">
             <h2 className="font-display text-base font-bold text-[#1B1B1D]">
               House Rules
             </h2>
@@ -410,23 +521,21 @@ export function ApartmentDetailSection({
               <div>
                 <p className="font-semibold text-[#1B1B1D]">No Parties</p>
                 <p className="mt-0.5 text-[#44474E]">
-                  Quiet hours are 10:00 PM – 7:00 AM. No loud parties or events.
+                  Residential estate quiet hours apply. No indoor smoking or
+                  unapproved events.
                 </p>
               </div>
               <div>
-                <p className="font-semibold text-[#1B1B1D]">
-                  No Smoking &amp; No Pets
-                </p>
+                <p className="font-semibold text-[#1B1B1D]">No Pets Allowed</p>
                 <p className="mt-0.5 text-[#44474E]">
-                  No pets allowed. Smoking is not permitted indoors.
+                  Pets are strictly not permitted inside the property.
                 </p>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Sticky Booking Widget */}
-        <div className="lg:col-span-5 lg:sticky lg:top-24">
+        <div className="lg:sticky lg:top-24 lg:col-span-5">
           <StayBookingWidget
             property={property}
             selectedRoomId={selectedRoomId}
@@ -434,6 +543,68 @@ export function ApartmentDetailSection({
           />
         </div>
       </section>
+
+      {lightboxIndex !== null && gallery[lightboxIndex] ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Property gallery viewer"
+          onClick={() => setLightboxIndex(null)}
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/80 p-4 backdrop-blur-xs"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-4xl overflow-hidden rounded-2xl bg-white shadow-2xl"
+          >
+            <div className="relative aspect-[16/10] w-full bg-[#F5F5F7]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={gallery[lightboxIndex]}
+                alt={`${property.title} — ${getStayPhotoLabel(gallery[lightboxIndex], lightboxIndex)}`}
+                className={STAY_PHOTO_CLASS}
+              />
+              <span className="absolute bottom-3 left-3 rounded-full bg-white/95 px-3.5 py-1 text-xs font-semibold text-[#1B1B1D] shadow-sm">
+                {getStayPhotoLabel(gallery[lightboxIndex], lightboxIndex)} (
+                {lightboxIndex + 1} / {gallery.length})
+              </span>
+              <button
+                type="button"
+                onClick={() => setLightboxIndex(null)}
+                aria-label="Close photo viewer"
+                className="absolute right-3 top-3 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/95 text-[#1B1B1D] shadow-sm hover:bg-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+              {gallery.length > 1 ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setLightboxIndex(
+                        (lightboxIndex - 1 + gallery.length) % gallery.length
+                      )
+                    }
+                    aria-label="Previous photo"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-[#1B1B1D] shadow-sm hover:bg-white"
+                  >
+                    <ChevronLeft className="h-5 w-5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setLightboxIndex((lightboxIndex + 1) % gallery.length)
+                    }
+                    aria-label="Next photo"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-[#1B1B1D] shadow-sm hover:bg-white"
+                  >
+                    <ChevronRight className="h-5 w-5" />
+                  </button>
+                </>
+              ) : null}
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

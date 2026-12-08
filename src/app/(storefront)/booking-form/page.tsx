@@ -21,7 +21,7 @@ export const metadata: Metadata = {
   title:
     'Book a Service — Lifestyle Home, Logistics & Connectivity',
   description:
-    'Book our 4-bedroom Kaura duplex through Lifestyle Home, hire a chauffeur through Lifestyle Logistics, or check MTN FibreX with Lifestyle Connectivity.',
+    'Book our 4-bedroom Kaura bungalow through Lifestyle Home, hire a chauffeur through Lifestyle Logistics, or check MTN FibreX with Lifestyle Connectivity.',
 };
 
 export default async function UnifiedBookingFormPage() {
@@ -42,7 +42,7 @@ export default async function UnifiedBookingFormPage() {
             Book a Service
           </h1>
           <p className="text-base text-[#44474E]">
-            Reserve our 4-bedroom Kaura duplex, book a car and driver, or check
+            Reserve our 4-bedroom Kaura bungalow, book a car and driver, or check
             MTN FibreX coverage for your home or office.
           </p>
         </div>
@@ -83,7 +83,7 @@ export default async function UnifiedBookingFormPage() {
             1. Lifestyle Home — Stays &amp; Property Management
           </h2>
           <ShareButton
-            title="Book Lifestyle Home — Abuja Short-Let Duplex"
+            title="Book Lifestyle Home — Abuja Short-Let Bungalow"
             path="/booking-form#desk-shortlet"
             variant="button"
             size="sm"

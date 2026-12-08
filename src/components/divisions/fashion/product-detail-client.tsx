@@ -17,6 +17,7 @@ import {
 import { VariantSelector } from '@/components/commerce/variant-selector';
 import { useCart } from '@/components/commerce/cart-context';
 import { ShareButton } from '@/components/shared/share-button';
+import { DirectOrderContact } from '@/components/commerce/direct-order-contact';
 import { buildWhatsAppUrl } from '@/lib/whatsapp';
 import {
   buildCanonicalUrl,
@@ -230,6 +231,15 @@ export function ProductDetailClient({
               : 'Reserve for In-Store Fitting via WhatsApp'}
           </a>
         </div>
+
+        <DirectOrderContact
+          itemTitle={product.title}
+          priceLabel={priceLabel}
+          canonicalPath={canonicalPath}
+          variantLabel={selectedVariant.title}
+          division={product.division}
+          variant="panel"
+        />
 
         <div className="rounded-[16px] border border-black/[0.06] bg-white p-4 space-y-1.5 text-xs">
           <div className="flex items-center gap-2 font-semibold text-[#1D1D1F]">

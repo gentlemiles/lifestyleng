@@ -13,6 +13,7 @@ import {
 import { formatKoboToNaira, PriceDisplay } from './price-display';
 import { useCart } from './cart-context';
 import { ShareButton } from '@/components/shared/share-button';
+import { DirectOrderContact } from './direct-order-contact';
 
 interface ProductCardProps {
   product: ProductCatalogItem;
@@ -239,6 +240,14 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
           </Link>
         )}
       </div>
+
+      <DirectOrderContact
+        itemTitle={product.title}
+        priceLabel={priceLabel}
+        canonicalPath={detailHref}
+        division={product.division}
+        variant="compact"
+      />
     </article>
   );
 }

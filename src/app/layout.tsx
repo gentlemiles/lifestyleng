@@ -37,7 +37,7 @@ export const metadata: Metadata = {
     template: '%s | LifestyleNG',
   },
   description:
-    'Lifestyle Corporate Networks Ltd. in Abuja, Nigeria: Lifestyle Collections (fashion, footwear & leather goods), Lifestyle Connectivity (MTN FibreX & 5G routers), Lifestyle Home (4-bedroom Kaura duplex & furnished stays), and Lifestyle Logistics (chauffeur car hire, airport transfers & haulage).',
+    'Lifestyle Corporate Networks Ltd. in Abuja, Nigeria: Lifestyle Collections (fashion, footwear & leather goods), Lifestyle Connectivity (MTN FibreX & 5G routers), Lifestyle Home (4-bedroom Kaura bungalow & furnished stays), and Lifestyle Logistics (chauffeur car hire, airport transfers & haulage).',
   keywords: [
     'LifestyleNG',
     'lifestyleng.org',
@@ -46,7 +46,7 @@ export const metadata: Metadata = {
     'Lifestyle Connectivity Abuja',
     'Lifestyle Home Kaura Abuja',
     'Lifestyle Logistics Abuja',
-    'Prince and Princess Estate 4 Bedroom Duplex',
+    'Prince and Princess Estate 4 Bedroom Bungalow',
     'Car Hire in Abuja',
     'Abuja Airport Transfer',
     'MTN FibreX Availability Abuja',
@@ -144,7 +144,7 @@ const structuredDataJsonLd = {
     {
       '@type': 'LodgingBusiness',
       '@id': `${SITE_URL}/stays#lodging`,
-      name: 'Lifestyle Home — Prince & Princess Estate 4-Bedroom Luxury Duplex',
+      name: 'Lifestyle Home — Prince & Princess Estate 4-Bedroom Bungalow',
       parentOrganization: { '@id': `${SITE_URL}/#organization` },
       telephone: '+234-806-491-2969',
       address: {

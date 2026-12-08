@@ -24,6 +24,7 @@ import {
   formatKoboToNaira,
 } from '@/components/commerce/price-display';
 import { ShareButton } from '@/components/shared/share-button';
+import { DirectOrderContact } from '@/components/commerce/direct-order-contact';
 import { buildWhatsAppUrl } from '@/lib/whatsapp';
 import {
   buildCanonicalUrl,
@@ -344,7 +345,14 @@ export function ConnectivityDetailClient({
           )}
         </div>
 
-        {/* Trust Strip */}
+        <DirectOrderContact
+          itemTitle={device.title}
+          priceLabel={priceLabel}
+          canonicalPath={canonicalPath}
+          division="MTN_SERVICES"
+          variant="panel"
+        />
+
         <div className="grid grid-cols-1 gap-3 rounded-2xl border border-black/[0.06] bg-white p-4 text-xs text-[#44474E] sm:grid-cols-3">
           <div className="flex items-start gap-2">
             <Truck className="mt-0.5 h-4 w-4 shrink-0 text-[#006A6A]" />

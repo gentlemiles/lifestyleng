@@ -16,9 +16,9 @@ import { getStayPropertyPath } from '@/lib/share-url';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Lifestyle Home — 4-Bedroom Duplex & Furnished Stays in Kaura, Abuja',
+  title: 'Lifestyle Home — 4-Bedroom Bungalow & Furnished Stays in Kaura, Abuja',
   description:
-    'Book our 4-Bedroom Duplex at House 43, 1st Crescent, Off Drive 2, Prince & Princess Estate, First gate, opposite Kaura Market, Kaura District, Abuja — rent individual rooms or the whole apartment.',
+    'Book our 4-Bedroom Bungalow at House 43, 1st Crescent, Off Drive 2, Prince & Princess Estate, First gate, opposite Kaura Market, Kaura District, Abuja — rent individual rooms from ₦60,000/night or the whole bungalow at ₦240,000/night.',
 };
 
 export default async function StaysHubPage() {
@@ -55,7 +55,7 @@ export default async function StaysHubPage() {
                 {flagship.bedrooms} rooms all en-suite
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.06] bg-white px-3 py-1 font-medium text-[#1B1B1D]">
-                2 double beds • 4 single beds
+                2 Queen-size beds • 4 single beds
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.06] bg-white px-3 py-1 font-medium text-[#1B1B1D]">
                 <Users className="h-3.5 w-3.5 text-[#006A6A]" />
@@ -69,7 +69,7 @@ export default async function StaysHubPage() {
                 No pets allowed
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#001026] px-3 py-1 font-semibold text-white">
-                Rent per room or whole apartment
+                Rent per room or whole bungalow
               </span>
             </div>
           )}

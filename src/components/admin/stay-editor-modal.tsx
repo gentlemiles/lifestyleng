@@ -100,7 +100,7 @@ export function StayEditorModal({
       '4 rooms all en-suite • Rent per room or whole apartment'
   );
   const [category, setCategory] = useState(
-    property?.category || categories[0]?.name || 'Short-Let Duplex'
+    property?.category || categories[0]?.name || 'Short-Let Bungalow'
   );
   const [estateName, setEstateName] = useState(
     property?.estateName ?? 'Prince & Princess Estate'
@@ -119,13 +119,13 @@ export function StayEditorModal({
     String(property?.defaultEnsuiteSizeSqm || 3)
   );
   const [nightlyRateNaira, setNightlyRateNaira] = useState(
-    property ? String(koboToNairaWhole(property.nightlyRateKobo)) : '120000'
+    property ? String(koboToNairaWhole(property.nightlyRateKobo)) : '240000'
   );
   const [weeklyRateNaira, setWeeklyRateNaira] = useState(
-    property ? String(koboToNairaWhole(property.weeklyRateKobo)) : '780000'
+    property ? String(koboToNairaWhole(property.weeklyRateKobo)) : '1560000'
   );
   const [monthlyRateNaira, setMonthlyRateNaira] = useState(
-    property ? String(koboToNairaWhole(property.monthlyRateKobo)) : '2950000'
+    property ? String(koboToNairaWhole(property.monthlyRateKobo)) : '5900000'
   );
   const [cautionDepositNaira, setCautionDepositNaira] = useState(
     property ? String(koboToNairaWhole(property.cautionDepositKobo)) : '50000'
@@ -170,7 +170,7 @@ export function StayEditorModal({
             ensuiteSizeSqm: '3',
             bedType: '1 Queen-size bed',
             occupancy: '2',
-            nightlyRateNaira: '58000',
+            nightlyRateNaira: '65000',
             imageUrl: '',
             description: '15 sqm en-suite bedroom with 1 Queen-size bed.',
           },
@@ -207,7 +207,7 @@ export function StayEditorModal({
         ensuiteSizeSqm: defaultEnsuiteSizeSqm || '3',
         bedType: '1 Queen-size bed',
         occupancy: '2',
-        nightlyRateNaira: '55000',
+        nightlyRateNaira: '60000',
         imageUrl: imageUrl || '',
         description: '',
       },
@@ -303,7 +303,7 @@ export function StayEditorModal({
           bedType: r.bedType.trim() || '1 Queen-size bed',
           occupancy: Number.isInteger(occ) && occ >= 1 ? occ : 2,
           nightlyRateNaira:
-            Number.isFinite(nightly) && nightly > 0 ? nightly : 50000,
+            Number.isFinite(nightly) && nightly > 0 ? nightly : 60000,
           imageUrl: resolvedRoomImage,
           description: r.description.trim() || undefined,
         };

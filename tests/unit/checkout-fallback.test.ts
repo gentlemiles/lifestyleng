@@ -134,8 +134,8 @@ describe('Zero-Trust Checkout, Empty Cart Guard & Sandbox/Manual Payment Fallbac
     );
   });
 
-  it('computes accurate room-level nightly pricing on submitStayBookingAction when roomId is provided', async () => {
-    const res = await submitStayBookingAction({
+  it('computes accurate room-level and whole-bungalow nightly pricing on submitStayBookingAction', async () => {
+    const deluxeRes = await submitStayBookingAction({
       propertyId: '31111111-1111-4111-8111-111111111101',
       roomId: 'room-kaura-deluxe-1',
       guestName: 'Ngozi Eze',
@@ -143,14 +143,43 @@ describe('Zero-Trust Checkout, Empty Cart Guard & Sandbox/Manual Payment Fallbac
       guestPhone: '+2348064912969',
       bookingMode: 'SHORT_LET',
       checkInDate: '2026-12-01',
-      checkOutDate: '2026-12-03', // 2 nights * ₦58,000 + ₦50,000 caution = ₦166,000
+      checkOutDate: '2026-12-03', // 2 nights * ₦65,000 + ₦50,000 caution = ₦180,000
       guestsCount: 2,
     });
 
-    expect(res.error).toBeNull();
-    expect(res.data?.totalAmountKobo).toBe(16600000);
-    expect(decodeURIComponent(res.data?.whatsappConfirmUrl ?? '')).toContain(
+    expect(deluxeRes.error).toBeNull();
+    expect(deluxeRes.data?.totalAmountKobo).toBe(18000000);
+    expect(decodeURIComponent(deluxeRes.data?.whatsappConfirmUrl ?? '')).toContain(
       'Deluxe Room 1'
     );
+
+    const doubleRes = await submitStayBookingAction({
+      propertyId: '31111111-1111-4111-8111-111111111101',
+      roomId: 'room-kaura-double-1',
+      guestName: 'Ngozi Eze',
+      guestEmail: 'ngozi@lifestyleng.org',
+      guestPhone: '+2348064912969',
+      bookingMode: 'SHORT_LET',
+      checkInDate: '2026-12-04',
+      checkOutDate: '2026-12-06', // 2 nights * ₦60,000 + ₦50,000 caution = ₦170,000
+      guestsCount: 2,
+    });
+
+    expect(doubleRes.error).toBeNull();
+    expect(doubleRes.data?.totalAmountKobo).toBe(17000000);
+
+    const wholeBungalowRes = await submitStayBookingAction({
+      propertyId: '31111111-1111-4111-8111-111111111101',
+      guestName: 'Ngozi Eze',
+      guestEmail: 'ngozi@lifestyleng.org',
+      guestPhone: '+2348064912969',
+      bookingMode: 'SHORT_LET',
+      checkInDate: '2026-12-07',
+      checkOutDate: '2026-12-09', // 2 nights * ₦240,000 + ₦50,000 caution = ₦530,000
+      guestsCount: 6,
+    });
+
+    expect(wholeBungalowRes.error).toBeNull();
+    expect(wholeBungalowRes.data?.totalAmountKobo).toBe(53000000);
   });
 });

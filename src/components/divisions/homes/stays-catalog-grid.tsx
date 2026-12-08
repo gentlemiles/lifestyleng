@@ -108,7 +108,7 @@ export function StaysCatalogGrid({
                   <img
                     src={prop.images[0] ?? ''}
                     alt={prop.title}
-                    className="h-full w-full object-cover"
+                    className="h-full w-full object-cover brightness-[1.08] contrast-[1.04] saturate-[1.05]"
                   />
                   <div className="absolute right-2.5 top-2.5 z-10">
                     <ShareButton

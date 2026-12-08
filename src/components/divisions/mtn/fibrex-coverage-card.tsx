@@ -60,7 +60,7 @@ const DEFAULT_FIBREX_PLANS: ConnectivityFibreXPlan[] = [
     id: 'fibrex-ultra',
     speed: '250 Mbps',
     name: 'FibreX Ultra',
-    description: 'High-capacity fiber for large duplexes and office teams.',
+    description: 'High-capacity fiber for large multi-bedroom homes and office teams.',
     priceNaira: 90000,
     features: [
       'Unlimited monthly data',

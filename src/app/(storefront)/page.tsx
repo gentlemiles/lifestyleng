@@ -34,7 +34,7 @@ const DEFAULT_HERO_BRANCH_CARDS = [
   {
     id: 'tile-home',
     label: 'Lifestyle Home',
-    subtitle: '4-bedroom Kaura duplex & stays',
+    subtitle: '4-bedroom Kaura bungalow & stays',
     href: '/stays',
     imageUrl: '/images/stays/prince-and-princess/living-room-hero.webp',
   },
@@ -63,7 +63,7 @@ export default async function HomePage() {
     getStorefrontPageConfig('/'),
   ]);
 
-  const flagshipDuplex = stayProperties[0];
+  const flagshipBungalow = stayProperties[0];
   const heroTiles = pageConfig.heroTiles;
 
   const tileCollections =
@@ -165,14 +165,17 @@ export default async function HomePage() {
                       <img
                         src={tile.imageUrl}
                         alt={tile.label}
-                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        className={`h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 ${
+                          tile.id === 'tile-home'
+                            ? 'brightness-[1.08] contrast-[1.04] saturate-[1.05]'
+                            : ''
+                        }`}
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent transition-opacity duration-300 group-hover:from-black/80" />
-                      <div className="absolute inset-x-0 bottom-0 p-4">
-                        <span className="block font-display text-sm font-bold leading-snug text-white">
+                      <div className="absolute bottom-2.5 left-2.5 right-2.5 rounded-xl bg-white/92 px-3 py-2 backdrop-blur-md shadow-xs ring-1 ring-black/[0.06]">
+                        <span className="block font-display text-xs font-bold leading-snug text-[#1B1B1D] sm:text-sm">
                           {tile.label}
                         </span>
-                        <span className="mt-0.5 block text-[11px] leading-snug text-white/80">
+                        <span className="mt-0.5 block truncate text-[11px] leading-snug text-[#44474E]">
                           {tile.subtitle || fallbackSubtitle}
                         </span>
                       </div>
@@ -288,7 +291,7 @@ export default async function HomePage() {
                   Prince &amp; Princess Estate, Kaura
                 </span>
                 <ShareButton
-                  title="Lifestyle Home — 4-Bedroom Kaura Duplex & Stays"
+                  title="Lifestyle Home — 4-Bedroom Kaura Bungalow & Stays"
                   path="/stays"
                   variant="icon"
                   tone="ghost"
@@ -298,9 +301,9 @@ export default async function HomePage() {
                 Lifestyle Home
               </h3>
               <p className="text-sm text-[#44474E]">
-                Four en-suite bedrooms available individually or as a whole
-                furnished duplex in Kaura, plus apartment management for Abuja
-                property owners.
+                Four en-suite bedrooms available individually from ₦60,000/night
+                or as the whole furnished bungalow in Kaura (₦240,000/night),
+                plus property management for Abuja owners.
               </p>
             </div>
             <div className="mt-6">
@@ -373,52 +376,97 @@ export default async function HomePage() {
         <HomeProductShelf products={fashionProducts.slice(0, 4)} />
       </section>
 
-      {flagshipDuplex ? (
+      {flagshipBungalow ? (
         <section
           id="shortlet"
           className="rounded-[24px] border border-black/[0.06] bg-white p-6 sm:p-10"
         >
           <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
-            <div className="aspect-[16/10] overflow-hidden rounded-2xl bg-[#F5F5F7] lg:col-span-7">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={flagshipDuplex.images[0] ?? ''}
-                alt={flagshipDuplex.title}
-                className="h-full w-full object-cover"
-              />
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:col-span-7">
+              <div className="relative aspect-[16/10] overflow-hidden rounded-2xl bg-[#F5F5F7] sm:col-span-2 sm:aspect-auto sm:h-full">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={flagshipBungalow.images[0] ?? ''}
+                  alt={`${flagshipBungalow.title} — Living Room`}
+                  className="h-full w-full object-cover brightness-[1.08] contrast-[1.04] saturate-[1.05]"
+                />
+                <span className="absolute bottom-2.5 left-2.5 rounded-full bg-white/95 px-2.5 py-0.5 text-[10px] font-semibold text-[#1B1B1D] shadow-xs">
+                  Living Room
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-1">
+                <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-[#F5F5F7]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={
+                      flagshipBungalow.images.find((u) =>
+                        u.includes('equipped-kitchen')
+                      ) ??
+                      flagshipBungalow.images[3] ??
+                      flagshipBungalow.images[0] ??
+                      ''
+                    }
+                    alt={`${flagshipBungalow.title} — Equipped Kitchen`}
+                    className="h-full w-full object-cover brightness-[1.08] contrast-[1.04] saturate-[1.05]"
+                  />
+                  <span className="absolute bottom-2 left-2 rounded-full bg-white/95 px-2.5 py-0.5 text-[10px] font-semibold text-[#1B1B1D] shadow-xs">
+                    Equipped Kitchen
+                  </span>
+                </div>
+                <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-[#F5F5F7]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={
+                      flagshipBungalow.images.find((u) =>
+                        u.includes('deluxe-room-1')
+                      ) ??
+                      flagshipBungalow.images[2] ??
+                      flagshipBungalow.images[0] ??
+                      ''
+                    }
+                    alt={`${flagshipBungalow.title} — Deluxe Room 1`}
+                    className="h-full w-full object-cover brightness-[1.08] contrast-[1.04] saturate-[1.05]"
+                  />
+                  <span className="absolute bottom-2 left-2 rounded-full bg-white/95 px-2.5 py-0.5 text-[10px] font-semibold text-[#1B1B1D] shadow-xs">
+                    Deluxe Room 1
+                  </span>
+                </div>
+              </div>
             </div>
             <div className="space-y-4 lg:col-span-5">
               <div className="flex items-start justify-between gap-2">
                 <p className="flex items-start gap-1.5 text-xs font-semibold text-[#006A6A]">
                   <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                  <span>{flagshipDuplex.address}</span>
+                  <span>{flagshipBungalow.address}</span>
                 </p>
                 <ShareButton
-                  title={flagshipDuplex.title}
-                  path={getStayPropertyPath(flagshipDuplex.slug)}
-                  priceLabel={`${formatKoboToNaira(flagshipDuplex.nightlyRateKobo)}/night`}
+                  title={flagshipBungalow.title}
+                  path={getStayPropertyPath(flagshipBungalow.slug)}
+                  priceLabel={`${formatKoboToNaira(flagshipBungalow.nightlyRateKobo)}/night`}
                   variant="icon"
                   tone="solid"
                 />
               </div>
               <h2 className="font-display text-2xl font-bold text-[#1B1B1D]">
-                {flagshipDuplex.title}
+                {flagshipBungalow.title}
               </h2>
               <p className="text-sm text-[#44474E]">
                 <strong>4 rooms all en-suite</strong> with{' '}
-                <strong>2 double beds</strong> and <strong>4 single beds</strong>{' '}
-                (max {flagshipDuplex.maxGuests} persons •{' '}
-                <strong>no pets allowed</strong>). Available{' '}
-                <strong>per room or as the whole apartment</strong>, with 24/7
-                solar backup power, MTN FibreX Wi-Fi, and a table soccer lounge.
+                <strong>2 Queen-size beds</strong> and{' '}
+                <strong>4 single beds</strong> (max {flagshipBungalow.maxGuests}{' '}
+                persons • <strong>no pets allowed</strong>). Book individual
+                rooms from <strong>₦60,000/night</strong> or the{' '}
+                <strong>whole bungalow at ₦240,000/night</strong> (saving
+                ₦10,000/night), with 24/7 solar power, MTN FibreX Wi-Fi, and an
+                equipped kitchen.
               </p>
               <div className="flex items-baseline gap-6 border-y border-black/[0.06] py-3">
                 <div>
                   <span className="block text-[11px] text-[#74777F]">
-                    Nightly Rate
+                    Whole Bungalow
                   </span>
                   <PriceDisplay
-                    amountKobo={flagshipDuplex.nightlyRateKobo}
+                    amountKobo={flagshipBungalow.nightlyRateKobo}
                     periodSuffix="/ night"
                     size="lg"
                   />
@@ -428,7 +476,7 @@ export default async function HomePage() {
                     Caution Deposit
                   </span>
                   <PriceDisplay
-                    amountKobo={flagshipDuplex.cautionDepositKobo}
+                    amountKobo={flagshipBungalow.cautionDepositKobo}
                     size="md"
                   />
                 </div>

@@ -29,6 +29,7 @@ import {
   formatKoboToNaira,
 } from '@/components/commerce/price-display';
 import { ShareButton } from '@/components/shared/share-button';
+import { DirectOrderContact } from '@/components/commerce/direct-order-contact';
 import { buildWhatsAppUrl } from '@/lib/whatsapp';
 import {
   buildCanonicalUrl,
@@ -577,6 +578,19 @@ export function QuickViewModal({ product, onClose }: QuickViewModalProps) {
                   </div>
                 </div>
               ) : null}
+
+              <DirectOrderContact
+                itemTitle={product.title}
+                priceLabel={priceLabel}
+                canonicalPath={canonicalPath}
+                variantLabel={
+                  selectedVariant && product.variants.length > 1
+                    ? selectedVariant.title
+                    : undefined
+                }
+                division={product.division}
+                variant="panel"
+              />
 
               {specBullets.length > 0 ? (
                 <ul className="space-y-1.5 text-xs text-[#44474E]">

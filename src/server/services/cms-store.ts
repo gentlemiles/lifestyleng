@@ -16,12 +16,20 @@ import type {
   StayPropertyView,
 } from '@/types';
 
-const CURRENT_SEED_VERSION = 5;
+const CURRENT_SEED_VERSION = 6;
 
+const FLAGSHIP_STAY_ID = '31111111-1111-4111-8111-111111111101';
 const LEGACY_KAURA_INTRO =
   'Experience comfort, convenience and relaxation in our fully furnished apartment, thoughtfully designed to provide a cosy, homely and enjoyable stay for individuals, families and business travellers.';
 const LEGACY_KAURA_PROMISE =
   'A comfortable home away from home, where convenience meets relaxation and every detail is designed to make your stay enjoyable.';
+
+const LEGACY_ROOM_RATES_KOBO: Record<string, number[]> = {
+  'room-kaura-deluxe-1': [5800000],
+  'room-kaura-deluxe-2': [5500000],
+  'room-kaura-double-1': [5500000],
+  'room-kaura-double-2': [5000000],
+};
 
 function upgradeLegacyStayImageUrl(url: string): string {
   if (
@@ -31,6 +39,31 @@ function upgradeLegacyStayImageUrl(url: string): string {
     return `${url.slice(0, -4)}.webp`;
   }
   return url;
+}
+
+function replaceLegacyPropertyLabel(text: string): string {
+  return text
+    .replace(/4-Bedroom Luxury [Dd]uplex/g, '4-Bedroom Bungalow')
+    .replace(/4-Bedroom Shortlet [Dd]uplex/g, '4-Bedroom Shortlet Bungalow')
+    .replace(/Short-Let [Dd]uplex/g, 'Short-Let Bungalow')
+    .replace(/4-bedroom Kaura [Dd]uplex/gi, '4-bedroom Kaura bungalow')
+    .replace(/4-bedroom [Dd]uplex/gi, '4-bedroom bungalow')
+    .replace(/residential [Dd]uplexes/gi, 'residential bungalows')
+    .replace(/large [Dd]uplexes/gi, 'large multi-bedroom homes');
+}
+
+function ensureKitchenInFlagshipCollage(images: string[]): string[] {
+  const kitchenPath = '/images/stays/prince-and-princess/equipped-kitchen.webp';
+  const diningPath = '/images/stays/prince-and-princess/dining-and-coffee-bar.webp';
+  if (images[3] === diningPath && images.includes(kitchenPath)) {
+    const withoutKitchen = images.filter((u) => u !== kitchenPath);
+    return [
+      ...withoutKitchen.slice(0, 3),
+      kitchenPath,
+      ...withoutKitchen.slice(3),
+    ];
+  }
+  return images;
 }
 
 export interface CmsDatabaseState {
@@ -82,7 +115,7 @@ export const DEFAULT_CONNECTIVITY_FIBREX: ConnectivityFibreXConfig = {
       id: 'fibrex-ultra',
       speed: '250 Mbps',
       name: 'FibreX Ultra',
-      description: 'High-capacity fiber for large duplexes and office teams.',
+      description: 'High-capacity fiber for large multi-bedroom homes and office teams.',
       priceNaira: 90000,
       features: [
         'Unlimited monthly data',
@@ -96,10 +129,10 @@ export const DEFAULT_CONNECTIVITY_FIBREX: ConnectivityFibreXConfig = {
 
 export const DEFAULT_STAY_CATEGORIES: StayCategoryItem[] = [
   {
-    id: 'stay-cat-duplex',
-    name: 'Short-Let Duplex',
+    id: 'stay-cat-bungalow',
+    name: 'Short-Let Bungalow',
     description:
-      '4-bedroom and multi-room residential duplexes available per room or whole apartment.',
+      '4-bedroom and multi-room residential bungalows available per room or whole apartment.',
     isActive: true,
   },
   {
@@ -183,7 +216,7 @@ const DEFAULT_PAGES: CmsPageConfig[] = [
     heroEyebrow: 'Wear It • Connect It • Stay in It • Move with It',
     heroHeadline: 'Fashion, Connectivity, Stays & Mobility in Abuja.',
     heroDescription:
-      'Shop menswear and leather goods at Lifestyle Collections, order MTN 5G routers & Pocket MiFis from Lifestyle Connectivity, book our 4-bedroom Kaura duplex, or hire a chauffeur through Lifestyle Logistics.',
+      'Shop menswear and leather goods at Lifestyle Collections, order MTN 5G routers & Pocket MiFis from Lifestyle Connectivity, book our 4-bedroom Kaura bungalow, or hire a chauffeur through Lifestyle Logistics.',
     primaryCtaText: 'Shop Lifestyle Collections',
     primaryCtaHref: '/shop/clothes',
     secondaryCtaText: 'Shop MTN 5G Devices',
@@ -208,7 +241,7 @@ const DEFAULT_PAGES: CmsPageConfig[] = [
       {
         id: 'tile-home',
         label: 'Lifestyle Home',
-        subtitle: '4-bedroom Kaura duplex & stays',
+        subtitle: '4-bedroom Kaura bungalow & stays',
         imageUrl: '/images/stays/prince-and-princess/living-room-hero.webp',
         href: '/stays',
       },
@@ -274,7 +307,7 @@ const DEFAULT_PAGES: CmsPageConfig[] = [
     path: '/stays',
     pageName: 'Lifestyle Home (/stays)',
     heroEyebrow: 'Lifestyle Home • Prince & Princess Estate, Kaura',
-    heroHeadline: '4-Bedroom Shortlet Duplex',
+    heroHeadline: '4-Bedroom Shortlet Bungalow',
     heroDescription:
       'Four en-suite bedrooms available individually or as a whole apartment in Kaura District, Abuja.',
     primaryCtaText: 'List Your Property for Management',
@@ -355,14 +388,15 @@ function createInitialState(): CmsDatabaseState {
 }
 
 function normalizeStayProperty(
-  persisted: Partial<StayPropertyView> & { id: string }
+  persisted: Partial<StayPropertyView> & { id: string },
+  persistedVersion = CURRENT_SEED_VERSION
 ): StayPropertyView {
   const seedMatch =
     SEED_STAY_PROPERTIES.find((s) => s.id === persisted.id) ??
     SEED_STAY_PROPERTIES[0]!;
 
-  const isKauraFlagship =
-    persisted.id === '31111111-1111-4111-8111-111111111101';
+  const isKauraFlagship = persisted.id === FLAGSHIP_STAY_ID;
+  const shouldUpgradeV6 = persistedVersion < 6;
 
   const hasLegacyKauraImages =
     isKauraFlagship &&
@@ -378,12 +412,109 @@ function normalizeStayProperty(
         'https://lh3.googleusercontent.com/'
       ));
 
+  const rawSlug = persisted.slug ?? seedMatch.slug;
+  const normalizedSlug =
+    isKauraFlagship && shouldUpgradeV6 && rawSlug.includes('kaura-4-bedroom')
+      ? seedMatch.slug
+      : rawSlug;
+
+  const rawTitle = persisted.title ?? seedMatch.title;
+  const normalizedTitle =
+    isKauraFlagship && shouldUpgradeV6
+      ? replaceLegacyPropertyLabel(rawTitle)
+      : rawTitle;
+
+  const rawCategory = persisted.category || seedMatch.category || 'Short-Let Bungalow';
+  const normalizedCategory = shouldUpgradeV6
+    ? replaceLegacyPropertyLabel(rawCategory)
+    : rawCategory;
+
+  const rawSubtitle = persisted.subtitle ?? seedMatch.subtitle;
+  const normalizedSubtitle =
+    isKauraFlagship && shouldUpgradeV6 && rawSubtitle.includes('2 Double Beds')
+      ? seedMatch.subtitle
+      : rawSubtitle;
+
+  const rawNightly =
+    typeof persisted.nightlyRateKobo === 'number'
+      ? persisted.nightlyRateKobo
+      : seedMatch.nightlyRateKobo;
+  const normalizedNightly =
+    isKauraFlagship && shouldUpgradeV6 && rawNightly === 12000000
+      ? seedMatch.nightlyRateKobo
+      : rawNightly;
+
+  const rawWeekly =
+    typeof persisted.weeklyRateKobo === 'number'
+      ? persisted.weeklyRateKobo
+      : seedMatch.weeklyRateKobo;
+  const normalizedWeekly =
+    isKauraFlagship && shouldUpgradeV6 && rawWeekly === 78000000
+      ? seedMatch.weeklyRateKobo
+      : rawWeekly;
+
+  const rawMonthly =
+    typeof persisted.monthlyRateKobo === 'number'
+      ? persisted.monthlyRateKobo
+      : seedMatch.monthlyRateKobo;
+  const normalizedMonthly =
+    isKauraFlagship && shouldUpgradeV6 && rawMonthly === 295000000
+      ? seedMatch.monthlyRateKobo
+      : rawMonthly;
+
+  const rawAboutIntro =
+    persisted.aboutIntro &&
+    persisted.aboutIntro.trim().length > 0 &&
+    persisted.aboutIntro.trim() !== LEGACY_KAURA_INTRO
+      ? persisted.aboutIntro
+      : seedMatch.aboutIntro;
+  const normalizedAboutIntro =
+    isKauraFlagship && shouldUpgradeV6
+      ? replaceLegacyPropertyLabel(rawAboutIntro)
+      : rawAboutIntro;
+
+  const seedRoomsById = new Map(seedMatch.rooms.map((r) => [r.id, r]));
+  const normalizedRooms =
+    !hasLegacyKauraRoomImages &&
+    Array.isArray(persisted.rooms) &&
+    persisted.rooms.length > 0
+      ? persisted.rooms.map((room) => {
+          const seedRoom = seedRoomsById.get(room.id);
+          const legacyRates = LEGACY_ROOM_RATES_KOBO[room.id] ?? [];
+          const nextRate =
+            isKauraFlagship &&
+            shouldUpgradeV6 &&
+            seedRoom &&
+            legacyRates.includes(room.nightlyRateKobo)
+              ? seedRoom.nightlyRateKobo
+              : room.nightlyRateKobo;
+          return {
+            ...room,
+            nightlyRateKobo: nextRate,
+            imageUrl: room.imageUrl
+              ? upgradeLegacyStayImageUrl(room.imageUrl)
+              : room.imageUrl,
+          };
+        })
+      : seedMatch.rooms;
+
+  const mappedImages =
+    !hasLegacyKauraImages &&
+    Array.isArray(persisted.images) &&
+    persisted.images.length > 0
+      ? persisted.images.map(upgradeLegacyStayImageUrl)
+      : seedMatch.images;
+  const normalizedImages =
+    isKauraFlagship && shouldUpgradeV6
+      ? ensureKitchenInFlagshipCollage(mappedImages)
+      : mappedImages;
+
   return {
     id: persisted.id,
-    slug: persisted.slug ?? seedMatch.slug,
-    title: persisted.title ?? seedMatch.title,
-    subtitle: persisted.subtitle ?? seedMatch.subtitle,
-    category: persisted.category || seedMatch.category || 'Short-Let Duplex',
+    slug: normalizedSlug,
+    title: normalizedTitle,
+    subtitle: normalizedSubtitle,
+    category: normalizedCategory,
     district: persisted.district ?? seedMatch.district,
     estateName: persisted.estateName ?? seedMatch.estateName,
     address:
@@ -417,28 +548,14 @@ function normalizeStayProperty(
       persisted.defaultEnsuiteSizeSqm > 0
         ? persisted.defaultEnsuiteSizeSqm
         : seedMatch.defaultEnsuiteSizeSqm,
-    nightlyRateKobo:
-      typeof persisted.nightlyRateKobo === 'number'
-        ? persisted.nightlyRateKobo
-        : seedMatch.nightlyRateKobo,
-    weeklyRateKobo:
-      typeof persisted.weeklyRateKobo === 'number'
-        ? persisted.weeklyRateKobo
-        : seedMatch.weeklyRateKobo,
-    monthlyRateKobo:
-      typeof persisted.monthlyRateKobo === 'number'
-        ? persisted.monthlyRateKobo
-        : seedMatch.monthlyRateKobo,
+    nightlyRateKobo: normalizedNightly,
+    weeklyRateKobo: normalizedWeekly,
+    monthlyRateKobo: normalizedMonthly,
     cautionDepositKobo:
       typeof persisted.cautionDepositKobo === 'number'
         ? persisted.cautionDepositKobo
         : seedMatch.cautionDepositKobo,
-    aboutIntro:
-      persisted.aboutIntro &&
-      persisted.aboutIntro.trim().length > 0 &&
-      persisted.aboutIntro.trim() !== LEGACY_KAURA_INTRO
-        ? persisted.aboutIntro
-        : seedMatch.aboutIntro,
+    aboutIntro: normalizedAboutIntro,
     ourPromise:
       persisted.ourPromise &&
       persisted.ourPromise.trim().length > 0 &&
@@ -450,27 +567,12 @@ function normalizeStayProperty(
       persisted.amenityGroups.length > 0
         ? persisted.amenityGroups
         : seedMatch.amenityGroups,
-    rooms:
-      !hasLegacyKauraRoomImages &&
-      Array.isArray(persisted.rooms) &&
-      persisted.rooms.length > 0
-        ? persisted.rooms.map((room) => ({
-            ...room,
-            imageUrl: room.imageUrl
-              ? upgradeLegacyStayImageUrl(room.imageUrl)
-              : room.imageUrl,
-          }))
-        : seedMatch.rooms,
+    rooms: normalizedRooms,
     amenities:
       Array.isArray(persisted.amenities) && persisted.amenities.length > 0
         ? persisted.amenities
         : seedMatch.amenities,
-    images:
-      !hasLegacyKauraImages &&
-      Array.isArray(persisted.images) &&
-      persisted.images.length > 0
-        ? persisted.images.map(upgradeLegacyStayImageUrl)
-        : seedMatch.images,
+    images: normalizedImages,
     isFlagship:
       typeof persisted.isFlagship === 'boolean'
         ? persisted.isFlagship
@@ -493,13 +595,18 @@ function upgradePersistedPages(
     return persistedPages;
   }
 
-  // v4 -> v5: preserve admin page copy edits while rewriting retired stay .jpg paths to .webp
-  if (persistedVersion === 4) {
+  // v4/v5 -> v6: preserve admin page copy edits while rewriting retired stay .jpg paths and bungalow copy
+  if (persistedVersion === 4 || persistedVersion === 5) {
     return persistedPages.map((page) => ({
       ...page,
+      heroHeadline: replaceLegacyPropertyLabel(page.heroHeadline),
+      heroDescription: replaceLegacyPropertyLabel(page.heroDescription),
       heroTiles: Array.isArray(page.heroTiles)
         ? page.heroTiles.map((tile) => ({
             ...tile,
+            subtitle: tile.subtitle
+              ? replaceLegacyPropertyLabel(tile.subtitle)
+              : tile.subtitle,
             imageUrl: upgradeLegacyStayImageUrl(tile.imageUrl),
           }))
         : [],
@@ -614,10 +721,20 @@ function hydratePartialCmsState(
       stayCategories:
         Array.isArray(parsed.stayCategories) &&
         parsed.stayCategories.length > 0
-          ? parsed.stayCategories
+          ? parsed.stayCategories.map((cat) =>
+              persistedVersion < 6
+                ? {
+                    ...cat,
+                    name: replaceLegacyPropertyLabel(cat.name),
+                    description: replaceLegacyPropertyLabel(cat.description),
+                  }
+                : cat
+            )
           : initial.stayCategories,
       stayProperties: Array.isArray(parsed.stayProperties)
-        ? parsed.stayProperties.map((p) => normalizeStayProperty(p))
+        ? parsed.stayProperties.map((p) =>
+            normalizeStayProperty(p, persistedVersion)
+          )
         : initial.stayProperties,
       fleetVehicles: Array.isArray(parsed.fleetVehicles)
         ? parsed.fleetVehicles
@@ -627,7 +744,15 @@ function hydratePartialCmsState(
         parsed.connectivityFibreX &&
         Array.isArray(parsed.connectivityFibreX.plans) &&
         parsed.connectivityFibreX.plans.length > 0
-          ? parsed.connectivityFibreX
+          ? persistedVersion < 6
+            ? {
+                ...parsed.connectivityFibreX,
+                plans: parsed.connectivityFibreX.plans.map((pl) => ({
+                  ...pl,
+                  description: replaceLegacyPropertyLabel(pl.description),
+                })),
+              }
+            : parsed.connectivityFibreX
           : structuredClone(DEFAULT_CONNECTIVITY_FIBREX),
     },
     upgraded,

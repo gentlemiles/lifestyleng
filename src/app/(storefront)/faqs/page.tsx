@@ -60,9 +60,9 @@ const FAQ_ITEMS: FaqItem[] = [
     category: 'shortlet',
     categoryLabel: 'Lifestyle Home',
     question:
-      'What are the room specifications, rates, and rental options for the Kaura 4-Bedroom Duplex?',
+      'What are the room specifications, rates, and rental options for the Kaura 4-Bedroom Bungalow?',
     answer:
-      'Our 4-Bedroom Duplex at Prince & Princess Estate, Kaura District, Abuja features 4 rooms all en-suite with 2 double beds and 4 single beds (max 8 persons; no pets allowed). It can be rented per room or as the whole apartment (₦120,000 per night for the whole apartment plus a ₦50,000 refundable caution deposit).',
+      'Our 4-Bedroom Bungalow at Prince & Princess Estate, Kaura District, Abuja features 4 en-suite rooms (max 8 persons; no pets allowed): Deluxe Room 1 (15 sqm, 1 Queen-size bed, ₦65,000/night), Deluxe Room 2 (14 sqm, 1 Queen-size bed, ₦65,000/night), Double Room 1 (14 sqm, 2 Single beds, ₦60,000/night), and Double Room 2 (12 sqm, 2 Single beds, ₦60,000/night). Book individual rooms or the whole bungalow at ₦240,000/night (saving ₦10,000/night vs. booking all 4 rooms separately), plus a ₦50,000 refundable caution deposit.',
   },
   {
     id: 'faq-6',

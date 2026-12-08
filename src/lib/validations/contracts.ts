@@ -133,7 +133,8 @@ export const createPropertyManagementRequestSchema = z.object({
   ownerEmail: z.string().email(),
   ownerPhone: nigerianPhoneSchema,
   propertyType: z.enum([
-    'DUPLEX',
+    'BUNGALOW',
+    'DETACHED_HOUSE',
     'TERRACE',
     'APARTMENT',
     'PENTHOUSE',
@@ -459,7 +460,7 @@ export const cmsUpsertStayPropertySchema = z.object({
   id: z.string().optional(),
   title: z.string().trim().min(3).max(160),
   subtitle: z.string().trim().min(3).max(240),
-  category: z.string().trim().min(2).max(80).default('Short-Let Duplex'),
+  category: z.string().trim().min(2).max(80).default('Short-Let Bungalow'),
   district: z.string().trim().min(2).max(100),
   estateName: z.string().trim().min(2).max(120),
   address: z.string().trim().min(5).max(300),

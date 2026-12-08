@@ -61,6 +61,18 @@ export function StayBookingWidget({
   const activeMonthlyRateKobo = selectedRoom
     ? selectedRoom.nightlyRateKobo * 28
     : property.monthlyRateKobo;
+  const sumOfRoomsNightlyKobo = property.rooms.reduce(
+    (acc, r) => acc + r.nightlyRateKobo,
+    0
+  );
+  const wholePropertySavingsKobo =
+    property.rooms.length > 0 && sumOfRoomsNightlyKobo > property.nightlyRateKobo
+      ? sumOfRoomsNightlyKobo - property.nightlyRateKobo
+      : 0;
+  const unitLabel = property.title.toLowerCase().includes('bungalow')
+    ? 'Whole Bungalow'
+    : 'Whole Apartment';
+
   const maxAllowedGuests = selectedRoom
     ? selectedRoom.occupancy
     : property.maxGuests;
@@ -190,9 +202,16 @@ export function StayBookingWidget({
               {formatKoboToNaira(activeNightlyRateKobo)}
             </span>
             <span className="text-xs text-[#6E6E73]">
-              / night ({selectedRoom ? selectedRoom.name : 'Whole Apartment'})
+              / night ({selectedRoom ? selectedRoom.name : unitLabel})
             </span>
           </div>
+          {!selectedRoom && wholePropertySavingsKobo > 0 ? (
+            <p className="mt-1 text-[11px] font-semibold text-[#047857] tabular-nums">
+              Saves {formatKoboToNaira(wholePropertySavingsKobo)}/night vs.
+              booking all {property.rooms.length} rooms separately (
+              {formatKoboToNaira(sumOfRoomsNightlyKobo)}/night)
+            </p>
+          ) : null}
         </div>
         <span className="shrink-0 rounded-full bg-[#F5F5F7] px-3 py-1 text-xs font-semibold text-[#1D1D1F]">
           Max {maxAllowedGuests} Persons
@@ -224,7 +243,7 @@ export function StayBookingWidget({
                   : 'text-[#6E6E73]'
               }`}
             >
-              Whole Apartment ({property.bedrooms} Rooms)
+              {unitLabel} ({property.bedrooms} Rooms)
             </button>
             <button
               type="button"
@@ -253,7 +272,8 @@ export function StayBookingWidget({
                 {property.rooms.map((rm) => (
                   <option key={rm.id} value={rm.id}>
                     {rm.name} — {formatKoboToNaira(rm.nightlyRateKobo)}/night (
-                    {rm.roomSizeSqm} sqm • {rm.bedType} • Max {rm.occupancy})
+                    {rm.roomSizeSqm} sqm • Ensuite • {rm.bedType} • Max{' '}
+                    {rm.occupancy} persons)
                   </option>
                 ))}
               </select>
@@ -385,7 +405,7 @@ export function StayBookingWidget({
           <div className="flex justify-between text-[#6E6E73]">
             <span>
               {quote.nightsCount} Night(s) •{' '}
-              {selectedRoom ? selectedRoom.name : 'Whole Apartment'}
+              {selectedRoom ? selectedRoom.name : unitLabel}
             </span>
             <span className="font-semibold text-[#1D1D1F] tabular-nums">
               {formatKoboToNaira(quote.staySubtotalKobo)}
@@ -433,7 +453,7 @@ export function StayBookingWidget({
               ? 'Checking Availability...'
               : selectedRoom
                 ? `Reserve ${selectedRoom.name} Online`
-                : 'Reserve Whole Apartment Online'}
+                : `Reserve ${unitLabel} Online`}
           </button>
 
           {whatsappUrl ? (
@@ -465,8 +485,13 @@ export function PropertyMgmtForm() {
   const [district, setDistrict] = useState('Kaura District');
   const [estateName, setEstateName] = useState('Prince & Princess Estate');
   const [propertyType, setPropertyType] = useState<
-    'DUPLEX' | 'TERRACE' | 'APARTMENT' | 'PENTHOUSE' | 'COMMERCIAL_BLOCK'
-  >('DUPLEX');
+    | 'BUNGALOW'
+    | 'DETACHED_HOUSE'
+    | 'TERRACE'
+    | 'APARTMENT'
+    | 'PENTHOUSE'
+    | 'COMMERCIAL_BLOCK'
+  >('BUNGALOW');
   const [bedrooms, setBedrooms] = useState(4);
   const [furnishingStatus, setFurnishingStatus] = useState<
     'FULLY_FURNISHED' | 'SEMI_FURNISHED' | 'UNFURNISHED'
@@ -526,8 +551,8 @@ export function PropertyMgmtForm() {
             Property &amp; Apartment Management Onboarding
           </h3>
           <p className="text-xs text-[#6E6E73]">
-            Partner with Lifestyle Home to manage your Abuja duplex, apartment,
-            or residential block.
+            Partner with Lifestyle Home to manage your Abuja bungalow,
+            apartment, or residential block.
           </p>
         </div>
       </div>
@@ -584,7 +609,8 @@ export function PropertyMgmtForm() {
             }
             className="rounded-[10px] border border-black/[0.1] bg-[#FAFAFC] px-3 py-2.5 text-xs"
           >
-            <option value="DUPLEX">Duplex</option>
+            <option value="BUNGALOW">Bungalow</option>
+            <option value="DETACHED_HOUSE">Detached House</option>
             <option value="TERRACE">Terrace</option>
             <option value="APARTMENT">Apartment</option>
             <option value="PENTHOUSE">Penthouse</option>

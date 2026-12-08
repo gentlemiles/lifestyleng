@@ -134,7 +134,7 @@ export default async function AboutPage() {
             </h2>
             <p className="text-sm text-[#44474E]">
               Short-let and monthly furnished stays anchored by our 4-bedroom
-              duplex in Kaura (available per room or as the whole apartment),
+              bungalow in Kaura (available per room or as the whole bungalow),
               plus property management for Abuja landlords.
             </p>
           </div>

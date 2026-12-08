@@ -758,7 +758,7 @@ export const SEED_MTN_PRODUCTS: ProductCatalogItem[] = [
     title: 'MTN 5G Broadband ODU (ZLT X17U)',
     subtitle: 'Outdoor 5G Receiver + Indoor Wi-Fi Unit + PoE Ethernet Kit (eSIM)',
     description:
-      'Complete MTN 5G Outdoor Unit (ZLT X17U) paired with an indoor Wi-Fi gateway and flat Ethernet cable to pull strong 5G signal into duplexes, villas, and offices.',
+      'Complete MTN 5G Outdoor Unit (ZLT X17U) paired with an indoor Wi-Fi gateway and flat Ethernet cable to pull strong 5G signal into multi-bedroom homes, villas, and offices.',
     basePriceKobo: 3000000, // ₦30,000
     compareAtPriceKobo: null,
     images: [
@@ -769,7 +769,7 @@ export const SEED_MTN_PRODUCTS: ProductCatalogItem[] = [
       Model: 'ZLT X17U Outdoor 5G ODU + IDU',
       SIM: 'Broadband ODU eSIM Kit',
       Cable: 'Includes Flat PoE Ethernet Cable',
-      UseCase: 'Estates, Duplexes & Thick-Walled Buildings',
+      UseCase: 'Estates, Multi-Bedroom Homes & Thick-Walled Buildings',
     },
     connectivityCategory: 'ROUTER_ODU',
     networkGeneration: '5G',
@@ -778,7 +778,7 @@ export const SEED_MTN_PRODUCTS: ProductCatalogItem[] = [
     shortSpecs: [
       'Weatherproof ZLT X17U outdoor 5G receiver + indoor unit',
       'Built-in Broadband ODU eSIM & PoE Ethernet cable included',
-      'Boosts 5G signal inside multi-floor duplexes & compounds',
+      'Boosts 5G signal inside multi-floor homes & compounds',
     ],
     featuredOrder: 5,
     isWuyePickupEligible: true,
@@ -888,11 +888,11 @@ export const SEED_MTN_PRODUCTS: ProductCatalogItem[] = [
 export const SEED_STAY_PROPERTIES: StayPropertyView[] = [
   {
     id: '31111111-1111-4111-8111-111111111101',
-    slug: 'kaura-4-bedroom-luxury-duplex',
-    title: 'The Residence at Prince & Princess — 4-Bedroom Luxury Duplex',
+    slug: 'kaura-4-bedroom-bungalow',
+    title: 'The Residence at Prince & Princess — 4-Bedroom Bungalow',
     subtitle:
-      '4 Rooms All En-Suite (2 Double Beds, 4 Single Beds • Max 8 Persons) • Rent Per Room or Whole Apartment • Kaura District, Abuja',
-    category: 'Short-Let Duplex',
+      '4 Rooms All En-Suite (2 Queen-Size Beds, 4 Single Beds • Max 8 Persons) • Rent Per Room or Whole Bungalow (Save ₦10,000/night) • Kaura District, Abuja',
+    category: 'Short-Let Bungalow',
     district: 'Kaura District, Abuja',
     estateName: 'Prince & Princess Estate',
     address:
@@ -902,12 +902,12 @@ export const SEED_STAY_PROPERTIES: StayPropertyView[] = [
     maxGuests: 8,
     livingRoomSizeSqm: 22,
     defaultEnsuiteSizeSqm: 3,
-    nightlyRateKobo: 12000000, // ₦120,000 / night (Whole 4-Bedroom Apartment)
-    weeklyRateKobo: 78000000, // ₦780,000 / week
-    monthlyRateKobo: 295000000, // ₦2,950,000 / month
+    nightlyRateKobo: 24000000, // ₦240,000 / night (Whole 4-Bedroom Bungalow — saves ₦10,000 vs 4 rooms separately)
+    weeklyRateKobo: 156000000, // ₦1,560,000 / week
+    monthlyRateKobo: 590000000, // ₦5,900,000 / month
     cautionDepositKobo: 5000000, // ₦50,000 refundable caution deposit
     aboutIntro:
-      'Fully furnished 4-bedroom duplex in Prince & Princess Estate, Kaura, available per room or as a whole apartment for families, solo guests, and work trips in Abuja.',
+      'Fully furnished 4-bedroom bungalow in Prince & Princess Estate, Kaura, available per room or as the whole bungalow for families, solo guests, and work trips in Abuja.',
     ourPromise:
       'Clean en-suite rooms, 24/7 solar-backed power, MTN FibreX Wi-Fi, and estate security for a dependable Abuja stay.',
     amenityGroups: [
@@ -979,7 +979,7 @@ export const SEED_STAY_PROPERTIES: StayPropertyView[] = [
         ensuiteSizeSqm: 3,
         bedType: '1 Queen-size bed',
         occupancy: 2,
-        nightlyRateKobo: 5800000, // ₦58,000
+        nightlyRateKobo: 6500000, // ₦65,000
         imageUrl: '/images/stays/prince-and-princess/deluxe-room-1.webp',
         description:
           'Spacious 15 sqm primary suite with a 3 sqm private en-suite bathroom, Queen-size bed, Smart Cable TV, and MTN FibreX Wi-Fi.',
@@ -991,7 +991,7 @@ export const SEED_STAY_PROPERTIES: StayPropertyView[] = [
         ensuiteSizeSqm: 3,
         bedType: '1 Queen-size bed',
         occupancy: 2,
-        nightlyRateKobo: 5500000, // ₦55,000
+        nightlyRateKobo: 6500000, // ₦65,000
         imageUrl: '/images/stays/prince-and-princess/deluxe-room-2.webp',
         description:
           'Bright 14 sqm room with a 3 sqm private en-suite bathroom, Queen-size bed, split A/C, and wall mirror.',
@@ -1003,7 +1003,7 @@ export const SEED_STAY_PROPERTIES: StayPropertyView[] = [
         ensuiteSizeSqm: 3,
         bedType: '2 Single beds',
         occupancy: 2,
-        nightlyRateKobo: 5500000, // ₦55,000
+        nightlyRateKobo: 6000000, // ₦60,000
         imageUrl: '/images/stays/prince-and-princess/double-room-1.webp',
         description:
           'Well-appointed 14 sqm twin room with 2 single beds and a 3 sqm private en-suite bathroom.',
@@ -1015,15 +1015,15 @@ export const SEED_STAY_PROPERTIES: StayPropertyView[] = [
         ensuiteSizeSqm: 3,
         bedType: '2 Single beds',
         occupancy: 2,
-        nightlyRateKobo: 5000000, // ₦50,000
+        nightlyRateKobo: 6000000, // ₦60,000
         imageUrl: '/images/stays/prince-and-princess/double-room-2.webp',
         description:
-          'Cosy 12 sqm twin room featuring 2 single beds and a 3 sqm private en-suite bathroom.',
+          'Comfortable 12 sqm twin room featuring 2 single beds and a 3 sqm private en-suite bathroom.',
       },
     ],
     amenities: [
-      '4 Rooms All En-Suite (2 Double Beds & 4 Single Beds • Max 8 Persons)',
-      'Flexible Rental: Can Be Rented Per Room or Whole Apartment',
+      '4 Rooms All En-Suite (2 Queen-Size Beds & 4 Single Beds • Max 8 Persons)',
+      'Flexible Rental: Rent Per Room or Whole 4-Bedroom Bungalow (Save ₦10,000/night)',
       'No Pets Allowed',
       '24/7 Electricity Supported by Solar Panels & Battery Backup',
       'Fast MTN FibreX Wi-Fi & Smart Cable TV (Netflix & YouTube)',
@@ -1036,9 +1036,9 @@ export const SEED_STAY_PROPERTIES: StayPropertyView[] = [
       '/images/stays/prince-and-princess/living-room-hero.webp',
       '/images/stays/prince-and-princess/living-room-ayo-and-lounge.webp',
       '/images/stays/prince-and-princess/deluxe-room-1.webp',
+      '/images/stays/prince-and-princess/equipped-kitchen.webp',
       '/images/stays/prince-and-princess/dining-and-coffee-bar.webp',
       '/images/stays/prince-and-princess/table-soccer-recreation.webp',
-      '/images/stays/prince-and-princess/equipped-kitchen.webp',
       '/images/stays/prince-and-princess/ensuite-bathroom.webp',
       '/images/stays/prince-and-princess/exterior-front.webp',
     ],

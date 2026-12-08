@@ -677,7 +677,7 @@ export async function upsertStayPropertyCmsAction(
     slug,
     title: input.title,
     subtitle: input.subtitle,
-    category: input.category || existing?.category || 'Short-Let Duplex',
+    category: input.category || existing?.category || 'Short-Let Bungalow',
     district: input.district,
     estateName: input.estateName,
     address: input.address,

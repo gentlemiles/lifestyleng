@@ -30,6 +30,7 @@ import {
 import { useCart } from '@/components/commerce/cart-context';
 import { ShareButton } from '@/components/shared/share-button';
 import { QuickViewModal } from '@/components/storefront/quick-view-modal';
+import { DirectOrderContact } from '@/components/commerce/direct-order-contact';
 import { useQuickViewSync } from '@/hooks/use-quick-view-sync';
 
 type DeviceFilterKey =
@@ -329,7 +330,6 @@ function ConnectivityDeviceCard({
             <span>Request Quote on WhatsApp</span>
           </a>
         ) : (
-          <div className="space-y-2">
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
@@ -350,18 +350,14 @@ function ConnectivityDeviceCard({
                 <span>Buy Now</span>
               </button>
             </div>
-            <a
-              href={whatsappOrderUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={(e) => e.stopPropagation()}
-              className="flex w-full items-center justify-center gap-1.5 rounded-full bg-[#ECFDF5] px-4 py-2 text-xs font-semibold text-[#047857] transition hover:bg-[#D1FAE5]"
-            >
-              <MessageCircle className="h-3.5 w-3.5" />
-              <span>Order via WhatsApp</span>
-            </a>
-          </div>
         )}
+        <DirectOrderContact
+          itemTitle={device.title}
+          priceLabel={formattedPrice}
+          canonicalPath={canonicalPath}
+          division="MTN_SERVICES"
+          variant="compact"
+        />
       </div>
     </article>
   );
@@ -432,7 +428,6 @@ export function ConnectivityHubClient({
 
   return (
     <div className="space-y-14">
-      {/* Above-the-Fold Hero: Spotlight MTN 5G Routers & Pocket MiFis First */}
       <section className="rounded-[28px] border border-black/[0.06] bg-white p-6 sm:p-10 lg:p-12 shadow-xs">
         <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-6">
@@ -539,6 +534,13 @@ export function ConnectivityHubClient({
                       Quick View →
                     </span>
                   </div>
+                  <DirectOrderContact
+                    itemTitle={item.title}
+                    priceLabel={priceLabel}
+                    canonicalPath={getConnectivityDevicePath(item.slug)}
+                    division="MTN_SERVICES"
+                    variant="compact"
+                  />
                 </div>
               );
             })}
@@ -546,7 +548,6 @@ export function ConnectivityHubClient({
         </div>
       </section>
 
-      {/* Primary Purchasable Hardware Catalog */}
       <section id="mtn-devices" className="space-y-6 scroll-mt-24">
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div>

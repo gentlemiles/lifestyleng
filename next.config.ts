@@ -23,7 +23,12 @@ const nextConfig: NextConfig = {
       {
         source: '/mtn-fibrex',
         destination: '/mtn-services/fibrex',
-        permanent: true, // HTTP 308 Permanent Redirect per AGENTS.md Section 3
+        permanent: true,
+      },
+      {
+        source: '/stays/kaura-4-bedroom-luxury-duplex',
+        destination: '/stays/kaura-4-bedroom-bungalow',
+        permanent: true,
       },
     ];
   },

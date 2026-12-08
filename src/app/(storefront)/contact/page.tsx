@@ -28,7 +28,7 @@ const PHYSICAL_LOCATIONS = [
   },
   {
     district: 'Kaura District',
-    title: 'Lifestyle Home — Kaura Duplex',
+    title: 'Lifestyle Home — Kaura 4-Bedroom Bungalow',
     address:
       'House 43, 1st Crescent, Off Drive 2, Prince & Princess Estate, First gate, opposite Kaura Market, Kaura District.',
     image: '/images/stays/prince-and-princess/exterior-front.webp',
@@ -92,7 +92,11 @@ export default async function ContactPage() {
                 <img
                   src={loc.image}
                   alt={loc.title}
-                  className="h-full w-full object-cover"
+                  className={`h-full w-full object-cover ${
+                    loc.image.includes('/stays/')
+                      ? 'brightness-[1.08] contrast-[1.04] saturate-[1.05]'
+                      : ''
+                  }`}
                 />
               </div>
 

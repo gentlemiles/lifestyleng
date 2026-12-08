@@ -1,3 +1,5 @@
+import { buildCanonicalUrl } from '@/lib/share-url';
+
 export const OFFICIAL_WHATSAPP_NUMBERS = {
   PRIMARY: '2348064912969',
   SECONDARY_1: '2349134275487',
@@ -10,12 +12,78 @@ export const OFFICIAL_DISPLAY_PHONES = {
   SECONDARY_2: '+234 812 532 6496',
 } as const;
 
+export function normalizeNigerianPhoneDigits(
+  raw: string | undefined,
+  fallback: string = OFFICIAL_WHATSAPP_NUMBERS.PRIMARY
+): string {
+  const digits = (raw ?? '').replace(/[^\d]/g, '');
+  if (!digits) return fallback;
+  if (digits.startsWith('234') && digits.length >= 13) {
+    return digits.slice(0, 13);
+  }
+  if (digits.startsWith('0') && digits.length === 11) {
+    return `234${digits.slice(1)}`;
+  }
+  if (digits.length === 10) {
+    return `234${digits}`;
+  }
+  return digits.length >= 10 ? digits : fallback;
+}
+
+export function getPrimaryOrderPhoneDigits(
+  envValue: string | undefined = process.env.NEXT_PUBLIC_WHATSAPP_PRIMARY
+): string {
+  return normalizeNigerianPhoneDigits(
+    envValue,
+    OFFICIAL_WHATSAPP_NUMBERS.PRIMARY
+  );
+}
+
+export function formatNigerianLocalPhone(digits: string): string {
+  const clean = normalizeNigerianPhoneDigits(digits);
+  if (clean.startsWith('234') && clean.length === 13) {
+    const local = `0${clean.slice(3)}`;
+    return `${local.slice(0, 4)} ${local.slice(4, 7)} ${local.slice(7)}`;
+  }
+  return `+${clean}`;
+}
+
+export function buildTelHref(digits: string): string {
+  const clean = normalizeNigerianPhoneDigits(digits);
+  return `tel:+${clean}`;
+}
+
 export function buildWhatsAppUrl(
   message: string,
-  phone: string = OFFICIAL_WHATSAPP_NUMBERS.PRIMARY
+  phone: string = getPrimaryOrderPhoneDigits()
 ): string {
-  const cleanPhone = phone.replace(/[^\d]/g, '');
+  const cleanPhone = normalizeNigerianPhoneDigits(phone);
   return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
+}
+
+export function buildDirectOrderWhatsAppUrl(params: {
+  itemTitle: string;
+  priceLabel: string;
+  canonicalPath: string;
+  variantLabel?: string;
+  division?: 'FASHION_BOUTIQUE' | 'MTN_SERVICES';
+  phoneDigits?: string;
+}): string {
+  const desk =
+    params.division === 'MTN_SERVICES'
+      ? 'Lifestyle Connectivity'
+      : 'Lifestyle Collections';
+  const lines = [
+    `Hello ${desk}, I would like to place an order:`,
+    `• Item: ${params.itemTitle}`,
+    ...(params.variantLabel ? [`• Option: ${params.variantLabel}`] : []),
+    `• Price: ${params.priceLabel}`,
+    `• Link: ${buildCanonicalUrl(params.canonicalPath)}`,
+  ];
+  return buildWhatsAppUrl(
+    lines.join('\n'),
+    params.phoneDigits ?? getPrimaryOrderPhoneDigits()
+  );
 }
 
 export const WhatsAppTemplates = {
