@@ -171,11 +171,12 @@ export default async function HomePage() {
                             : ''
                         }`}
                       />
-                      <div className="absolute bottom-2.5 left-2.5 right-2.5 rounded-xl bg-white/92 px-3 py-2 backdrop-blur-md shadow-xs ring-1 ring-black/[0.06]">
-                        <span className="block font-display text-xs font-bold leading-snug text-[#1B1B1D] sm:text-sm">
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent transition-opacity duration-300 group-hover:from-black/80" />
+                      <div className="absolute inset-x-0 bottom-0 p-4">
+                        <span className="block font-display text-sm font-bold leading-snug text-white">
                           {tile.label}
                         </span>
-                        <span className="mt-0.5 block truncate text-[11px] leading-snug text-[#44474E]">
+                        <span className="mt-0.5 block text-[11px] leading-snug text-white/80">
                           {tile.subtitle || fallbackSubtitle}
                         </span>
                       </div>
