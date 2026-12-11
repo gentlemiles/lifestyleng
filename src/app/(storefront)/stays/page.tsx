@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { BedDouble, MapPin, Users } from 'lucide-react';
 import {
+  getFleetVehiclesCatalog,
+  getStayCarBundleOffer,
   getStayCategoriesCatalog,
   getStayPropertiesCatalog,
   getStorefrontPageConfig,
@@ -21,11 +23,25 @@ export const metadata: Metadata = {
     'Book our 4-Bedroom Bungalow at House 43, 1st Crescent, Off Drive 2, Prince & Princess Estate, First gate, opposite Kaura Market, Kaura District, Abuja — rent individual rooms from ₦60,000/night or the whole bungalow at ₦240,000/night.',
 };
 
-export default async function StaysHubPage() {
-  const [properties, stayCategories, pageConfig] = await Promise.all([
+export default async function StaysHubPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ checkIn?: string; checkOut?: string }>;
+}) {
+  const [
+    sp,
+    properties,
+    stayCategories,
+    pageConfig,
+    fleetVehicles,
+    bundleOffer,
+  ] = await Promise.all([
+    searchParams,
     getStayPropertiesCatalog(),
     getStayCategoriesCatalog(),
     getStorefrontPageConfig('/stays'),
+    getFleetVehiclesCatalog(),
+    getStayCarBundleOffer(),
   ]);
   const flagship = properties.find((p) => p.isFlagship) ?? properties[0];
 
@@ -99,7 +115,15 @@ export default async function StaysHubPage() {
 
       <CmsCustomSections sections={pageConfig.customSections} />
 
-      {flagship ? <ApartmentDetailSection property={flagship} /> : null}
+      {flagship ? (
+        <ApartmentDetailSection
+          property={flagship}
+          fleetVehicles={fleetVehicles}
+          bundleOffer={bundleOffer}
+          initialCheckIn={sp.checkIn}
+          initialCheckOut={sp.checkOut}
+        />
+      ) : null}
 
       <StaysCatalogGrid properties={properties} categories={stayCategories} />
 

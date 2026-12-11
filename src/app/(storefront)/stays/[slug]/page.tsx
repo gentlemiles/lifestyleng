@@ -2,7 +2,11 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { MapPin } from 'lucide-react';
-import { getStayPropertyBySlug } from '@/server/queries/catalog';
+import {
+  getFleetVehiclesCatalog,
+  getStayCarBundleOffer,
+  getStayPropertyBySlug,
+} from '@/server/queries/catalog';
 import { formatKoboToNaira } from '@/lib/money';
 import { buildEntityMetadata } from '@/lib/seo-metadata';
 import { getStayPropertyPath } from '@/lib/share-url';
@@ -43,10 +47,17 @@ export async function generateMetadata({
 
 export default async function StayPropertyDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ checkIn?: string; checkOut?: string }>;
 }) {
-  const { slug } = await params;
+  const [{ slug }, sp, fleetVehicles, bundleOffer] = await Promise.all([
+    params,
+    searchParams,
+    getFleetVehiclesCatalog(),
+    getStayCarBundleOffer(),
+  ]);
   const property = await getStayPropertyBySlug(slug);
 
   if (!property) {
@@ -86,7 +97,13 @@ export default async function StayPropertyDetailPage({
         />
       </div>
 
-      <ApartmentDetailSection property={property} />
+      <ApartmentDetailSection
+        property={property}
+        fleetVehicles={fleetVehicles}
+        bundleOffer={bundleOffer}
+        initialCheckIn={sp.checkIn}
+        initialCheckOut={sp.checkOut}
+      />
     </div>
   );
 }

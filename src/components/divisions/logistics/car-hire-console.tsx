@@ -9,9 +9,22 @@ import {
   MessageCircle,
   Users,
   Briefcase,
+  Sparkles,
+  Home,
+  ChevronRight,
 } from 'lucide-react';
-import type { CarHireServiceType, FleetVehicleView } from '@/types';
+import type {
+  CarHireServiceType,
+  FleetVehicleView,
+  StayCarBundleOfferConfig,
+} from '@/types';
 import { formatKoboToNaira } from '@/lib/money';
+import {
+  addDaysIso,
+  calculateCarBundleEstimate,
+  diffDaysIso,
+  isIsoDateString,
+} from '@/lib/stay-availability';
 import { evaluateCarHireLeadTime } from '@/lib/utils';
 import { getFleetVehiclePath } from '@/lib/share-url';
 import { ShareButton } from '@/components/shared/share-button';
@@ -30,38 +43,75 @@ function formatLocalDateTimeInput(date: Date): string {
 interface CarHireConsoleProps {
   vehicles: ReadonlyArray<FleetVehicleView>;
   initialVehicleId?: string;
+  initialServiceType?: CarHireServiceType;
+  initialPickupDate?: string;
+  initialReturnDate?: string;
+  isStayBundle?: boolean;
+  bundleOffer?: StayCarBundleOfferConfig;
   hideVehicleGrid?: boolean;
+  hideStayCrossLink?: boolean;
 }
 
 export function CarHireConsole({
   vehicles,
   initialVehicleId,
+  initialServiceType,
+  initialPickupDate,
+  initialReturnDate,
+  isStayBundle = false,
+  bundleOffer,
   hideVehicleGrid = false,
+  hideStayCrossLink = false,
 }: CarHireConsoleProps) {
-  const [serviceType, setServiceType] =
-    useState<CarHireServiceType>('INTRA_CITY_HIRE');
+  const validPickupDate =
+    initialPickupDate && isIsoDateString(initialPickupDate)
+      ? initialPickupDate
+      : '';
+  const validReturnDate =
+    initialReturnDate &&
+    isIsoDateString(initialReturnDate) &&
+    (!validPickupDate || initialReturnDate > validPickupDate)
+      ? initialReturnDate
+      : '';
+  const computedBundleDays =
+    validPickupDate && validReturnDate
+      ? Math.max(1, Math.min(30, diffDaysIso(validPickupDate, validReturnDate)))
+      : 1;
+
+  const [serviceType, setServiceType] = useState<CarHireServiceType>(
+    initialServiceType ?? 'INTRA_CITY_HIRE'
+  );
   const [selectedVehicleId, setSelectedVehicleId] = useState(
     initialVehicleId || vehicles[0]?.id || ''
   );
   const [durationMode, setDurationMode] = useState<
     'HOURLY' | 'DAILY' | 'FIXED_TRANSFER'
-  >('DAILY');
-  const [hoursOrDays, setHoursOrDays] = useState(1);
+  >(initialServiceType === 'AIRPORT_TRANSFER' ? 'FIXED_TRANSFER' : 'DAILY');
+  const [hoursOrDays, setHoursOrDays] = useState(computedBundleDays);
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [pickupLocation, setPickupLocation] = useState(
-    'Suite 83, H&A Plaza, Wuye, Abuja'
+    initialServiceType === 'AIRPORT_TRANSFER'
+      ? 'Nnamdi Azikiwe International Airport (ABV), Abuja'
+      : isStayBundle
+        ? 'House 43, Prince & Princess Estate, Kaura, Abuja'
+        : 'Suite 83, H&A Plaza, Wuye, Abuja'
   );
   const [destinationLocation, setDestinationLocation] = useState(
-    'Maitama, Abuja'
+    initialServiceType === 'AIRPORT_TRANSFER' && isStayBundle
+      ? 'House 43, Prince & Princess Estate, Kaura, Abuja'
+      : 'Maitama, Abuja'
   );
   const [destinationState, setDestinationState] = useState('FCT - Abuja');
-  // Initialized empty on SSR to prevent hydration mismatch from Date.now()
-  const [pickupTimestamp, setPickupTimestamp] = useState('');
+  const [pickupTimestamp, setPickupTimestamp] = useState(
+    validPickupDate ? `${validPickupDate}T12:00` : ''
+  );
   const [flightNumber, setFlightNumber] = useState('');
   const [result, setResult] = useState<{
     bookingReference: string;
     isUnderTwoHoursNotice: boolean;
+    finalEstimatedTotalKobo: number;
+    bundleDiscountLabel: string | null;
     whatsappBookUrl: string;
   } | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -69,7 +119,9 @@ export function CarHireConsole({
 
   useEffect(() => {
     const fourHoursAhead = new Date(Date.now() + 4 * 60 * 60 * 1000);
-    setPickupTimestamp((prev) => prev || formatLocalDateTimeInput(fourHoursAhead));
+    setPickupTimestamp(
+      (prev) => prev || formatLocalDateTimeInput(fourHoursAhead)
+    );
   }, []);
 
   useEffect(() => {
@@ -90,6 +142,36 @@ export function CarHireConsole({
   const leadEval = isValidPickupDate
     ? evaluateCarHireLeadTime(parsedPickupDate)
     : null;
+
+  const baseRateKobo = !selectedVehicle
+    ? 0
+    : serviceType === 'AIRPORT_TRANSFER'
+      ? selectedVehicle.airportTransferRateKobo
+      : serviceType === 'INTER_STATE_CHARTER'
+        ? selectedVehicle.interStateDailyRateKobo * Math.max(1, hoursOrDays)
+        : durationMode === 'HOURLY'
+          ? selectedVehicle.hourlyRateKobo * Math.max(1, hoursOrDays)
+          : selectedVehicle.dailyIntraCityRateKobo * Math.max(1, hoursOrDays);
+
+  const bundleEstimate =
+    isStayBundle && bundleOffer?.enabled
+      ? calculateCarBundleEstimate({
+          baseTotalKobo: baseRateKobo,
+          bundle: bundleOffer,
+        })
+      : null;
+
+  const pickupDateOnly =
+    pickupTimestamp.length >= 10 && isIsoDateString(pickupTimestamp.slice(0, 10))
+      ? pickupTimestamp.slice(0, 10)
+      : validPickupDate;
+  const reciprocalCheckOut =
+    validReturnDate ||
+    (pickupDateOnly ? addDaysIso(pickupDateOnly, Math.max(1, hoursOrDays)) : '');
+  const staysCrossParams = new URLSearchParams({
+    ...(pickupDateOnly ? { checkIn: pickupDateOnly } : {}),
+    ...(reciprocalCheckOut ? { checkOut: reciprocalCheckOut } : {}),
+  });
 
   function handleServiceTypeChange(nextType: CarHireServiceType) {
     setServiceType(nextType);
@@ -130,8 +212,12 @@ export function CarHireConsole({
             ? destinationState
             : 'FCT - Abuja',
         pickupTimestamp: parsedPickupDate.toISOString(),
+        returnDate: validReturnDate || undefined,
         flightNumber:
           serviceType === 'AIRPORT_TRANSFER' ? flightNumber : undefined,
+        isStayBundle: Boolean(isStayBundle),
+        linkedStayCheckIn: validPickupDate || undefined,
+        linkedStayCheckOut: validReturnDate || undefined,
       });
 
       if (res.error) {
@@ -286,6 +372,26 @@ export function CarHireConsole({
           </div>
         </div>
 
+        {bundleEstimate ? (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-[#ECFDF5] px-4 py-3 text-xs text-[#047857]">
+            <div className="flex items-center gap-2 font-semibold">
+              <Sparkles className="h-4 w-4 shrink-0" />
+              <span>
+                {bundleEstimate.badgeText} applied for your Lifestyle Home stay
+                {validPickupDate && validReturnDate
+                  ? ` (${validPickupDate} → ${validReturnDate})`
+                  : ''}
+              </span>
+            </div>
+            <span className="font-bold tabular-nums text-[#1B1B1D]">
+              Est. {formatKoboToNaira(bundleEstimate.finalTotalKobo)}
+              {bundleEstimate.discountKobo > 0
+                ? ` (saves ${formatKoboToNaira(bundleEstimate.discountKobo)})`
+                : ''}
+            </span>
+          </div>
+        ) : null}
+
         {leadEval?.isUnderTwoHoursNotice ? (
           <div
             role="status"
@@ -425,12 +531,42 @@ export function CarHireConsole({
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 rounded-full bg-[#001026] px-5 py-3.5 text-xs font-semibold text-white"
               >
-                Ref {result.bookingReference} • Open WhatsApp Chat
+                Ref {result.bookingReference} • Est.{' '}
+                {formatKoboToNaira(result.finalEstimatedTotalKobo)} • Open
+                WhatsApp
               </a>
             ) : null}
           </div>
         </form>
       </div>
+
+      {!hideStayCrossLink ? (
+        <Link
+          href={
+            staysCrossParams.toString()
+              ? `/stays?${staysCrossParams.toString()}`
+              : '/stays'
+          }
+          className="group flex items-center justify-between gap-3 rounded-2xl border border-black/[0.08] bg-white px-5 py-4 transition hover:bg-[#FAFAFC]"
+        >
+          <span className="flex items-center gap-3.5">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F5F5F7] text-[#001026]">
+              <Home className="h-4.5 w-4.5" />
+            </span>
+            <span>
+              <span className="block font-display text-sm font-bold text-[#1B1B1D]">
+                Need a place to stay in Abuja?
+              </span>
+              <span className="mt-0.5 block text-xs text-[#44474E]">
+                Book individual en-suite rooms from ₦60,000/night or our whole
+                4-bedroom Kaura bungalow (₦240,000/night)
+                {pickupDateOnly ? ` — carries ${pickupDateOnly} forward` : ''}.
+              </span>
+            </span>
+          </span>
+          <ChevronRight className="h-4 w-4 shrink-0 text-[#74777F] transition-transform group-hover:translate-x-0.5 group-hover:text-[#1B1B1D]" />
+        </Link>
+      ) : null}
     </div>
   );
 }

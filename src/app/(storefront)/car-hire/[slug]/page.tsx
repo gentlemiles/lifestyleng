@@ -5,6 +5,7 @@ import { Briefcase, MessageCircle, ShieldCheck, Users } from 'lucide-react';
 import {
   getFleetVehicleBySlug,
   getFleetVehiclesCatalog,
+  getStayCarBundleOffer,
 } from '@/server/queries/catalog';
 import { formatKoboToNaira } from '@/lib/money';
 import { buildEntityMetadata } from '@/lib/seo-metadata';
@@ -51,14 +52,24 @@ export async function generateMetadata({
 
 export default async function FleetVehicleDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{
+    pickupDate?: string;
+    returnDate?: string;
+    from?: string;
+    bundle?: string;
+  }>;
 }) {
-  const { slug } = await params;
-  const [vehicle, allVehicles] = await Promise.all([
-    getFleetVehicleBySlug(slug),
+  const [{ slug }, sp, allVehicles, bundleOffer] = await Promise.all([
+    params,
+    searchParams,
     getFleetVehiclesCatalog(),
+    getStayCarBundleOffer(),
   ]);
+  const vehicle = await getFleetVehicleBySlug(slug);
+  const isStayBundle = sp.bundle === '1' || sp.from === 'stays';
 
   if (!vehicle) {
     notFound();
@@ -186,6 +197,10 @@ export default async function FleetVehicleDetailPage({
         <CarHireConsole
           vehicles={allVehicles}
           initialVehicleId={vehicle.id}
+          initialPickupDate={sp.pickupDate}
+          initialReturnDate={sp.returnDate}
+          isStayBundle={isStayBundle}
+          bundleOffer={bundleOffer}
           hideVehicleGrid
         />
       </section>

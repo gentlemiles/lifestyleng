@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { env } from '@/env';
+import { confirmStayPaymentByReference } from '@/server/services/booking-service';
 import { processIdempotentPaymentWebhook } from '@/server/services/payment-reconciler';
 
 export const dynamic = 'force-dynamic';
@@ -40,14 +41,24 @@ export async function POST(req: Request): Promise<NextResponse> {
   const event = JSON.parse(rawBody) as PaystackWebhookPayload;
 
   if (event.event === 'charge.success') {
-    await processIdempotentPaymentWebhook({
-      provider: 'PAYSTACK',
-      providerEventId: String(event.data.id),
-      eventType: event.event,
-      reference: String(event.data.reference),
-      amountPaidKobo: Number(event.data.amount),
-      rawPayload: event,
+    const reference = String(event.data.reference);
+    const amountPaidKobo = Number(event.data.amount);
+
+    const stayOutcome = await confirmStayPaymentByReference({
+      reference,
+      amountPaidKobo,
     });
+
+    if (!stayOutcome.found) {
+      await processIdempotentPaymentWebhook({
+        provider: 'PAYSTACK',
+        providerEventId: String(event.data.id),
+        eventType: event.event,
+        reference,
+        amountPaidKobo,
+        rawPayload: event,
+      });
+    }
   }
 
   return NextResponse.json({ received: true }, { status: 200 });

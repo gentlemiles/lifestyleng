@@ -149,7 +149,111 @@ export interface StayPropertyView {
   amenities: string[];
   images: string[];
   isFlagship: boolean;
-  blockedDates: { startDate: string; endDate: string; reason: string }[];
+  blockedDates: {
+    id?: string;
+    unitId?: string;
+    startDate: string;
+    endDate: string;
+    reason: string;
+    note?: string;
+  }[];
+}
+
+export type StayBookingStatus =
+  | 'pending_payment'
+  | 'pending_approval'
+  | 'approved'
+  | 'cancelled'
+  | 'expired';
+
+export type StayBlockReasonCode = 'booked' | 'held' | 'blocked';
+
+export interface StayBookingRecord {
+  id: string;
+  bookingReference: string;
+  propertyId: string;
+  propertyTitle: string;
+  unitId: string;
+  unitLabel: string;
+  guestName: string;
+  guestEmail: string;
+  guestPhone: string;
+  bookingMode: StayBookingMode;
+  checkInDate: string;
+  checkOutDate: string;
+  nightsCount: number;
+  guestsCount: number;
+  staySubtotalKobo: number;
+  cautionDepositKobo: number;
+  totalAmountKobo: number;
+  status: StayBookingStatus;
+  paymentProvider: 'WHATSAPP_INQUIRY' | 'PAYSTACK';
+  paymentReference?: string | null;
+  holdExpiresAt?: string | null;
+  specialRequests?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface StayManualBlockRecord {
+  id: string;
+  propertyId: string;
+  unitId: string;
+  unitLabel: string;
+  startDate: string;
+  endDate: string;
+  note: string;
+  createdAt: string;
+}
+
+export type StayCarBundleDiscountType =
+  | 'label_only'
+  | 'percentage'
+  | 'fixed_ngn';
+
+export interface StayCarBundleOfferConfig {
+  enabled: boolean;
+  badgeLabel: string;
+  headline: string;
+  subtext: string;
+  discountType: StayCarBundleDiscountType;
+  discountValue: number;
+}
+
+export type CarHireBookingStatus =
+  | 'pending_approval'
+  | 'approved'
+  | 'cancelled';
+
+export interface CarHireBookingRecord {
+  id: string;
+  bookingReference: string;
+  vehicleId: string;
+  vehicleName: string;
+  customerName: string;
+  customerPhone: string;
+  customerEmail?: string | null;
+  serviceType: CarHireServiceType;
+  durationMode: 'HOURLY' | 'DAILY' | 'FIXED_TRANSFER';
+  hoursOrDays: number;
+  pickupLocation: string;
+  destinationLocation: string;
+  destinationState: string;
+  pickupTimestamp: string;
+  returnDate?: string | null;
+  flightNumber?: string | null;
+  isUnderTwoHoursNotice: boolean;
+  estimatedTotalKobo: number;
+  bundleDiscountKobo: number;
+  finalEstimatedTotalKobo: number;
+  isStayBundle: boolean;
+  linkedStayCheckIn?: string | null;
+  linkedStayCheckOut?: string | null;
+  bundleDiscountLabel?: string | null;
+  status: CarHireBookingStatus;
+  notes?: string | null;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface FleetVehicleView {

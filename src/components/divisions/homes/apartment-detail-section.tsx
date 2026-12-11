@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Bath,
   BedDouble,
+  Calendar,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -12,9 +13,21 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import type { StayPropertyView } from '@/types';
+import type {
+  FleetVehicleView,
+  StayCarBundleOfferConfig,
+  StayPropertyView,
+} from '@/types';
 import { formatKoboToNaira } from '@/lib/money';
+import {
+  addDaysIso,
+  DEFAULT_STAY_CAR_BUNDLE,
+  getTodayLagosIso,
+  isIsoDateString,
+} from '@/lib/stay-availability';
 import { StayBookingWidget } from './stay-booking-widget';
+import { StayCarBundleStrip } from './stay-car-bundle-strip';
+import { StayCarHireDrawer } from './stay-car-hire-drawer';
 
 const STAY_PHOTO_CLASS =
   'h-full w-full object-cover brightness-[1.08] contrast-[1.04] saturate-[1.05]';
@@ -44,11 +57,41 @@ function getStayPhotoLabel(url: string, index: number): string {
 
 export function ApartmentDetailSection({
   property,
+  fleetVehicles = [],
+  bundleOffer = DEFAULT_STAY_CAR_BUNDLE,
+  initialCheckIn,
+  initialCheckOut,
 }: {
   property: StayPropertyView;
+  fleetVehicles?: ReadonlyArray<FleetVehicleView>;
+  bundleOffer?: StayCarBundleOfferConfig;
+  initialCheckIn?: string;
+  initialCheckOut?: string;
 }) {
+  const defaultIn = useMemo(() => addDaysIso(getTodayLagosIso(), 2), []);
+  const defaultOut = useMemo(() => addDaysIso(getTodayLagosIso(), 5), []);
+
   const [selectedRoomId, setSelectedRoomId] = useState<string | null>(null);
+  const [checkInDate, setCheckInDate] = useState(
+    initialCheckIn && isIsoDateString(initialCheckIn)
+      ? initialCheckIn
+      : defaultIn
+  );
+  const [checkOutDate, setCheckOutDate] = useState(
+    initialCheckOut &&
+      isIsoDateString(initialCheckOut) &&
+      initialCheckOut >
+        (initialCheckIn && isIsoDateString(initialCheckIn)
+          ? initialCheckIn
+          : defaultIn)
+      ? initialCheckOut
+      : defaultOut
+  );
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [carDrawerState, setCarDrawerState] = useState<{
+    open: boolean;
+    mode: 'AIRPORT_TRANSFER' | 'INTRA_CITY_HIRE';
+  }>({ open: false, mode: 'AIRPORT_TRANSFER' });
 
   const gallery = property.images.filter(Boolean);
   const heroImage = gallery[0] ?? '';
@@ -86,7 +129,99 @@ export function ApartmentDetailSection({
   }, [lightboxIndex, gallery.length]);
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-8">
+      <div className="rounded-2xl border border-black/[0.08] bg-white p-3.5 shadow-[var(--shadow-rest)] space-y-3">
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-12 lg:items-end">
+          <label className="block lg:col-span-3">
+            <span className="flex items-center gap-1 text-[11px] font-semibold text-[#6E6E73]">
+              <Calendar className="h-3 w-3 text-[#006A6A]" />
+              Check-In
+            </span>
+            <input
+              type="date"
+              value={checkInDate}
+              onChange={(e) => {
+                const nextIn = e.target.value;
+                setCheckInDate(nextIn);
+                if (isIsoDateString(nextIn) && nextIn >= checkOutDate) {
+                  setCheckOutDate(addDaysIso(nextIn, 1));
+                }
+              }}
+              className="mt-1 h-10 w-full rounded-xl border border-black/[0.1] bg-[#FAFAFC] px-3 text-xs font-medium text-[#1B1B1D]"
+            />
+          </label>
+
+          <label className="block lg:col-span-3">
+            <span className="flex items-center gap-1 text-[11px] font-semibold text-[#6E6E73]">
+              <Calendar className="h-3 w-3 text-[#006A6A]" />
+              Check-Out
+            </span>
+            <input
+              type="date"
+              value={checkOutDate}
+              onChange={(e) => setCheckOutDate(e.target.value)}
+              className="mt-1 h-10 w-full rounded-xl border border-black/[0.1] bg-[#FAFAFC] px-3 text-xs font-medium text-[#1B1B1D]"
+            />
+          </label>
+
+          <label className="block lg:col-span-4">
+            <span className="block text-[11px] font-semibold text-[#6E6E73]">
+              Unit Selection
+            </span>
+            <select
+              aria-label="Choose whole bungalow or room"
+              value={selectedRoomId ?? 'WHOLE'}
+              onChange={(e) =>
+                setSelectedRoomId(
+                  e.target.value === 'WHOLE' ? null : e.target.value
+                )
+              }
+              className="mt-1 h-10 w-full rounded-xl border border-black/[0.1] bg-[#FAFAFC] px-3 text-xs font-semibold text-[#1B1B1D]"
+            >
+              <option value="WHOLE">
+                {unitLabel} ({formatKoboToNaira(property.nightlyRateKobo)}/night)
+              </option>
+              {property.rooms.map((rm) => (
+                <option key={rm.id} value={rm.id}>
+                  {rm.name} ({formatKoboToNaira(rm.nightlyRateKobo)}/night)
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <a
+            href="#stay-booking-widget"
+            className="inline-flex h-10 items-center justify-center rounded-full bg-[#001026] px-5 text-xs font-semibold text-white transition hover:bg-[#0B2545] lg:col-span-2"
+          >
+            Check &amp; Book
+          </a>
+        </div>
+
+        <nav
+          aria-label="Apartment sections"
+          className="flex flex-wrap items-center gap-1.5 border-t border-black/[0.06] pt-2.5 text-xs"
+        >
+          <a
+            href="#rooms-and-prices"
+            className="rounded-full bg-[#F5F5F7] px-3.5 py-1.5 font-semibold text-[#1B1B1D] hover:bg-[#EAE7EA]"
+          >
+            Rooms &amp; prices
+          </a>
+          <a
+            href="#stay-amenities"
+            className="rounded-full bg-[#F5F5F7] px-3.5 py-1.5 font-semibold text-[#1B1B1D] hover:bg-[#EAE7EA]"
+          >
+            Amenities
+          </a>
+          <a
+            href="#location-car-hire"
+            className="rounded-full bg-[#F5F5F7] px-3.5 py-1.5 font-semibold text-[#1B1B1D] hover:bg-[#EAE7EA]"
+          >
+            Location &amp; Car Hire
+          </a>
+        </nav>
+      </div>
+
       <div className="space-y-2.5">
         <div className="grid h-auto grid-cols-1 gap-2 overflow-hidden rounded-2xl border border-black/[0.06] bg-white lg:h-[460px] lg:grid-cols-4">
           <button
@@ -167,6 +302,14 @@ export function ApartmentDetailSection({
 
       <section className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12">
         <div className="space-y-10 lg:col-span-7">
+          <StayCarBundleStrip
+            bundleOffer={bundleOffer}
+            vehicles={fleetVehicles}
+            checkInDate={checkInDate}
+            checkOutDate={checkOutDate}
+            onOpenDrawer={(mode) => setCarDrawerState({ open: true, mode })}
+          />
+
           <div className="space-y-4 rounded-2xl border border-black/[0.06] bg-white p-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="inline-block rounded-full bg-[#F5F5F7] px-3 py-1 text-xs font-semibold text-[#006A6A]">
@@ -238,7 +381,7 @@ export function ApartmentDetailSection({
           </div>
 
           {property.rooms.length > 0 ? (
-            <div className="space-y-4">
+            <div id="rooms-and-prices" className="scroll-mt-24 space-y-4">
               <div className="flex flex-wrap items-end justify-between gap-2">
                 <div>
                   <h2 className="font-display text-2xl font-bold text-[#1B1B1D]">
@@ -367,6 +510,14 @@ export function ApartmentDetailSection({
             </div>
           ) : null}
 
+          <StayCarBundleStrip
+            bundleOffer={bundleOffer}
+            vehicles={fleetVehicles}
+            checkInDate={checkInDate}
+            checkOutDate={checkOutDate}
+            onOpenDrawer={(mode) => setCarDrawerState({ open: true, mode })}
+          />
+
           <div className="space-y-4 rounded-2xl border border-black/[0.06] bg-white p-6">
             <div>
               <h2 className="font-display text-xl font-bold text-[#1B1B1D]">
@@ -451,7 +602,10 @@ export function ApartmentDetailSection({
             ) : null}
           </div>
 
-          <div className="space-y-6 rounded-2xl border border-black/[0.06] bg-white p-6">
+          <div
+            id="stay-amenities"
+            className="scroll-mt-24 space-y-6 rounded-2xl border border-black/[0.06] bg-white p-6"
+          >
             <div className="space-y-2">
               <h2 className="font-display text-2xl font-bold text-[#1B1B1D]">
                 About the {isBungalow ? 'Bungalow' : 'Apartment'}
@@ -498,6 +652,14 @@ export function ApartmentDetailSection({
             ) : null}
           </div>
 
+          <StayCarBundleStrip
+            bundleOffer={bundleOffer}
+            vehicles={fleetVehicles}
+            checkInDate={checkInDate}
+            checkOutDate={checkOutDate}
+            onOpenDrawer={(mode) => setCarDrawerState({ open: true, mode })}
+          />
+
           <div className="space-y-4 rounded-2xl border border-black/[0.06] bg-white p-6">
             <h2 className="font-display text-base font-bold text-[#1B1B1D]">
               House Rules
@@ -540,9 +702,28 @@ export function ApartmentDetailSection({
             property={property}
             selectedRoomId={selectedRoomId}
             onSelectRoomId={setSelectedRoomId}
+            checkInDate={checkInDate}
+            checkOutDate={checkOutDate}
+            onDatesChange={(nextIn, nextOut) => {
+              setCheckInDate(nextIn);
+              setCheckOutDate(nextOut);
+            }}
+            bundleOffer={bundleOffer}
+            onOpenCarDrawer={(mode) => setCarDrawerState({ open: true, mode })}
           />
         </div>
       </section>
+
+      <StayCarHireDrawer
+        isOpen={carDrawerState.open}
+        onClose={() => setCarDrawerState((prev) => ({ ...prev, open: false }))}
+        initialServiceType={carDrawerState.mode}
+        vehicles={fleetVehicles}
+        bundleOffer={bundleOffer}
+        propertyAddress={property.address}
+        checkInDate={checkInDate}
+        checkOutDate={checkOutDate}
+      />
 
       {lightboxIndex !== null && gallery[lightboxIndex] ? (
         <div

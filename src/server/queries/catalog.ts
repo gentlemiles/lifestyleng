@@ -3,15 +3,20 @@ import {
   readCmsStoreAsync,
 } from '@/server/services/cms-store';
 import type {
+  CarHireBookingRecord,
   CmsCategoryItem,
   CmsPageConfig,
   ConnectivityFibreXConfig,
   FleetVehicleView,
   ProductCatalogItem,
   ProductSubPillar,
+  StayBookingRecord,
+  StayCarBundleOfferConfig,
   StayCategoryItem,
+  StayManualBlockRecord,
   StayPropertyView,
 } from '@/types';
+import { DEFAULT_STAY_CAR_BUNDLE } from '@/lib/stay-availability';
 
 export async function getAllProductsCatalog(): Promise<ProductCatalogItem[]> {
   return (await readCmsStoreAsync()).products;
@@ -115,4 +120,28 @@ export async function getStorefrontPageConfig(
 
 export async function getAllStorefrontPagesConfig(): Promise<CmsPageConfig[]> {
   return (await readCmsStoreAsync()).pages;
+}
+
+export async function getStayCarBundleOffer(): Promise<StayCarBundleOfferConfig> {
+  const store = await readCmsStoreAsync();
+  return store.stayCarBundle ?? DEFAULT_STAY_CAR_BUNDLE;
+}
+
+export async function getStayBookingsAdmin(): Promise<StayBookingRecord[]> {
+  const store = await readCmsStoreAsync();
+  return store.stayBookings ?? [];
+}
+
+export async function getStayManualBlocksAdmin(): Promise<
+  StayManualBlockRecord[]
+> {
+  const store = await readCmsStoreAsync();
+  return store.stayManualBlocks ?? [];
+}
+
+export async function getCarHireBookingsAdmin(): Promise<
+  CarHireBookingRecord[]
+> {
+  const store = await readCmsStoreAsync();
+  return store.carHireBookings ?? [];
 }

@@ -7,14 +7,19 @@ import {
   SEED_STAY_PROPERTIES,
 } from '@/lib/db/seed-data';
 import type {
+  CarHireBookingRecord,
   CmsCategoryItem,
   CmsPageConfig,
   ConnectivityFibreXConfig,
   FleetVehicleView,
   ProductCatalogItem,
+  StayBookingRecord,
+  StayCarBundleOfferConfig,
   StayCategoryItem,
+  StayManualBlockRecord,
   StayPropertyView,
 } from '@/types';
+import { DEFAULT_STAY_CAR_BUNDLE } from '@/lib/stay-availability';
 
 const CURRENT_SEED_VERSION = 6;
 
@@ -75,6 +80,10 @@ export interface CmsDatabaseState {
   fleetVehicles: FleetVehicleView[];
   pages: CmsPageConfig[];
   connectivityFibreX?: ConnectivityFibreXConfig;
+  stayCarBundle?: StayCarBundleOfferConfig;
+  stayBookings?: StayBookingRecord[];
+  stayManualBlocks?: StayManualBlockRecord[];
+  carHireBookings?: CarHireBookingRecord[];
 }
 
 export const DEFAULT_CONNECTIVITY_FIBREX: ConnectivityFibreXConfig = {
@@ -384,6 +393,10 @@ function createInitialState(): CmsDatabaseState {
     fleetVehicles: structuredClone(SEED_FLEET_VEHICLES),
     pages: structuredClone(DEFAULT_PAGES),
     connectivityFibreX: structuredClone(DEFAULT_CONNECTIVITY_FIBREX),
+    stayCarBundle: structuredClone(DEFAULT_STAY_CAR_BUNDLE),
+    stayBookings: [],
+    stayManualBlocks: [],
+    carHireBookings: [],
   };
 }
 
@@ -754,6 +767,23 @@ function hydratePartialCmsState(
               }
             : parsed.connectivityFibreX
           : structuredClone(DEFAULT_CONNECTIVITY_FIBREX),
+      stayCarBundle:
+        parsed.stayCarBundle &&
+        typeof parsed.stayCarBundle.enabled === 'boolean'
+          ? {
+              ...DEFAULT_STAY_CAR_BUNDLE,
+              ...parsed.stayCarBundle,
+            }
+          : structuredClone(DEFAULT_STAY_CAR_BUNDLE),
+      stayBookings: Array.isArray(parsed.stayBookings)
+        ? parsed.stayBookings
+        : [],
+      stayManualBlocks: Array.isArray(parsed.stayManualBlocks)
+        ? parsed.stayManualBlocks
+        : [],
+      carHireBookings: Array.isArray(parsed.carHireBookings)
+        ? parsed.carHireBookings
+        : [],
     },
     upgraded,
   };
@@ -807,7 +837,7 @@ const CMS_STATE_ROW_ID = 'primary';
 
 let pgSchemaEnsured = false;
 
-function isPostgresPersistenceEnabled(): boolean {
+export function isPostgresPersistenceEnabled(): boolean {
   if (process.env.VITEST === 'true' || process.env.NODE_ENV === 'test') {
     return false;
   }
@@ -881,4 +911,63 @@ export async function writeCmsStoreAsync(
   }
 
   writeCmsStore(payload);
+}
+
+let localMutationQueue: Promise<void> = Promise.resolve();
+
+export async function mutateCmsStoreAtomic<T>(
+  mutator: (state: CmsDatabaseState) => Promise<T> | T
+): Promise<T> {
+  if (isPostgresPersistenceEnabled()) {
+    try {
+      await ensureCmsStateTable();
+      const captured: { value: T }[] = [];
+      await sql.begin(async (tx) => {
+        const rows = await tx<{ payload: Partial<CmsDatabaseState> }[]>`
+          SELECT payload FROM cms_state WHERE id = ${CMS_STATE_ROW_ID} FOR UPDATE
+        `;
+        const row = rows[0];
+        const state =
+          row && row.payload
+            ? hydratePartialCmsState(row.payload).state
+            : createInitialState();
+
+        const value = await mutator(state);
+
+        const nextPayload: CmsDatabaseState = {
+          ...state,
+          seedVersion: state.seedVersion ?? CURRENT_SEED_VERSION,
+        };
+        await tx`
+          INSERT INTO cms_state (id, payload, updated_at)
+          VALUES (${CMS_STATE_ROW_ID}, ${JSON.stringify(nextPayload)}::jsonb, NOW())
+          ON CONFLICT (id)
+          DO UPDATE SET payload = EXCLUDED.payload, updated_at = NOW()
+        `;
+        captured.push({ value });
+      });
+      const entry = captured[0];
+      if (entry) {
+        return entry.value;
+      }
+    } catch {
+      // Fall through to local mutex store if Postgres is temporarily unreachable
+    }
+  }
+
+  let releaseQueue: () => void = () => {};
+  const previous = localMutationQueue;
+  localMutationQueue = new Promise<void>((resolve) => {
+    releaseQueue = resolve;
+  });
+
+  await previous;
+  try {
+    const state = readCmsStore();
+    const result = await mutator(state);
+    writeCmsStore(state);
+    return result;
+  } finally {
+    releaseQueue();
+  }
 }

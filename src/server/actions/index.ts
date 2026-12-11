@@ -23,18 +23,18 @@ import {
   type CheckoutPaymentProvider,
 } from '@/lib/validations/contracts';
 import {
-  SEED_FLEET_VEHICLES,
   SEED_PRODUCTS_ALL,
-  SEED_STAY_PROPERTIES,
 } from '@/lib/db/seed-data';
 import { readCmsStoreAsync } from '@/server/services/cms-store';
 import {
+  createCarHireBookingRecord,
+  createStayBookingOrHold,
+} from '@/server/services/booking-service';
+import {
   calculateOrderTotalKobo,
-  calculateStayQuoteKobo,
   formatKoboToNaira,
 } from '@/lib/money';
 import {
-  evaluateCarHireLeadTime,
   evaluateReturnWindow24h,
   generateReferenceCode,
 } from '@/lib/utils';
@@ -432,7 +432,10 @@ export async function submitReturnRequestAction(
 }
 
 export interface SubmitStayBookingData {
+  bookingId: string;
   bookingReference: string;
+  status: 'pending_approval' | 'pending_payment';
+  holdExpiresAt: string | null;
   totalAmountKobo: number;
   whatsappConfirmUrl: string;
 }
@@ -442,7 +445,7 @@ export async function submitStayBookingAction(
 ): Promise<ActionResponse<SubmitStayBookingData>> {
   const rate = checkRateLimit({
     bucketKey: 'submitStayBookingAction',
-    maxRequests: 5,
+    maxRequests: 15,
     windowMs: 10 * 60 * 1000,
   });
   if (!rate.allowed) {
@@ -468,108 +471,32 @@ export async function submitStayBookingAction(
     };
   }
 
-  const store = await readCmsStoreAsync();
-  const property =
-    store.stayProperties.find((p) => p.id === parsed.data.propertyId) ??
-    SEED_STAY_PROPERTIES.find((p) => p.id === parsed.data.propertyId) ??
-    store.stayProperties[0] ??
-    SEED_STAY_PROPERTIES[0];
+  const created = await createStayBookingOrHold({
+    ...parsed.data,
+    paymentProvider: parsed.data.paymentProvider ?? 'WHATSAPP_INQUIRY',
+  });
 
-  if (!property) {
+  if (!created.ok) {
     return {
       data: null,
       error: {
-        code: 'ERR_NOT_FOUND',
-        message: 'Selected short-let property was not found.',
+        code: created.code,
+        message: created.message,
       },
     };
   }
-
-  const reqStart = new Date(parsed.data.checkInDate).getTime();
-  const reqEnd = new Date(parsed.data.checkOutDate).getTime();
-
-  const hasOverlap = property.blockedDates.some((b) => {
-    const bStart = new Date(b.startDate).getTime();
-    const bEnd = new Date(b.endDate).getTime();
-    return bStart < reqEnd && bEnd > reqStart;
-  });
-
-  if (hasOverlap) {
-    return {
-      data: null,
-      error: {
-        code: 'ERR_STAY_DATES_UNAVAILABLE',
-        message:
-          'Selected dates overlap with an existing reservation. Please choose alternative dates.',
-      },
-    };
-  }
-
-  const selectedRoom = parsed.data.roomId
-    ? property.rooms.find((r) => r.id === parsed.data.roomId) ?? null
-    : null;
-
-  const maxGuestsAllowed = selectedRoom
-    ? selectedRoom.occupancy
-    : property.maxGuests;
-
-  if (parsed.data.guestsCount > maxGuestsAllowed) {
-    return {
-      data: null,
-      error: {
-        code: 'ERR_VALIDATION_FAILED',
-        message: `Maximum capacity for ${
-          selectedRoom ? selectedRoom.name : property.title
-        } is ${maxGuestsAllowed} guest(s).`,
-      },
-    };
-  }
-
-  const nightlyRateKobo = selectedRoom
-    ? selectedRoom.nightlyRateKobo
-    : property.nightlyRateKobo;
-  const weeklyRateKobo = selectedRoom
-    ? selectedRoom.nightlyRateKobo * 7
-    : property.weeklyRateKobo;
-  const monthlyRateKobo = selectedRoom
-    ? selectedRoom.nightlyRateKobo * 28
-    : property.monthlyRateKobo;
-
-  const quote = calculateStayQuoteKobo({
-    checkInDate: parsed.data.checkInDate,
-    checkOutDate: parsed.data.checkOutDate,
-    bookingMode: parsed.data.bookingMode,
-    nightlyRateKobo,
-    weeklyRateKobo,
-    monthlyRateKobo,
-    cautionDepositKobo: property.cautionDepositKobo,
-  });
-
-  const bookingReference = generateReferenceCode('STAY');
-  const propertyDescriptor = selectedRoom
-    ? `${property.title} — ${selectedRoom.name} (${property.estateName}, ${property.district})`
-    : `${property.title} (${property.estateName}, ${property.district})`;
-
-  const whatsappConfirmUrl = WhatsAppTemplates.stayReservation({
-    ref: bookingReference,
-    property: propertyDescriptor,
-    mode:
-      parsed.data.bookingMode === 'FURNISHED_ACCOMMODATION'
-        ? `Extended Furnished Stay (${quote.appliedTier})`
-        : `Short-Let Stay (${quote.nightsCount} nights)`,
-    checkIn: parsed.data.checkInDate,
-    checkOut: parsed.data.checkOutDate,
-    guests: parsed.data.guestsCount,
-    totalFormatted: formatKoboToNaira(quote.totalAmountKobo),
-  });
-
-  safeRevalidateTag('stays-availability');
 
   return {
     data: {
-      bookingReference,
-      totalAmountKobo: quote.totalAmountKobo,
-      whatsappConfirmUrl,
+      bookingId: created.booking.id,
+      bookingReference: created.booking.bookingReference,
+      status:
+        created.booking.status === 'pending_payment'
+          ? 'pending_payment'
+          : 'pending_approval',
+      holdExpiresAt: created.booking.holdExpiresAt ?? null,
+      totalAmountKobo: created.booking.totalAmountKobo,
+      whatsappConfirmUrl: created.whatsappConfirmUrl,
     },
     error: null,
   };
@@ -618,8 +545,14 @@ export async function submitPropertyMgmtAction(
 }
 
 export interface SubmitCarHireBookingData {
+  bookingId: string;
   bookingReference: string;
   isUnderTwoHoursNotice: boolean;
+  isStayBundle: boolean;
+  estimatedTotalKobo: number;
+  bundleDiscountKobo: number;
+  finalEstimatedTotalKobo: number;
+  bundleDiscountLabel: string | null;
   whatsappBookUrl: string;
 }
 
@@ -628,7 +561,7 @@ export async function submitCarHireBookingAction(
 ): Promise<ActionResponse<SubmitCarHireBookingData>> {
   const rate = checkRateLimit({
     bucketKey: 'submitCarHireBookingAction',
-    maxRequests: 5,
+    maxRequests: 15,
     windowMs: 10 * 60 * 1000,
   });
   if (!rate.allowed) {
@@ -655,36 +588,20 @@ export async function submitCarHireBookingAction(
     };
   }
 
-  const store = await readCmsStoreAsync();
-  const vehicle =
-    store.fleetVehicles.find((v) => v.id === parsed.data.vehicleId) ??
-    SEED_FLEET_VEHICLES.find((v) => v.id === parsed.data.vehicleId) ??
-    store.fleetVehicles[0] ??
-    SEED_FLEET_VEHICLES[0];
-
-  const leadEval = evaluateCarHireLeadTime(parsed.data.pickupTimestamp);
-  const bookingReference = generateReferenceCode('CAR');
-  const pickupDateObj = new Date(parsed.data.pickupTimestamp);
-
-  const whatsappBookUrl = WhatsAppTemplates.carHireBooking({
-    ref: bookingReference,
-    name: parsed.data.customerName,
-    phone: parsed.data.customerPhone,
-    serviceType: parsed.data.serviceType,
-    vehicle: vehicle?.name ?? 'Executive Vehicle',
-    pickup: parsed.data.pickupLocation,
-    destination: `${parsed.data.destinationLocation} (${parsed.data.destinationState})`,
-    date: pickupDateObj.toISOString().slice(0, 10),
-    time: pickupDateObj.toISOString().slice(11, 16),
-    flightNumber: parsed.data.flightNumber,
-  });
-
-  safeRevalidateTag('admin-car-hire');
+  const { booking, whatsappBookUrl } = await createCarHireBookingRecord(
+    parsed.data
+  );
 
   return {
     data: {
-      bookingReference,
-      isUnderTwoHoursNotice: leadEval.isUnderTwoHoursNotice,
+      bookingId: booking.id,
+      bookingReference: booking.bookingReference,
+      isUnderTwoHoursNotice: booking.isUnderTwoHoursNotice,
+      isStayBundle: booking.isStayBundle,
+      estimatedTotalKobo: booking.estimatedTotalKobo,
+      bundleDiscountKobo: booking.bundleDiscountKobo,
+      finalEstimatedTotalKobo: booking.finalEstimatedTotalKobo,
+      bundleDiscountLabel: booking.bundleDiscountLabel ?? null,
       whatsappBookUrl,
     },
     error: null,

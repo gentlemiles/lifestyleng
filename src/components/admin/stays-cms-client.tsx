@@ -12,7 +12,13 @@ import {
   Plus,
   Trash2,
 } from 'lucide-react';
-import type { StayCategoryItem, StayPropertyView } from '@/types';
+import type {
+  StayBookingRecord,
+  StayCarBundleOfferConfig,
+  StayCategoryItem,
+  StayManualBlockRecord,
+  StayPropertyView,
+} from '@/types';
 import { formatKoboToNaira } from '@/lib/money';
 import { deleteStayPropertyCmsAction } from '@/server/actions/cms';
 import {
@@ -21,23 +27,44 @@ import {
   notifyStorefrontSync,
   type AdminFeedback,
 } from '@/components/admin/admin-cms-shared';
+import { StayBookingsPanel } from '@/components/admin/stay-bookings-panel';
+import { StayBundleSettingsCard } from '@/components/admin/stay-bundle-settings-card';
 import { StayCategoriesModal } from '@/components/admin/stay-categories-modal';
 import { StayEditorModal } from '@/components/admin/stay-editor-modal';
 
 export function StaysCmsClient({
   initialProperties,
   initialCategories,
+  initialBookings,
+  initialManualBlocks,
+  initialBundleOffer,
 }: {
   initialProperties: StayPropertyView[];
   initialCategories: StayCategoryItem[];
+  initialBookings: StayBookingRecord[];
+  initialManualBlocks: StayManualBlockRecord[];
+  initialBundleOffer: StayCarBundleOfferConfig;
 }) {
   const router = useRouter();
+  const [activeTab, setActiveTab] = useState<'APARTMENTS' | 'BOOKINGS'>(
+    'APARTMENTS'
+  );
   const [properties, setProperties] =
     useState<StayPropertyView[]>(initialProperties);
   const [categories, setCategories] =
     useState<StayCategoryItem[]>(initialCategories);
+  const [bookings, setBookings] =
+    useState<StayBookingRecord[]>(initialBookings);
+  const [manualBlocks, setManualBlocks] =
+    useState<StayManualBlockRecord[]>(initialManualBlocks);
+  const [bundleOffer, setBundleOffer] =
+    useState<StayCarBundleOfferConfig>(initialBundleOffer);
   const [selectedCategoryFilter, setSelectedCategoryFilter] =
     useState<string>('ALL');
+
+  const pendingApprovalCount = bookings.filter(
+    (b) => b.status === 'pending_approval' || b.status === 'pending_payment'
+  ).length;
 
   const [editorState, setEditorState] = useState<{
     open: boolean;
@@ -127,7 +154,77 @@ export function StaysCmsClient({
         onDismiss={() => setFeedback(null)}
       />
 
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div
+        role="tablist"
+        aria-label="Stays admin sections"
+        className="flex flex-wrap gap-2 border-b border-neutral-200 pb-3"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'APARTMENTS'}
+          onClick={() => setActiveTab('APARTMENTS')}
+          className={`rounded-md px-3.5 py-2 text-xs font-semibold transition ${
+            activeTab === 'APARTMENTS'
+              ? 'bg-neutral-950 text-white'
+              : 'border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50'
+          }`}
+        >
+          Apartments &amp; Bundle Offer ({properties.length})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'BOOKINGS'}
+          onClick={() => setActiveTab('BOOKINGS')}
+          className={`inline-flex items-center gap-2 rounded-md px-3.5 py-2 text-xs font-semibold transition ${
+            activeTab === 'BOOKINGS'
+              ? 'bg-neutral-950 text-white'
+              : 'border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50'
+          }`}
+        >
+          <span>Booking Requests &amp; Blocked Dates</span>
+          {pendingApprovalCount > 0 ? (
+            <span className="rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-bold text-white tabular-nums">
+              {pendingApprovalCount}
+            </span>
+          ) : null}
+        </button>
+      </div>
+
+      {activeTab === 'BOOKINGS' ? (
+        <StayBookingsPanel
+          properties={properties}
+          bookings={bookings}
+          manualBlocks={manualBlocks}
+          onBookingsChange={setBookings}
+          onManualBlocksChange={setManualBlocks}
+          onPropertyBlockedRemoved={(propertyId, startDate, endDate) => {
+            setProperties((prev) =>
+              prev.map((prop) =>
+                prop.id === propertyId
+                  ? {
+                      ...prop,
+                      blockedDates: prop.blockedDates.filter(
+                        (b) =>
+                          !(b.startDate === startDate && b.endDate === endDate)
+                      ),
+                    }
+                  : prop
+              )
+            );
+          }}
+          onFeedback={setFeedback}
+        />
+      ) : (
+        <>
+          <StayBundleSettingsCard
+            initialOffer={bundleOffer}
+            onSaved={setBundleOffer}
+            onFeedback={setFeedback}
+          />
+
+          <div className="flex flex-wrap items-center gap-1.5">
         <button
           type="button"
           onClick={() => setSelectedCategoryFilter('ALL')}
@@ -281,6 +378,8 @@ export function StaysCmsClient({
           </div>
         ))}
       </div>
+        </>
+      )}
 
       {editorState.open ? (
         <StayEditorModal

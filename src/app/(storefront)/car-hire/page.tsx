@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
+import type { CarHireServiceType } from '@/types';
 import {
   getFleetVehiclesCatalog,
+  getStayCarBundleOffer,
   getStorefrontPageConfig,
 } from '@/server/queries/catalog';
 import {
@@ -19,11 +21,42 @@ export const metadata: Metadata = {
     'Chauffeur-driven sedans (₦45,000/day), Prado SUVs (₦95,000/day), and HiAce vans in Abuja. Book Nnamdi Azikiwe Airport (ABV) pickups, inter-state travel across 36 states, or cargo delivery.',
 };
 
-export default async function CarHireAndLogisticsPage() {
-  const [vehicles, pageConfig] = await Promise.all([
+function parseServiceParam(raw?: string): CarHireServiceType | undefined {
+  if (
+    raw === 'INTRA_CITY_HIRE' ||
+    raw === 'AIRPORT_TRANSFER' ||
+    raw === 'INTER_STATE_CHARTER'
+  ) {
+    return raw;
+  }
+  return undefined;
+}
+
+export default async function CarHireAndLogisticsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    pickupDate?: string;
+    returnDate?: string;
+    vehicle?: string;
+    service?: string;
+    from?: string;
+    bundle?: string;
+  }>;
+}) {
+  const [sp, vehicles, pageConfig, bundleOffer] = await Promise.all([
+    searchParams,
     getFleetVehiclesCatalog(),
     getStorefrontPageConfig('/car-hire'),
+    getStayCarBundleOffer(),
   ]);
+
+  const matchedVehicle = sp.vehicle
+    ? vehicles.find(
+        (v) => v.id === sp.vehicle || v.slug === sp.vehicle
+      )
+    : undefined;
+  const isStayBundle = sp.bundle === '1' || sp.from === 'stays';
 
   return (
     <div className="mx-auto max-w-[1200px] space-y-12 px-4 py-8 sm:px-6 sm:py-12">
@@ -53,7 +86,15 @@ export default async function CarHireAndLogisticsPage() {
       <CmsCustomSections sections={pageConfig.customSections} />
 
       <section aria-labelledby="car-hire-console">
-        <CarHireConsole vehicles={vehicles} />
+        <CarHireConsole
+          vehicles={vehicles}
+          initialVehicleId={matchedVehicle?.id}
+          initialServiceType={parseServiceParam(sp.service)}
+          initialPickupDate={sp.pickupDate}
+          initialReturnDate={sp.returnDate}
+          isStayBundle={isStayBundle}
+          bundleOffer={bundleOffer}
+        />
       </section>
 
       <section aria-labelledby="cargo-logistics">

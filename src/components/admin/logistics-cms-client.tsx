@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Plus, Pencil, Trash2, Check, X } from 'lucide-react';
-import type { FleetVehicleView } from '@/types';
+import type { CarHireBookingRecord, FleetVehicleView } from '@/types';
 import { formatKoboToNaira, koboToNairaWhole } from '@/lib/money';
 import {
   deleteFleetVehicleCmsAction,
@@ -18,7 +18,7 @@ import {
   resolveStagedUrl,
   revokeStagedMediaTokens,
 } from '@/lib/staged-media';
-
+import { CarHireBookingsPanel } from '@/components/admin/car-hire-bookings-panel';
 import {
   AdminConfirmDialog,
   AdminFeedbackBanner,
@@ -28,11 +28,19 @@ import {
 
 export function LogisticsCmsClient({
   initialVehicles,
+  initialBookings,
 }: {
   initialVehicles: FleetVehicleView[];
+  initialBookings: CarHireBookingRecord[];
 }) {
   const router = useRouter();
+  const [activeTab, setActiveTab] = useState<'FLEET' | 'BOOKINGS'>('FLEET');
   const [vehicles, setVehicles] = useState<FleetVehicleView[]>(initialVehicles);
+  const [bookings, setBookings] =
+    useState<CarHireBookingRecord[]>(initialBookings);
+  const pendingCount = bookings.filter(
+    (b) => b.status === 'pending_approval'
+  ).length;
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | undefined>(undefined);
   const [name, setName] = useState('');
@@ -223,7 +231,52 @@ export function LogisticsCmsClient({
         onDismiss={() => setFeedback(null)}
       />
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div
+        role="tablist"
+        aria-label="Logistics admin sections"
+        className="flex flex-wrap gap-2 border-b border-neutral-200 pb-3"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'FLEET'}
+          onClick={() => setActiveTab('FLEET')}
+          className={`rounded-md px-3.5 py-2 text-xs font-semibold transition ${
+            activeTab === 'FLEET'
+              ? 'bg-neutral-950 text-white'
+              : 'border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50'
+          }`}
+        >
+          Fleet Vehicles ({vehicles.length})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'BOOKINGS'}
+          onClick={() => setActiveTab('BOOKINGS')}
+          className={`inline-flex items-center gap-2 rounded-md px-3.5 py-2 text-xs font-semibold transition ${
+            activeTab === 'BOOKINGS'
+              ? 'bg-neutral-950 text-white'
+              : 'border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50'
+          }`}
+        >
+          <span>Car Hire Requests ({bookings.length})</span>
+          {pendingCount > 0 ? (
+            <span className="rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-bold text-white tabular-nums">
+              {pendingCount}
+            </span>
+          ) : null}
+        </button>
+      </div>
+
+      {activeTab === 'BOOKINGS' ? (
+        <CarHireBookingsPanel
+          bookings={bookings}
+          onBookingsChange={setBookings}
+          onFeedback={setFeedback}
+        />
+      ) : (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {vehicles.map((v) => (
           <div
             key={v.id}
@@ -271,6 +324,7 @@ export function LogisticsCmsClient({
           </div>
         ))}
       </div>
+      )}
 
       {isModalOpen && (
         <div

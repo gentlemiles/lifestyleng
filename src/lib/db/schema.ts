@@ -70,10 +70,14 @@ export const stayBookingModeEnum = pgEnum('stay_booking_mode', [
 
 export const stayBookingStatusEnum = pgEnum('stay_booking_status', [
   'PENDING_CONFIRMATION',
+  'PENDING_PAYMENT',
+  'PENDING_APPROVAL',
+  'APPROVED',
   'CONFIRMED',
   'CHECKED_IN',
   'COMPLETED',
   'CANCELLED',
+  'EXPIRED',
 ]);
 
 export const carHireServiceTypeEnum = pgEnum('car_hire_service_type', [
@@ -323,6 +327,8 @@ export const stayBookings = pgTable('stay_bookings', {
   propertyId: uuid('property_id')
     .references(() => stayProperties.id, { onDelete: 'restrict' })
     .notNull(),
+  roomId: text('room_id'),
+  roomName: text('room_name'),
   userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
   guestName: text('guest_name').notNull(),
   guestEmail: text('guest_email').notNull(),
@@ -336,8 +342,9 @@ export const stayBookings = pgTable('stay_bookings', {
   cautionDepositKobo: integer('caution_deposit_kobo').notNull(),
   totalAmountKobo: integer('total_amount_kobo').notNull(),
   status: stayBookingStatusEnum('status')
-    .default('PENDING_CONFIRMATION')
+    .default('PENDING_APPROVAL')
     .notNull(),
+  holdExpiresAt: timestamp('hold_expires_at', { withTimezone: true }),
   specialRequests: text('special_requests'),
   paymentReference: text('payment_reference'),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
@@ -349,12 +356,14 @@ export const stayBlockedDates = pgTable('stay_blocked_dates', {
   propertyId: uuid('property_id')
     .references(() => stayProperties.id, { onDelete: 'cascade' })
     .notNull(),
+  roomId: text('room_id'),
   bookingId: uuid('booking_id').references(() => stayBookings.id, {
     onDelete: 'cascade',
   }),
   startDate: timestamp('start_date', { withTimezone: true }).notNull(),
   endDate: timestamp('end_date', { withTimezone: true }).notNull(),
   reason: text('reason').default('GUEST_RESERVATION').notNull(),
+  note: text('note'),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });
 
@@ -418,6 +427,10 @@ export const carHireBookings = pgTable('car_hire_bookings', {
     .default(false)
     .notNull(),
   estimatedTotalKobo: integer('estimated_total_kobo').notNull(),
+  isStayBundle: boolean('is_stay_bundle').default(false).notNull(),
+  linkedStayCheckIn: text('linked_stay_check_in'),
+  linkedStayCheckOut: text('linked_stay_check_out'),
+  bundleDiscountLabel: text('bundle_discount_label'),
   status: text('status').default('PENDING_DISPATCH').notNull(),
   notes: text('notes'),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),

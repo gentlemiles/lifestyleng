@@ -122,8 +122,9 @@ export const createStayBookingSchema = z
     checkOutDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
     guestsCount: z.number().int().min(1).max(8),
     specialRequests: z.string().max(500).optional(),
+    paymentProvider: z.enum(['WHATSAPP_INQUIRY', 'PAYSTACK']).optional(),
   })
-  .refine((d) => new Date(d.checkOutDate) > new Date(d.checkInDate), {
+  .refine((d) => d.checkOutDate > d.checkInDate, {
     message: 'Check-out date must be after check-in date.',
     path: ['checkOutDate'],
   });
@@ -174,8 +175,21 @@ export const createCarHireBookingSchema = z
     destinationLocation: z.string().min(3).max(200),
     destinationState: z.string().min(2).default('FCT - Abuja'),
     pickupTimestamp: z.string().datetime(),
+    returnDate: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .optional(),
     flightNumber: z.string().max(20).optional(),
     notes: z.string().max(500).optional(),
+    isStayBundle: z.boolean().optional(),
+    linkedStayCheckIn: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .optional(),
+    linkedStayCheckOut: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .optional(),
   })
   .refine(
     (d) =>
@@ -558,5 +572,43 @@ export const cmsUpsertConnectivityFibreXSchema = z.object({
   headline: z.string().trim().min(2).max(180),
   description: z.string().trim().min(5).max(500),
   plans: z.array(cmsConnectivityFibreXPlanSchema).min(1).max(6),
+});
+
+export const cmsStayManualBlockSchema = z
+  .object({
+    propertyId: z.string().uuid(),
+    unitId: z.string().trim().min(1).default('WHOLE'),
+    startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    note: z.string().trim().min(2, 'Enter a short reason or note.').max(200),
+  })
+  .refine((d) => d.endDate > d.startDate, {
+    message: 'End date must be after start date.',
+    path: ['endDate'],
+  });
+
+export const cmsDeleteStayManualBlockSchema = z.object({
+  blockId: z.string().trim().min(1),
+  propertyId: z.string().uuid().optional(),
+  startDate: z.string().optional(),
+  endDate: z.string().optional(),
+});
+
+export const cmsStayBookingDecisionSchema = z.object({
+  bookingId: z.string().trim().min(1),
+});
+
+export const cmsCarHireBookingStatusSchema = z.object({
+  bookingId: z.string().trim().min(1),
+  status: z.enum(['approved', 'cancelled']),
+});
+
+export const cmsUpsertStayCarBundleSchema = z.object({
+  enabled: z.boolean(),
+  badgeLabel: z.string().trim().min(2, 'Badge label is required.').max(40),
+  headline: z.string().trim().min(3, 'Headline is required.').max(100),
+  subtext: z.string().trim().min(5, 'Subtext is required.').max(240),
+  discountType: z.enum(['label_only', 'percentage', 'fixed_ngn']),
+  discountValue: z.number().nonnegative().max(500000),
 });
 
