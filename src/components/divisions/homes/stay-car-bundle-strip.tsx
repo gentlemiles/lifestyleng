@@ -1,20 +1,37 @@
 'use client';
 
 import Link from 'next/link';
-import { Car, ChevronRight, Plane, Sparkles } from 'lucide-react';
+import {
+  Car,
+  ChevronRight,
+  PlaneLanding,
+  PlaneTakeoff,
+  Route,
+  Sparkles,
+} from 'lucide-react';
 import type { FleetVehicleView, StayCarBundleOfferConfig } from '@/types';
 import { formatKoboToNaira } from '@/lib/money';
+import {
+  getVehicleAirportDropoffKobo,
+  getVehicleAirportPickupKobo,
+} from '@/lib/car-hire-pricing';
 import {
   calculateCarBundleEstimate,
   isIsoDateString,
 } from '@/lib/stay-availability';
+
+export type StayCarDrawerMode =
+  | 'AIRPORT_PICKUP'
+  | 'AIRPORT_DROPOFF'
+  | 'INTRA_CITY_HIRE'
+  | 'INTER_STATE_CHARTER';
 
 interface StayCarBundleStripProps {
   bundleOffer: StayCarBundleOfferConfig;
   vehicles: ReadonlyArray<FleetVehicleView>;
   checkInDate: string;
   checkOutDate: string;
-  onOpenDrawer: (mode: 'AIRPORT_TRANSFER' | 'INTRA_CITY_HIRE') => void;
+  onOpenDrawer: (mode: StayCarDrawerMode) => void;
 }
 
 export function StayCarBundleStrip({
@@ -24,17 +41,18 @@ export function StayCarBundleStrip({
   checkOutDate,
   onOpenDrawer,
 }: StayCarBundleStripProps) {
-  const lowestAirportKobo =
-    vehicles.length > 0
-      ? Math.min(...vehicles.map((v) => v.airportTransferRateKobo))
-      : 3000000;
-  const lowestDailyKobo =
-    vehicles.length > 0
-      ? Math.min(...vehicles.map((v) => v.dailyIntraCityRateKobo))
-      : 4500000;
+  const suvSample =
+    vehicles.find((v) => v.category === 'LUXURY_SUV') ?? vehicles[0];
+  const suvPickupKobo = suvSample
+    ? getVehicleAirportPickupKobo(suvSample)
+    : 7000000;
+  const suvDropoffKobo = suvSample
+    ? getVehicleAirportDropoffKobo(suvSample)
+    : 6000000;
+  const suvFullDayKobo = suvSample ? suvSample.dailyIntraCityRateKobo : 15000000;
 
   const badgeEstimate = calculateCarBundleEstimate({
-    baseTotalKobo: lowestDailyKobo,
+    baseTotalKobo: suvFullDayKobo,
     bundle: bundleOffer,
   });
 
@@ -70,24 +88,48 @@ export function StayCarBundleStrip({
       <div className="divide-y divide-black/[0.06] overflow-hidden rounded-xl border border-black/[0.08]">
         <button
           type="button"
-          onClick={() => onOpenDrawer('AIRPORT_TRANSFER')}
+          onClick={() => onOpenDrawer('AIRPORT_PICKUP')}
           className="group flex w-full items-center justify-between gap-3 bg-white px-4 py-3.5 text-left transition hover:bg-[#FAFAFC]"
         >
           <span className="flex items-center gap-3.5">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F5F5F7] text-[#001026]">
-              <Plane className="h-4.5 w-4.5" />
+              <PlaneLanding className="h-4.5 w-4.5" />
             </span>
             <span>
               <span className="block font-display text-sm font-bold text-[#1B1B1D]">
-                Abuja Airport Pickup &amp; Drop-off
+                Abuja Airport Pickup (ABV)
               </span>
               <span className="mt-0.5 block text-xs text-[#44474E]">
-                From{' '}
+                SUV{' '}
                 <strong className="text-[#1B1B1D] tabular-nums">
-                  {formatKoboToNaira(lowestAirportKobo)}
+                  {formatKoboToNaira(suvPickupKobo)}
                 </strong>{' '}
-                • Flight-tracked ABV transfer straight to Prince &amp; Princess
-                Estate
+                • Flight-tracked pickup straight to Prince &amp; Princess Estate
+              </span>
+            </span>
+          </span>
+          <ChevronRight className="h-4 w-4 shrink-0 text-[#74777F] transition-transform group-hover:translate-x-0.5 group-hover:text-[#1B1B1D]" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onOpenDrawer('AIRPORT_DROPOFF')}
+          className="group flex w-full items-center justify-between gap-3 bg-white px-4 py-3.5 text-left transition hover:bg-[#FAFAFC]"
+        >
+          <span className="flex items-center gap-3.5">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F5F5F7] text-[#001026]">
+              <PlaneTakeoff className="h-4.5 w-4.5" />
+            </span>
+            <span>
+              <span className="block font-display text-sm font-bold text-[#1B1B1D]">
+                Abuja Airport Drop-off (ABV)
+              </span>
+              <span className="mt-0.5 block text-xs text-[#44474E]">
+                SUV{' '}
+                <strong className="text-[#1B1B1D] tabular-nums">
+                  {formatKoboToNaira(suvDropoffKobo)}
+                </strong>{' '}
+                • Punctual departure transfer from Kaura to ABV terminal
               </span>
             </span>
           </span>
@@ -105,14 +147,38 @@ export function StayCarBundleStrip({
             </span>
             <span>
               <span className="block font-display text-sm font-bold text-[#1B1B1D]">
-                Chauffeur Car Hire for Your Stay
+                Full-Day Chauffeur Service
               </span>
               <span className="mt-0.5 block text-xs text-[#44474E]">
-                From{' '}
+                SUV{' '}
                 <strong className="text-[#1B1B1D] tabular-nums">
-                  {formatKoboToNaira(lowestDailyKobo)}/day
+                  {formatKoboToNaira(suvFullDayKobo)}/day
                 </strong>{' '}
-                • Executive sedans, Prado SUVs &amp; passenger vans with driver
+                • Executive sedans, SUVs &amp; passenger vans with driver
+              </span>
+            </span>
+          </span>
+          <ChevronRight className="h-4 w-4 shrink-0 text-[#74777F] transition-transform group-hover:translate-x-0.5 group-hover:text-[#1B1B1D]" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onOpenDrawer('INTER_STATE_CHARTER')}
+          className="group flex w-full items-center justify-between gap-3 bg-white px-4 py-3.5 text-left transition hover:bg-[#FAFAFC]"
+        >
+          <span className="flex items-center gap-3.5">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F5F5F7] text-[#001026]">
+              <Route className="h-4.5 w-4.5" />
+            </span>
+            <span>
+              <span className="block font-display text-sm font-bold text-[#1B1B1D]">
+                Interstate Transfer
+              </span>
+              <span className="mt-0.5 block text-xs text-[#44474E]">
+                <strong className="text-[#006A6A]">
+                  Price varies by distance
+                </strong>{' '}
+                • Request a custom route quote from Abuja to any state
               </span>
             </span>
           </span>

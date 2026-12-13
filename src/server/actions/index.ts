@@ -549,9 +549,12 @@ export interface SubmitCarHireBookingData {
   bookingReference: string;
   isUnderTwoHoursNotice: boolean;
   isStayBundle: boolean;
-  estimatedTotalKobo: number;
+  pricingMode: 'DISTANCE_QUOTE' | 'FIXED';
+  interstateRoute: string | null;
+  estimatedTotalKobo: number | null;
   bundleDiscountKobo: number;
-  finalEstimatedTotalKobo: number;
+  finalEstimatedTotalKobo: number | null;
+  displayTotal: string;
   bundleDiscountLabel: string | null;
   whatsappBookUrl: string;
 }
@@ -588,9 +591,8 @@ export async function submitCarHireBookingAction(
     };
   }
 
-  const { booking, whatsappBookUrl } = await createCarHireBookingRecord(
-    parsed.data
-  );
+  const { booking, displayTotal, whatsappBookUrl } =
+    await createCarHireBookingRecord(parsed.data);
 
   return {
     data: {
@@ -598,9 +600,12 @@ export async function submitCarHireBookingAction(
       bookingReference: booking.bookingReference,
       isUnderTwoHoursNotice: booking.isUnderTwoHoursNotice,
       isStayBundle: booking.isStayBundle,
+      pricingMode: booking.pricingMode,
+      interstateRoute: booking.interstateRoute ?? null,
       estimatedTotalKobo: booking.estimatedTotalKobo,
       bundleDiscountKobo: booking.bundleDiscountKobo,
       finalEstimatedTotalKobo: booking.finalEstimatedTotalKobo,
+      displayTotal,
       bundleDiscountLabel: booking.bundleDiscountLabel ?? null,
       whatsappBookUrl,
     },

@@ -83,6 +83,8 @@ export const stayBookingStatusEnum = pgEnum('stay_booking_status', [
 export const carHireServiceTypeEnum = pgEnum('car_hire_service_type', [
   'INTRA_CITY_HIRE',
   'AIRPORT_TRANSFER',
+  'AIRPORT_PICKUP',
+  'AIRPORT_DROPOFF',
   'INTER_STATE_CHARTER',
 ]);
 
@@ -397,7 +399,11 @@ export const fleetVehicles = pgTable('fleet_vehicles', {
   hourlyRateKobo: integer('hourly_rate_kobo').notNull(),
   dailyIntraCityRateKobo: integer('daily_intra_city_rate_kobo').notNull(),
   airportTransferRateKobo: integer('airport_transfer_rate_kobo').notNull(),
-  interStateDailyRateKobo: integer('inter_state_daily_rate_kobo').notNull(),
+  airportDropoffRateKobo: integer('airport_dropoff_rate_kobo'),
+  interStatePricingMode: text('inter_state_pricing_mode')
+    .default('FIXED')
+    .notNull(),
+  interStateDailyRateKobo: integer('inter_state_daily_rate_kobo'),
   passengerCapacity: integer('passenger_capacity').notNull(),
   luggageCapacity: integer('luggage_capacity').notNull(),
   imageUrl: text('image_url').notNull(),
@@ -426,7 +432,9 @@ export const carHireBookings = pgTable('car_hire_bookings', {
   isUnderTwoHoursNotice: boolean('is_under_two_hours_notice')
     .default(false)
     .notNull(),
-  estimatedTotalKobo: integer('estimated_total_kobo').notNull(),
+  pricingMode: text('pricing_mode').default('FIXED').notNull(),
+  interstateRoute: text('interstate_route'),
+  estimatedTotalKobo: integer('estimated_total_kobo'),
   isStayBundle: boolean('is_stay_bundle').default(false).notNull(),
   linkedStayCheckIn: text('linked_stay_check_in'),
   linkedStayCheckOut: text('linked_stay_check_out'),

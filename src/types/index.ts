@@ -27,7 +27,11 @@ export type StayBookingMode = 'SHORT_LET' | 'FURNISHED_ACCOMMODATION';
 export type CarHireServiceType =
   | 'INTRA_CITY_HIRE'
   | 'AIRPORT_TRANSFER'
+  | 'AIRPORT_PICKUP'
+  | 'AIRPORT_DROPOFF'
   | 'INTER_STATE_CHARTER';
+
+export type InterstatePricingMode = 'DISTANCE_QUOTE' | 'FIXED';
 
 export type LogisticsShipmentType =
   | 'INTRA_ABUJA_DISPATCH'
@@ -243,9 +247,11 @@ export interface CarHireBookingRecord {
   returnDate?: string | null;
   flightNumber?: string | null;
   isUnderTwoHoursNotice: boolean;
-  estimatedTotalKobo: number;
+  pricingMode: InterstatePricingMode;
+  interstateRoute?: string | null;
+  estimatedTotalKobo: number | null;
   bundleDiscountKobo: number;
-  finalEstimatedTotalKobo: number;
+  finalEstimatedTotalKobo: number | null;
   isStayBundle: boolean;
   linkedStayCheckIn?: string | null;
   linkedStayCheckOut?: string | null;
@@ -264,7 +270,9 @@ export interface FleetVehicleView {
   hourlyRateKobo: number;
   dailyIntraCityRateKobo: number;
   airportTransferRateKobo: number;
-  interStateDailyRateKobo: number;
+  airportDropoffRateKobo: number;
+  interStatePricingMode: InterstatePricingMode;
+  interStateDailyRateKobo: number | null;
   passengerCapacity: number;
   luggageCapacity: number;
   imageUrl: string;

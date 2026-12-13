@@ -112,7 +112,6 @@ export const WhatsAppTemplates = {
       `Hello Lifestyle Connectivity Distribution Desk,\n\nNew MTN Sales & Distribution Enquiry:\n• Ref: ${p.ref}\n• Organization: ${p.company}\n• Category: ${p.category}\n• Quantity: ${p.units} units\n• Location: ${p.location}`
     ),
 
-  // 3. Lifestyle Logistics — Car Hire & Airport Transfers
   carHireBooking: (p: {
     ref: string;
     name: string;
@@ -124,10 +123,21 @@ export const WhatsAppTemplates = {
     date: string;
     time: string;
     flightNumber?: string;
-  }) =>
-    buildWhatsAppUrl(
-      `Hello Lifestyle Logistics Desk,\n\nI would like to *BOOK A CAR ON WHATSAPP*:\n• Booking Ref: ${p.ref}\n• Name: ${p.name}\n• Phone: ${p.phone}\n• Service Type: ${p.serviceType}\n• Vehicle: ${p.vehicle}\n• Pickup: ${p.pickup}\n• Destination: ${p.destination}\n• Date & Time: ${p.date} at ${p.time}${p.flightNumber ? `\n• Flight No: ${p.flightNumber}` : ''}`
-    ),
+    pricingMode?: 'DISTANCE_QUOTE' | 'FIXED';
+    interstateRoute?: string;
+    estimatedTotalLabel?: string;
+  }) => {
+    const routeLabel = p.interstateRoute?.trim() || `${p.pickup} to ${p.destination}`;
+    const pricingLine =
+      p.pricingMode === 'DISTANCE_QUOTE'
+        ? `\n• Pricing: Interstate — distance-based quote requested for ${routeLabel}`
+        : p.estimatedTotalLabel
+          ? `\n• Estimated Rate: ${p.estimatedTotalLabel}`
+          : '';
+    return buildWhatsAppUrl(
+      `Hello Lifestyle Logistics Desk,\n\nI would like to *BOOK A CAR ON WHATSAPP*:\n• Booking Ref: ${p.ref}\n• Name: ${p.name}\n• Phone: ${p.phone}\n• Service Type: ${p.serviceType}\n• Vehicle: ${p.vehicle}\n• Pickup: ${p.pickup}\n• Destination: ${p.destination}\n• Date & Time: ${p.date} at ${p.time}${p.flightNumber ? `\n• Flight No: ${p.flightNumber}` : ''}${pricingLine}`
+    );
+  },
 
   // 4. Lifestyle Logistics — Cargo, Haulage & Dispatch
   logisticsShipment: (p: {

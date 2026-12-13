@@ -26,7 +26,10 @@ import {
   isIsoDateString,
 } from '@/lib/stay-availability';
 import { StayBookingWidget } from './stay-booking-widget';
-import { StayCarBundleStrip } from './stay-car-bundle-strip';
+import {
+  StayCarBundleStrip,
+  type StayCarDrawerMode,
+} from './stay-car-bundle-strip';
 import { StayCarHireDrawer } from './stay-car-hire-drawer';
 
 const STAY_PHOTO_CLASS =
@@ -90,8 +93,8 @@ export function ApartmentDetailSection({
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [carDrawerState, setCarDrawerState] = useState<{
     open: boolean;
-    mode: 'AIRPORT_TRANSFER' | 'INTRA_CITY_HIRE';
-  }>({ open: false, mode: 'AIRPORT_TRANSFER' });
+    mode: StayCarDrawerMode;
+  }>({ open: false, mode: 'AIRPORT_PICKUP' });
 
   const gallery = property.images.filter(Boolean);
   const heroImage = gallery[0] ?? '';

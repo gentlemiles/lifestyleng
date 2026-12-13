@@ -616,6 +616,66 @@ describe('Server Action Concurrency, Security & Domain Validation Suite', () => 
       });
       expect(carApprove.error).toBeNull();
       expect(carApprove.data?.status).toBe('approved');
+
+      // SUV split airport pickup (₦70k), drop-off (₦60k), full-day (₦150k), and distance-quoted interstate
+      const suvId = '41111111-1111-4111-8111-111111111101';
+      const pickupRes = await submitCarHireBookingAction({
+        vehicleId: suvId,
+        customerName: 'SUV Guest',
+        customerPhone: '+2348064912969',
+        serviceType: 'AIRPORT_PICKUP',
+        durationMode: 'FIXED_TRANSFER',
+        hoursOrDays: 1,
+        pickupLocation: 'ABV Airport',
+        destinationLocation: 'Kaura, Abuja',
+        destinationState: 'FCT - Abuja',
+        pickupTimestamp: '2027-04-12T12:00:00.000Z',
+        flightNumber: 'BA083',
+      });
+      expect(pickupRes.error).toBeNull();
+      expect(pickupRes.data?.finalEstimatedTotalKobo).toBe(7000000);
+      if (pickupRes.data) createdCarIds.push(pickupRes.data.bookingId);
+
+      const dropoffRes = await submitCarHireBookingAction({
+        vehicleId: suvId,
+        customerName: 'SUV Guest',
+        customerPhone: '+2348064912969',
+        serviceType: 'AIRPORT_DROPOFF',
+        durationMode: 'FIXED_TRANSFER',
+        hoursOrDays: 1,
+        pickupLocation: 'Kaura, Abuja',
+        destinationLocation: 'ABV Airport',
+        destinationState: 'FCT - Abuja',
+        pickupTimestamp: '2027-04-14T09:00:00.000Z',
+      });
+      expect(dropoffRes.error).toBeNull();
+      expect(dropoffRes.data?.finalEstimatedTotalKobo).toBe(6000000);
+      if (dropoffRes.data) createdCarIds.push(dropoffRes.data.bookingId);
+
+      const interstateRes = await submitCarHireBookingAction({
+        vehicleId: suvId,
+        customerName: 'SUV Interstate Guest',
+        customerPhone: '+2348064912969',
+        serviceType: 'INTER_STATE_CHARTER',
+        durationMode: 'DAILY',
+        hoursOrDays: 1,
+        pickupLocation: 'Wuye, Abuja',
+        destinationLocation: 'Abuja to Kaduna',
+        destinationState: 'Kaduna',
+        interstateRoute: 'Abuja to Kaduna',
+        pickupTimestamp: '2027-04-16T08:00:00.000Z',
+      });
+      expect(interstateRes.error).toBeNull();
+      expect(interstateRes.data?.pricingMode).toBe('DISTANCE_QUOTE');
+      expect(interstateRes.data?.finalEstimatedTotalKobo).toBeNull();
+      expect(interstateRes.data?.displayTotal).toBe('Quoted by distance');
+      expect(
+        decodeURIComponent(interstateRes.data?.whatsappBookUrl ?? '')
+      ).toContain('distance-based quote requested for Abuja to Kaduna');
+      expect(
+        decodeURIComponent(interstateRes.data?.whatsappBookUrl ?? '')
+      ).not.toContain('₦0');
+      if (interstateRes.data) createdCarIds.push(interstateRes.data.bookingId);
     } finally {
       await upsertStayCarBundleCmsAction(originalBundle);
       if (createdBlockId) {

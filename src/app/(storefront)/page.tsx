@@ -582,7 +582,7 @@ export default async function HomePage() {
                 <div className="mt-5 flex items-center justify-between border-t border-black/[0.06] pt-4">
                   <div>
                     <span className="block text-[11px] text-[#74777F]">
-                      Abuja Daily Rate
+                      Full-Day Service
                     </span>
                     <span className="font-display text-base font-bold text-[#1B1B1D] tabular-nums">
                       {dailyRate}

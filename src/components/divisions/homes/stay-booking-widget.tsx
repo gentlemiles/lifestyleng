@@ -34,6 +34,7 @@ import {
   submitStayBookingAction,
 } from '@/server/actions';
 import { StayAvailabilityCalendar } from './stay-availability-calendar';
+import type { StayCarDrawerMode } from './stay-car-bundle-strip';
 
 interface StayBookingWidgetProps {
   property: StayPropertyView;
@@ -43,7 +44,7 @@ interface StayBookingWidgetProps {
   checkOutDate?: string;
   onDatesChange?: (checkIn: string, checkOut: string) => void;
   bundleOffer?: StayCarBundleOfferConfig;
-  onOpenCarDrawer?: (mode: 'AIRPORT_TRANSFER' | 'INTRA_CITY_HIRE') => void;
+  onOpenCarDrawer?: (mode: StayCarDrawerMode) => void;
 }
 
 export function StayBookingWidget({
@@ -704,7 +705,7 @@ export function StayBookingWidget({
               {onOpenCarDrawer ? (
                 <button
                   type="button"
-                  onClick={() => onOpenCarDrawer('AIRPORT_TRANSFER')}
+                  onClick={() => onOpenCarDrawer('AIRPORT_PICKUP')}
                   className="flex w-full items-center justify-center gap-2 rounded-full border border-[#006A6A]/30 bg-[#ECFDF5] py-2.5 text-xs font-semibold text-[#047857] hover:bg-[#D1FAE5]"
                 >
                   <Car className="h-4 w-4" />

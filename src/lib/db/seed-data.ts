@@ -1287,10 +1287,12 @@ export const SEED_FLEET_VEHICLES: FleetVehicleView[] = [
     slug: 'executive-sedan-camry-lexus-es',
     name: 'Executive Sedan (Toyota Camry / Lexus ES)',
     category: 'EXECUTIVE_SEDAN',
-    hourlyRateKobo: 1000000, // ₦10,000 / hr
-    dailyIntraCityRateKobo: 4500000, // ₦45,000 / day (Abuja Intra-City per Stitch PRD)
-    airportTransferRateKobo: 3000000, // ₦30,000 One-Way (₦55k–₦65k Roundtrip)
-    interStateDailyRateKobo: 9500000, // ₦95,000 / day Inter-State
+    hourlyRateKobo: 1000000,
+    dailyIntraCityRateKobo: 4500000,
+    airportTransferRateKobo: 3000000,
+    airportDropoffRateKobo: 3000000,
+    interStatePricingMode: 'FIXED',
+    interStateDailyRateKobo: 9500000,
     passengerCapacity: 3,
     luggageCapacity: 2,
     imageUrl:
@@ -1302,10 +1304,12 @@ export const SEED_FLEET_VEHICLES: FleetVehicleView[] = [
     slug: 'toyota-land-cruiser-prado-vx-executive',
     name: 'Luxury SUV (Toyota Land Cruiser Prado V8 / Lexus GX)',
     category: 'LUXURY_SUV',
-    hourlyRateKobo: 1800000, // ₦18,000 / hr
-    dailyIntraCityRateKobo: 9500000, // ₦95,000 / day (Abuja Intra-City per Stitch PRD)
-    airportTransferRateKobo: 5500000, // ₦55,000 One-Way (₦95,000 Roundtrip)
-    interStateDailyRateKobo: 16500000, // ₦165,000 / day Inter-State
+    hourlyRateKobo: 2500000,
+    dailyIntraCityRateKobo: 15000000,
+    airportTransferRateKobo: 7000000,
+    airportDropoffRateKobo: 6000000,
+    interStatePricingMode: 'DISTANCE_QUOTE',
+    interStateDailyRateKobo: null,
     passengerCapacity: 4,
     luggageCapacity: 4,
     imageUrl:
@@ -1317,10 +1321,12 @@ export const SEED_FLEET_VEHICLES: FleetVehicleView[] = [
     slug: 'toyota-hiace-executive-vip-van',
     name: 'Executive VIP Van (Toyota HiAce 10-Pax Captain Seats)',
     category: 'EXECUTIVE_BUS',
-    hourlyRateKobo: 2200000, // ₦22,000 / hr
-    dailyIntraCityRateKobo: 14000000, // ₦140,000 / day (Abuja Intra-City per Stitch PRD)
-    airportTransferRateKobo: 7500000, // ₦75,000 One-Way (₦135,000 Roundtrip)
-    interStateDailyRateKobo: 21000000, // ₦210,000 / day Inter-State
+    hourlyRateKobo: 2200000,
+    dailyIntraCityRateKobo: 14000000,
+    airportTransferRateKobo: 7500000,
+    airportDropoffRateKobo: 7500000,
+    interStatePricingMode: 'FIXED',
+    interStateDailyRateKobo: 21000000,
     passengerCapacity: 10,
     luggageCapacity: 10,
     imageUrl:
@@ -1332,10 +1338,12 @@ export const SEED_FLEET_VEHICLES: FleetVehicleView[] = [
     slug: 'lexus-lx570-diplomatic-flagship-suv',
     name: 'Lexus LX 570 Diplomatic Escort Flagship SUV',
     category: 'LUXURY_SUV',
-    hourlyRateKobo: 3200000, // ₦32,000 / hr
-    dailyIntraCityRateKobo: 18500000, // ₦185,000 / day
-    airportTransferRateKobo: 8500000, // ₦85,000 ABV Airport VIP Tarmac Protocol
-    interStateDailyRateKobo: 28000000, // ₦280,000 / day Inter-State
+    hourlyRateKobo: 2500000,
+    dailyIntraCityRateKobo: 15000000,
+    airportTransferRateKobo: 7000000,
+    airportDropoffRateKobo: 6000000,
+    interStatePricingMode: 'DISTANCE_QUOTE',
+    interStateDailyRateKobo: null,
     passengerCapacity: 4,
     luggageCapacity: 4,
     imageUrl:

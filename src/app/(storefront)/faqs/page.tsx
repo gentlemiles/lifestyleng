@@ -79,7 +79,7 @@ const FAQ_ITEMS: FaqItem[] = [
     question:
       'What are your Abuja car hire rates and why do you recommend 2 hours notice?',
     answer:
-      'Chauffeur-driven sedans start at ₦45,000/day, Prado SUVs at ₦95,000/day, and HiAce vans at ₦140,000/day. Booking at least 2 hours ahead gives our team time to stage, clean, and inspect your vehicle.',
+      'Chauffeur-driven sedans start at ₦45,000/day, SUVs are ₦150,000/day (Airport Pickup ₦70,000, Airport Drop-off ₦60,000, and distance-quoted interstate travel), and HiAce vans are ₦140,000/day. Booking at least 2 hours ahead gives our team time to stage, clean, and inspect your vehicle.',
   },
   {
     id: 'faq-8',

@@ -8,6 +8,11 @@ import {
   getStayCarBundleOffer,
 } from '@/server/queries/catalog';
 import { formatKoboToNaira } from '@/lib/money';
+import {
+  formatInterstateRateLabel,
+  getVehicleAirportDropoffKobo,
+  getVehicleAirportPickupKobo,
+} from '@/lib/car-hire-pricing';
 import { buildEntityMetadata } from '@/lib/seo-metadata';
 import {
   buildCanonicalUrl,
@@ -37,11 +42,16 @@ export async function generateMetadata({
   }
 
   const dailyRate = formatKoboToNaira(vehicle.dailyIntraCityRateKobo);
-  const airportRate = formatKoboToNaira(vehicle.airportTransferRateKobo);
+  const airportPickupRate = formatKoboToNaira(
+    getVehicleAirportPickupKobo(vehicle)
+  );
+  const airportDropoffRate = formatKoboToNaira(
+    getVehicleAirportDropoffKobo(vehicle)
+  );
 
   return buildEntityMetadata({
     title: `${vehicle.name} — ${dailyRate}/day`,
-    description: `${dailyRate}/day in Abuja • ${airportRate} ABV Airport Transfer • ${vehicle.passengerCapacity} passengers, ${vehicle.luggageCapacity} bags, professional chauffeur included.`,
+    description: `${dailyRate} Full-Day Service • ${airportPickupRate} Airport Pickup • ${airportDropoffRate} Airport Drop-off • ${formatInterstateRateLabel(vehicle)} Interstate.`,
     canonicalPath: getFleetVehiclePath(vehicle.slug),
     imageUrl: vehicle.imageUrl,
     imageAlt: vehicle.name,
@@ -78,10 +88,17 @@ export default async function FleetVehicleDetailPage({
   const canonicalPath = getFleetVehiclePath(vehicle.slug);
   const canonicalUrl = buildCanonicalUrl(canonicalPath);
   const dailyRate = formatKoboToNaira(vehicle.dailyIntraCityRateKobo);
+  const airportPickupRate = formatKoboToNaira(
+    getVehicleAirportPickupKobo(vehicle)
+  );
+  const airportDropoffRate = formatKoboToNaira(
+    getVehicleAirportDropoffKobo(vehicle)
+  );
+  const interstateLabel = formatInterstateRateLabel(vehicle);
   const otherVehicles = allVehicles.filter((v) => v.slug !== vehicle.slug);
 
   const whatsappBookUrl = buildWhatsAppUrl(
-    `Hello Lifestyle Logistics,\n\nI would like to book:\n• Vehicle: ${vehicle.name}\n• Abuja Daily Rate: ${dailyRate}\n• Airport Transfer (ABV): ${formatKoboToNaira(vehicle.airportTransferRateKobo)}\n• Link: ${canonicalUrl}`
+    `Hello Lifestyle Logistics,\n\nI would like to book:\n• Vehicle: ${vehicle.name}\n• Full-Day Service: ${dailyRate}\n• Airport Pickup (ABV): ${airportPickupRate}\n• Airport Drop-off (ABV): ${airportDropoffRate}\n• Interstate: ${interstateLabel}\n• Link: ${canonicalUrl}`
   );
 
   return (
@@ -136,7 +153,23 @@ export default async function FleetVehicleDetailPage({
             <div className="grid grid-cols-2 gap-3 rounded-2xl bg-[#FAFAFC] p-4 text-xs">
               <div>
                 <span className="block text-[11px] text-[#74777F]">
-                  Abuja Daily Hire
+                  Airport Pickup (ABV)
+                </span>
+                <span className="font-display text-lg font-bold text-[#1B1B1D] tabular-nums">
+                  {airportPickupRate}
+                </span>
+              </div>
+              <div>
+                <span className="block text-[11px] text-[#74777F]">
+                  Airport Drop-off (ABV)
+                </span>
+                <span className="font-display text-lg font-bold text-[#1B1B1D] tabular-nums">
+                  {airportDropoffRate}
+                </span>
+              </div>
+              <div>
+                <span className="block text-[11px] text-[#74777F]">
+                  Full-Day Service
                 </span>
                 <span className="font-display text-lg font-bold text-[#1B1B1D] tabular-nums">
                   {dailyRate}
@@ -144,26 +177,10 @@ export default async function FleetVehicleDetailPage({
               </div>
               <div>
                 <span className="block text-[11px] text-[#74777F]">
-                  ABV Airport Pickup
+                  Interstate Travel
                 </span>
-                <span className="font-display text-lg font-bold text-[#1B1B1D] tabular-nums">
-                  {formatKoboToNaira(vehicle.airportTransferRateKobo)}
-                </span>
-              </div>
-              <div>
-                <span className="block text-[11px] text-[#74777F]">
-                  Hourly Abuja Rate
-                </span>
-                <span className="font-display text-sm font-bold text-[#1B1B1D] tabular-nums">
-                  {formatKoboToNaira(vehicle.hourlyRateKobo)} / hr
-                </span>
-              </div>
-              <div>
-                <span className="block text-[11px] text-[#74777F]">
-                  Inter-State Daily
-                </span>
-                <span className="font-display text-sm font-bold text-[#1B1B1D] tabular-nums">
-                  {formatKoboToNaira(vehicle.interStateDailyRateKobo)} / day
+                <span className="font-display text-sm font-bold text-[#006A6A]">
+                  {interstateLabel}
                 </span>
               </div>
             </div>

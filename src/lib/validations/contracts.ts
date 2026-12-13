@@ -167,6 +167,8 @@ export const createCarHireBookingSchema = z
     serviceType: z.enum([
       'INTRA_CITY_HIRE',
       'AIRPORT_TRANSFER',
+      'AIRPORT_PICKUP',
+      'AIRPORT_DROPOFF',
       'INTER_STATE_CHARTER',
     ]),
     durationMode: z.enum(['HOURLY', 'DAILY', 'FIXED_TRANSFER']),
@@ -174,6 +176,7 @@ export const createCarHireBookingSchema = z
     pickupLocation: z.string().min(3).max(200),
     destinationLocation: z.string().min(3).max(200),
     destinationState: z.string().min(2).default('FCT - Abuja'),
+    interstateRoute: z.string().trim().max(200).optional(),
     pickupTimestamp: z.string().datetime(),
     returnDate: z
       .string()
@@ -193,11 +196,25 @@ export const createCarHireBookingSchema = z
   })
   .refine(
     (d) =>
-      d.serviceType !== 'AIRPORT_TRANSFER' ||
+      (d.serviceType !== 'AIRPORT_TRANSFER' &&
+        d.serviceType !== 'AIRPORT_PICKUP') ||
       Boolean(d.flightNumber && d.flightNumber.trim().length >= 3),
     {
-      message: 'Flight number is required for Airport Transfers (ABV).',
+      message: 'Flight number is required for Airport Pickups (ABV).',
       path: ['flightNumber'],
+    }
+  )
+  .refine(
+    (d) =>
+      d.serviceType !== 'INTER_STATE_CHARTER' ||
+      Boolean(
+        (d.interstateRoute && d.interstateRoute.trim().length >= 3) ||
+          (d.destinationLocation && d.destinationLocation.trim().length >= 3)
+      ),
+    {
+      message:
+        'Please enter your interstate destination or route (e.g. Abuja to Kaduna).',
+      path: ['interstateRoute'],
     }
   );
 
@@ -496,24 +513,40 @@ export const cmsUpsertStayPropertySchema = z.object({
   amenitiesText: z.string().trim().min(3),
 });
 
-export const cmsUpsertFleetVehicleSchema = z.object({
-  id: z.string().optional(),
-  name: z.string().trim().min(3).max(140),
-  category: z.enum([
-    'EXECUTIVE_SEDAN',
-    'LUXURY_SUV',
-    'EXECUTIVE_BUS',
-    'HAULAGE_VAN',
-  ]),
-  hourlyRateNaira: z.number().positive(),
-  dailyIntraCityRateNaira: z.number().positive(),
-  airportTransferRateNaira: z.number().positive(),
-  interStateDailyRateNaira: z.number().positive(),
-  passengerCapacity: z.number().int().min(1).max(60),
-  luggageCapacity: z.number().int().min(1).max(60),
-  imageUrl: cmsImageUrlSchema,
-  isAvailable: z.boolean().default(true),
-});
+export const cmsUpsertFleetVehicleSchema = z
+  .object({
+    id: z.string().optional(),
+    name: z.string().trim().min(3).max(140),
+    category: z.enum([
+      'EXECUTIVE_SEDAN',
+      'LUXURY_SUV',
+      'EXECUTIVE_BUS',
+      'HAULAGE_VAN',
+    ]),
+    hourlyRateNaira: z.number().positive(),
+    dailyIntraCityRateNaira: z.number().positive(),
+    airportTransferRateNaira: z.number().positive(),
+    airportDropoffRateNaira: z.number().positive(),
+    interStatePricingMode: z
+      .enum(['DISTANCE_QUOTE', 'FIXED'])
+      .default('DISTANCE_QUOTE'),
+    interStateDailyRateNaira: z.number().nonnegative().nullable().optional(),
+    passengerCapacity: z.number().int().min(1).max(60),
+    luggageCapacity: z.number().int().min(1).max(60),
+    imageUrl: cmsImageUrlSchema,
+    isAvailable: z.boolean().default(true),
+  })
+  .refine(
+    (d) =>
+      d.interStatePricingMode === 'DISTANCE_QUOTE' ||
+      (typeof d.interStateDailyRateNaira === 'number' &&
+        d.interStateDailyRateNaira > 0),
+    {
+      message:
+        'Enter a positive Interstate daily rate or choose Distance-based quote.',
+      path: ['interStateDailyRateNaira'],
+    }
+  );
 
 export const cmsUpsertConnectivityDeviceSchema = z
   .object({

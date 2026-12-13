@@ -12,7 +12,6 @@ import {
   SEED_STAY_PROPERTIES,
 } from '@/lib/db/seed-data';
 import {
-  calculateCarBundleEstimate,
   collectPropertyBlockedRanges,
   DEFAULT_STAY_CAR_BUNDLE,
   findAvailableRoomsForRange,
@@ -25,6 +24,11 @@ import {
   WHOLE_UNIT_ID,
   type PublicBlockedRange,
 } from '@/lib/stay-availability';
+import {
+  calculateCarHireQuote,
+  getServiceTypeDisplayLabel,
+  isAirportService,
+} from '@/lib/car-hire-pricing';
 import { calculateStayQuoteKobo, formatKoboToNaira } from '@/lib/money';
 import { evaluateCarHireLeadTime, generateReferenceCode } from '@/lib/utils';
 import { WhatsAppTemplates } from '@/lib/whatsapp';
@@ -221,6 +225,8 @@ async function syncCarHireToRelationalDb(
         pickupTimestamp: new Date(record.pickupTimestamp),
         flightNumber: record.flightNumber ?? null,
         isUnderTwoHoursNotice: record.isUnderTwoHoursNotice,
+        pricingMode: record.pricingMode,
+        interstateRoute: record.interstateRoute ?? null,
         estimatedTotalKobo: record.finalEstimatedTotalKobo,
         isStayBundle: record.isStayBundle,
         linkedStayCheckIn: record.linkedStayCheckIn ?? null,
@@ -842,6 +848,7 @@ export interface CreateCarHireBookingInput {
   pickupLocation: string;
   destinationLocation: string;
   destinationState: string;
+  interstateRoute?: string;
   pickupTimestamp: string;
   returnDate?: string;
   flightNumber?: string;
@@ -855,64 +862,59 @@ export async function createCarHireBookingRecord(
   input: CreateCarHireBookingInput
 ): Promise<{
   booking: CarHireBookingRecord;
+  displayTotal: string;
   whatsappBookUrl: string;
 }> {
   const outcome = await mutateCmsStoreAtomic<{
     booking: CarHireBookingRecord;
+    displayTotal: string;
     whatsappBookUrl: string;
   }>((store) => {
     const vehicle =
       store.fleetVehicles.find((v) => v.id === input.vehicleId) ??
       SEED_FLEET_VEHICLES.find((v) => v.id === input.vehicleId) ??
       store.fleetVehicles[0] ??
-      SEED_FLEET_VEHICLES[0];
+      SEED_FLEET_VEHICLES[0]!;
 
-    const unitRateKobo = !vehicle
-      ? 4500000
-      : input.serviceType === 'AIRPORT_TRANSFER'
-        ? vehicle.airportTransferRateKobo
-        : input.serviceType === 'INTER_STATE_CHARTER'
-          ? vehicle.interStateDailyRateKobo
-          : input.durationMode === 'HOURLY'
-            ? vehicle.hourlyRateKobo
-            : vehicle.dailyIntraCityRateKobo;
-
-    const multiplier =
-      input.serviceType === 'AIRPORT_TRANSFER'
-        ? 1
-        : Math.max(1, Math.floor(input.hoursOrDays));
-    const estimatedTotalKobo = unitRateKobo * multiplier;
+    const multiplier = isAirportService(input.serviceType)
+      ? 1
+      : Math.max(1, Math.floor(input.hoursOrDays));
 
     const bundleOffer = store.stayCarBundle ?? DEFAULT_STAY_CAR_BUNDLE;
     const isStayBundle = Boolean(input.isStayBundle);
-    const bundleCalc = isStayBundle
-      ? calculateCarBundleEstimate({
-          baseTotalKobo: estimatedTotalKobo,
-          bundle: bundleOffer,
-        })
-      : {
-          baseTotalKobo: estimatedTotalKobo,
-          discountKobo: 0,
-          finalTotalKobo: estimatedTotalKobo,
-          badgeText: '',
-          discountSummary: null,
-        };
+    const quote = calculateCarHireQuote({
+      vehicle,
+      serviceType: input.serviceType,
+      durationMode: isAirportService(input.serviceType)
+        ? 'FIXED_TRANSFER'
+        : input.durationMode,
+      hoursOrDays: multiplier,
+      isStayBundle,
+      bundleOffer,
+    });
 
     const leadEval = evaluateCarHireLeadTime(input.pickupTimestamp);
     const bookingReference = generateReferenceCode('CAR');
     const pickupDateObj = new Date(input.pickupTimestamp);
     const nowIso = new Date().toISOString();
+    const resolvedRoute =
+      input.serviceType === 'INTER_STATE_CHARTER'
+        ? input.interstateRoute?.trim() ||
+          `${input.pickupLocation} to ${input.destinationLocation} (${input.destinationState})`
+        : null;
 
     const booking: CarHireBookingRecord = {
       id: crypto.randomUUID(),
       bookingReference,
-      vehicleId: vehicle?.id ?? input.vehicleId,
-      vehicleName: vehicle?.name ?? 'Executive Vehicle',
+      vehicleId: vehicle.id,
+      vehicleName: vehicle.name,
       customerName: input.customerName,
       customerPhone: input.customerPhone,
       customerEmail: input.customerEmail ?? null,
       serviceType: input.serviceType,
-      durationMode: input.durationMode,
+      durationMode: isAirportService(input.serviceType)
+        ? 'FIXED_TRANSFER'
+        : input.durationMode,
       hoursOrDays: multiplier,
       pickupLocation: input.pickupLocation,
       destinationLocation: input.destinationLocation,
@@ -921,13 +923,15 @@ export async function createCarHireBookingRecord(
       returnDate: input.returnDate ?? null,
       flightNumber: input.flightNumber ?? null,
       isUnderTwoHoursNotice: leadEval.isUnderTwoHoursNotice,
-      estimatedTotalKobo,
-      bundleDiscountKobo: bundleCalc.discountKobo,
-      finalEstimatedTotalKobo: bundleCalc.finalTotalKobo,
+      pricingMode: quote.pricingMode,
+      interstateRoute: resolvedRoute,
+      estimatedTotalKobo: quote.baseTotalKobo,
+      bundleDiscountKobo: quote.bundleDiscountKobo,
+      finalEstimatedTotalKobo: quote.finalTotalKobo,
       isStayBundle,
       linkedStayCheckIn: input.linkedStayCheckIn ?? null,
       linkedStayCheckOut: input.linkedStayCheckOut ?? null,
-      bundleDiscountLabel: bundleCalc.discountSummary,
+      bundleDiscountLabel: quote.bundleDiscountLabel,
       status: 'pending_approval',
       notes: input.notes ?? null,
       createdAt: nowIso,
@@ -942,23 +946,30 @@ export async function createCarHireBookingRecord(
           input.linkedStayCheckIn && input.linkedStayCheckOut
             ? `: Stay ${input.linkedStayCheckIn} to ${input.linkedStayCheckOut}`
             : ''
-        }${bundleCalc.discountSummary ? ` • ${bundleCalc.discountSummary}` : ''}]`
+        }${quote.bundleDiscountLabel ? ` • ${quote.bundleDiscountLabel}` : ''}]`
       : '';
 
     const whatsappBookUrl = WhatsAppTemplates.carHireBooking({
       ref: `${bookingReference}${stayTag}`,
       name: input.customerName,
       phone: input.customerPhone,
-      serviceType: input.serviceType,
+      serviceType: getServiceTypeDisplayLabel(input.serviceType),
       vehicle: booking.vehicleName,
       pickup: input.pickupLocation,
-      destination: `${input.destinationLocation} (${input.destinationState})`,
+      destination:
+        input.serviceType === 'INTER_STATE_CHARTER'
+          ? (resolvedRoute ?? `${input.destinationLocation} (${input.destinationState})`)
+          : `${input.destinationLocation} (${input.destinationState})`,
       date: pickupDateObj.toISOString().slice(0, 10),
       time: pickupDateObj.toISOString().slice(11, 16),
       flightNumber: input.flightNumber,
+      pricingMode: quote.pricingMode,
+      interstateRoute: resolvedRoute ?? undefined,
+      estimatedTotalLabel:
+        quote.pricingMode === 'FIXED' ? quote.displayTotal : undefined,
     });
 
-    return { booking, whatsappBookUrl };
+    return { booking, displayTotal: quote.displayTotal, whatsappBookUrl };
   });
 
   await syncCarHireToRelationalDb(outcome.booking);

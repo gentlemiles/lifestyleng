@@ -3,8 +3,17 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Plus, Pencil, Trash2, Check, X } from 'lucide-react';
-import type { CarHireBookingRecord, FleetVehicleView } from '@/types';
+import type {
+  CarHireBookingRecord,
+  FleetVehicleView,
+  InterstatePricingMode,
+} from '@/types';
 import { formatKoboToNaira, koboToNairaWhole } from '@/lib/money';
+import {
+  formatInterstateRateLabel,
+  getVehicleAirportDropoffKobo,
+  getVehicleAirportPickupKobo,
+} from '@/lib/car-hire-pricing';
 import {
   deleteFleetVehicleCmsAction,
   upsertFleetVehicleCmsAction,
@@ -48,10 +57,14 @@ export function LogisticsCmsClient({
     useState<FleetVehicleView['category']>('EXECUTIVE_SEDAN');
   const [passengerCapacity, setPassengerCapacity] = useState('4');
   const [luggageCapacity, setLuggageCapacity] = useState('3');
-  const [hourlyRateNaira, setHourlyRateNaira] = useState('15000');
-  const [dailyRateNaira, setDailyRateNaira] = useState('45000');
-  const [airportRateNaira, setAirportRateNaira] = useState('35000');
-  const [interStateRateNaira, setInterStateRateNaira] = useState('95000');
+  const [hourlyRateNaira, setHourlyRateNaira] = useState('25000');
+  const [dailyRateNaira, setDailyRateNaira] = useState('150000');
+  const [airportRateNaira, setAirportRateNaira] = useState('70000');
+  const [airportDropoffRateNaira, setAirportDropoffRateNaira] =
+    useState('60000');
+  const [interStatePricingMode, setInterStatePricingMode] =
+    useState<InterstatePricingMode>('DISTANCE_QUOTE');
+  const [interStateRateNaira, setInterStateRateNaira] = useState('');
   const [imageUrl, setImageUrl] = useState('');
   const [isAvailable, setIsAvailable] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -72,13 +85,15 @@ export function LogisticsCmsClient({
     setEditingId(undefined);
     setFormError(null);
     setName('');
-    setCategory('EXECUTIVE_SEDAN');
+    setCategory('LUXURY_SUV');
     setPassengerCapacity('4');
-    setLuggageCapacity('3');
-    setHourlyRateNaira('15000');
-    setDailyRateNaira('45000');
-    setAirportRateNaira('35000');
-    setInterStateRateNaira('95000');
+    setLuggageCapacity('4');
+    setHourlyRateNaira('25000');
+    setDailyRateNaira('150000');
+    setAirportRateNaira('70000');
+    setAirportDropoffRateNaira('60000');
+    setInterStatePricingMode('DISTANCE_QUOTE');
+    setInterStateRateNaira('');
     setImageUrl('');
     setIsAvailable(true);
     setIsModalOpen(true);
@@ -94,8 +109,18 @@ export function LogisticsCmsClient({
     setLuggageCapacity(String(v.luggageCapacity));
     setHourlyRateNaira(String(koboToNairaWhole(v.hourlyRateKobo)));
     setDailyRateNaira(String(koboToNairaWhole(v.dailyIntraCityRateKobo)));
-    setAirportRateNaira(String(koboToNairaWhole(v.airportTransferRateKobo)));
-    setInterStateRateNaira(String(koboToNairaWhole(v.interStateDailyRateKobo)));
+    setAirportRateNaira(
+      String(koboToNairaWhole(getVehicleAirportPickupKobo(v)))
+    );
+    setAirportDropoffRateNaira(
+      String(koboToNairaWhole(getVehicleAirportDropoffKobo(v)))
+    );
+    setInterStatePricingMode(v.interStatePricingMode);
+    setInterStateRateNaira(
+      v.interStateDailyRateKobo && v.interStateDailyRateKobo > 0
+        ? String(koboToNairaWhole(v.interStateDailyRateKobo))
+        : ''
+    );
     setImageUrl(v.imageUrl);
     setIsAvailable(v.isAvailable);
     setIsModalOpen(true);
@@ -135,7 +160,12 @@ export function LogisticsCmsClient({
         hourlyRateNaira: Number(hourlyRateNaira),
         dailyIntraCityRateNaira: Number(dailyRateNaira),
         airportTransferRateNaira: Number(airportRateNaira),
-        interStateDailyRateNaira: Number(interStateRateNaira),
+        airportDropoffRateNaira: Number(airportDropoffRateNaira),
+        interStatePricingMode,
+        interStateDailyRateNaira:
+          interStatePricingMode === 'DISTANCE_QUOTE'
+            ? null
+            : Number(interStateRateNaira),
         imageUrl: resolvedImageUrl,
         isAvailable,
       });
@@ -297,9 +327,11 @@ export function LogisticsCmsClient({
               </span>
               <h2 className="text-sm font-bold text-neutral-950">{v.name}</h2>
               <p className="text-xs text-neutral-600 tabular-nums">
-                Abuja Daily: {formatKoboToNaira(v.dailyIntraCityRateKobo)} • ABV
-                Airport: {formatKoboToNaira(v.airportTransferRateKobo)} •
-                Inter-State: {formatKoboToNaira(v.interStateDailyRateKobo)}
+                Full-Day: {formatKoboToNaira(v.dailyIntraCityRateKobo)} •
+                Airport Pickup:{' '}
+                {formatKoboToNaira(getVehicleAirportPickupKobo(v))} • Drop-off:{' '}
+                {formatKoboToNaira(getVehicleAirportDropoffKobo(v))} •
+                Interstate: {formatInterstateRateLabel(v)}
               </p>
             </div>
 
@@ -390,33 +422,7 @@ export function LogisticsCmsClient({
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <div>
                   <label className="block font-semibold text-neutral-700">
-                    Hourly Rate (₦) *
-                  </label>
-                  <input
-                    type="number"
-                    min="1"
-                    value={hourlyRateNaira}
-                    onChange={(e) => setHourlyRateNaira(e.target.value)}
-                    required
-                    className="mt-1 w-full rounded border border-neutral-300 px-3 py-2"
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold text-neutral-700">
-                    Abuja Daily (₦) *
-                  </label>
-                  <input
-                    type="number"
-                    min="1"
-                    value={dailyRateNaira}
-                    onChange={(e) => setDailyRateNaira(e.target.value)}
-                    required
-                    className="mt-1 w-full rounded border border-neutral-300 px-3 py-2"
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold text-neutral-700">
-                    ABV Airport (₦) *
+                    Airport Pickup (₦) *
                   </label>
                   <input
                     type="number"
@@ -429,17 +435,80 @@ export function LogisticsCmsClient({
                 </div>
                 <div>
                   <label className="block font-semibold text-neutral-700">
-                    Inter-State (₦) *
+                    Airport Drop-off (₦) *
                   </label>
                   <input
                     type="number"
                     min="1"
-                    value={interStateRateNaira}
-                    onChange={(e) => setInterStateRateNaira(e.target.value)}
+                    value={airportDropoffRateNaira}
+                    onChange={(e) => setAirportDropoffRateNaira(e.target.value)}
                     required
                     className="mt-1 w-full rounded border border-neutral-300 px-3 py-2"
                   />
                 </div>
+                <div>
+                  <label className="block font-semibold text-neutral-700">
+                    Full-Day Service (₦) *
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    value={dailyRateNaira}
+                    onChange={(e) => setDailyRateNaira(e.target.value)}
+                    required
+                    className="mt-1 w-full rounded border border-neutral-300 px-3 py-2"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-neutral-700">
+                    Hourly Rate (₦) *
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    value={hourlyRateNaira}
+                    onChange={(e) => setHourlyRateNaira(e.target.value)}
+                    required
+                    className="mt-1 w-full rounded border border-neutral-300 px-3 py-2"
+                  />
+                </div>
+              </div>
+
+              <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-3 space-y-2">
+                <label className="flex cursor-pointer items-center gap-2 font-semibold text-neutral-800">
+                  <input
+                    type="checkbox"
+                    checked={interStatePricingMode === 'DISTANCE_QUOTE'}
+                    onChange={(e) =>
+                      setInterStatePricingMode(
+                        e.target.checked ? 'DISTANCE_QUOTE' : 'FIXED'
+                      )
+                    }
+                    className="h-4 w-4 accent-neutral-950"
+                  />
+                  Interstate: Distance-based quote (no fixed price)
+                </label>
+
+                {interStatePricingMode === 'FIXED' ? (
+                  <div>
+                    <label className="block font-semibold text-neutral-700">
+                      Fixed Interstate Daily Rate (₦) *
+                    </label>
+                    <input
+                      type="number"
+                      min="1"
+                      value={interStateRateNaira}
+                      onChange={(e) => setInterStateRateNaira(e.target.value)}
+                      required
+                      className="mt-1 w-full rounded border border-neutral-300 bg-white px-3 py-2"
+                    />
+                  </div>
+                ) : (
+                  <p className="text-[11px] text-neutral-500">
+                    Storefront displays &ldquo;Price varies by distance&rdquo;
+                    and collects destination/route for a custom quote.
+                  </p>
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-3">

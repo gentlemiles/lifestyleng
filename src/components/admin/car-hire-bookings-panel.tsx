@@ -6,11 +6,13 @@ import {
   CheckCircle2,
   Phone,
   Plane,
+  Route,
   Sparkles,
   XCircle,
 } from 'lucide-react';
 import type { CarHireBookingRecord } from '@/types';
 import { formatKoboToNaira } from '@/lib/money';
+import { getServiceTypeDisplayLabel } from '@/lib/car-hire-pricing';
 import { updateCarHireBookingStatusCmsAction } from '@/server/actions/bookings-admin';
 import {
   notifyStorefrontSync,
@@ -114,8 +116,14 @@ export function CarHireBookingsPanel({
                         Stay Bundle
                       </span>
                     ) : null}
+                    {b.pricingMode === 'DISTANCE_QUOTE' ? (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-900">
+                        <Route className="h-3 w-3" />
+                        Distance Quote
+                      </span>
+                    ) : null}
                     <span className="rounded bg-neutral-200/70 px-2 py-0.5 text-[10px] font-semibold text-neutral-800">
-                      {b.serviceType.replace(/_/g, ' ')}
+                      {getServiceTypeDisplayLabel(b.serviceType)}
                     </span>
                   </div>
 
@@ -130,6 +138,13 @@ export function CarHireBookingsPanel({
                     </a>{' '}
                     • {b.vehicleName}
                   </p>
+
+                  {b.interstateRoute ? (
+                    <p className="font-semibold text-amber-900">
+                      Interstate Route: {b.interstateRoute} (Pickup:{' '}
+                      {b.pickupLocation})
+                    </p>
+                  ) : null}
 
                   <p className="text-neutral-600">
                     {b.pickupLocation} → {b.destinationLocation} (
@@ -146,16 +161,32 @@ export function CarHireBookingsPanel({
                   </p>
 
                   <p className="text-neutral-700 tabular-nums">
-                    Est. Total:{' '}
-                    <strong className="text-neutral-950">
-                      {formatKoboToNaira(b.finalEstimatedTotalKobo)}
-                    </strong>
-                    {b.bundleDiscountKobo > 0 ? (
-                      <span className="ml-2 text-emerald-700 font-medium">
-                        (Base {formatKoboToNaira(b.estimatedTotalKobo)} •{' '}
-                        {b.bundleDiscountLabel})
-                      </span>
-                    ) : b.isStayBundle && b.bundleDiscountLabel ? (
+                    {b.pricingMode === 'DISTANCE_QUOTE' ||
+                    b.finalEstimatedTotalKobo === null ? (
+                      <>
+                        Pricing:{' '}
+                        <strong className="text-amber-900">
+                          Distance-based quote pending
+                        </strong>
+                      </>
+                    ) : (
+                      <>
+                        Est. Total:{' '}
+                        <strong className="text-neutral-950">
+                          {formatKoboToNaira(b.finalEstimatedTotalKobo)}
+                        </strong>
+                        {b.bundleDiscountKobo > 0 &&
+                        b.estimatedTotalKobo !== null ? (
+                          <span className="ml-2 text-emerald-700 font-medium">
+                            (Base {formatKoboToNaira(b.estimatedTotalKobo)} •{' '}
+                            {b.bundleDiscountLabel})
+                          </span>
+                        ) : null}
+                      </>
+                    )}
+                    {b.isStayBundle &&
+                    b.bundleDiscountKobo === 0 &&
+                    b.bundleDiscountLabel ? (
                       <span className="ml-2 text-emerald-700 font-medium">
                         ({b.bundleDiscountLabel})
                       </span>

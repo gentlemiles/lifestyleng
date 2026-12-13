@@ -19,9 +19,12 @@ import type {
   StayManualBlockRecord,
   StayPropertyView,
 } from '@/types';
-import { DEFAULT_STAY_CAR_BUNDLE } from '@/lib/stay-availability';
+import {
+  DEFAULT_STAY_CAR_BUNDLE,
+} from '@/lib/stay-availability';
+import { SUV_OFFICIAL_RATES_KOBO } from '@/lib/car-hire-pricing';
 
-const CURRENT_SEED_VERSION = 6;
+const CURRENT_SEED_VERSION = 7;
 
 const FLAGSHIP_STAY_ID = '31111111-1111-4111-8111-111111111101';
 const LEGACY_KAURA_INTRO =
@@ -596,6 +599,109 @@ function normalizeStayProperty(
   };
 }
 
+export function normalizeFleetVehicle(
+  persisted: Partial<FleetVehicleView> & { id: string },
+  persistedVersion = CURRENT_SEED_VERSION
+): FleetVehicleView {
+  const seedMatch =
+    SEED_FLEET_VEHICLES.find((v) => v.id === persisted.id) ??
+    SEED_FLEET_VEHICLES[0]!;
+  const category = persisted.category ?? seedMatch.category;
+  const shouldUpgradeV7Suv = persistedVersion < 7 && category === 'LUXURY_SUV';
+
+  if (shouldUpgradeV7Suv) {
+    return {
+      id: persisted.id,
+      slug: persisted.slug ?? seedMatch.slug,
+      name: persisted.name ?? seedMatch.name,
+      category,
+      hourlyRateKobo:
+        typeof persisted.hourlyRateKobo === 'number' &&
+        persisted.hourlyRateKobo > 0
+          ? persisted.hourlyRateKobo
+          : seedMatch.hourlyRateKobo,
+      dailyIntraCityRateKobo: SUV_OFFICIAL_RATES_KOBO.fullDay,
+      airportTransferRateKobo: SUV_OFFICIAL_RATES_KOBO.airportPickup,
+      airportDropoffRateKobo: SUV_OFFICIAL_RATES_KOBO.airportDropoff,
+      interStatePricingMode: 'DISTANCE_QUOTE',
+      interStateDailyRateKobo: null,
+      passengerCapacity:
+        typeof persisted.passengerCapacity === 'number'
+          ? persisted.passengerCapacity
+          : seedMatch.passengerCapacity,
+      luggageCapacity:
+        typeof persisted.luggageCapacity === 'number'
+          ? persisted.luggageCapacity
+          : seedMatch.luggageCapacity,
+      imageUrl: persisted.imageUrl ?? seedMatch.imageUrl,
+      isAvailable:
+        typeof persisted.isAvailable === 'boolean'
+          ? persisted.isAvailable
+          : seedMatch.isAvailable,
+    };
+  }
+
+  const airportPickup =
+    typeof persisted.airportTransferRateKobo === 'number' &&
+    persisted.airportTransferRateKobo > 0
+      ? persisted.airportTransferRateKobo
+      : seedMatch.airportTransferRateKobo;
+
+  const airportDropoff =
+    typeof persisted.airportDropoffRateKobo === 'number' &&
+    persisted.airportDropoffRateKobo > 0
+      ? persisted.airportDropoffRateKobo
+      : airportPickup;
+
+  const mode =
+    persisted.interStatePricingMode === 'DISTANCE_QUOTE' ||
+    persisted.interStatePricingMode === 'FIXED'
+      ? persisted.interStatePricingMode
+      : category === 'LUXURY_SUV'
+        ? 'DISTANCE_QUOTE'
+        : 'FIXED';
+
+  const interStateRate =
+    mode === 'DISTANCE_QUOTE'
+      ? null
+      : typeof persisted.interStateDailyRateKobo === 'number' &&
+          persisted.interStateDailyRateKobo > 0
+        ? persisted.interStateDailyRateKobo
+        : (seedMatch.interStateDailyRateKobo ?? 9500000);
+
+  return {
+    id: persisted.id,
+    slug: persisted.slug ?? seedMatch.slug,
+    name: persisted.name ?? seedMatch.name,
+    category,
+    hourlyRateKobo:
+      typeof persisted.hourlyRateKobo === 'number'
+        ? persisted.hourlyRateKobo
+        : seedMatch.hourlyRateKobo,
+    dailyIntraCityRateKobo:
+      typeof persisted.dailyIntraCityRateKobo === 'number'
+        ? persisted.dailyIntraCityRateKobo
+        : seedMatch.dailyIntraCityRateKobo,
+    airportTransferRateKobo: airportPickup,
+    airportDropoffRateKobo: airportDropoff,
+    interStatePricingMode: mode,
+    interStateDailyRateKobo: interStateRate,
+    passengerCapacity:
+      typeof persisted.passengerCapacity === 'number'
+        ? persisted.passengerCapacity
+        : seedMatch.passengerCapacity,
+    luggageCapacity:
+      typeof persisted.luggageCapacity === 'number'
+        ? persisted.luggageCapacity
+        : seedMatch.luggageCapacity,
+    imageUrl: persisted.imageUrl ?? seedMatch.imageUrl,
+    isAvailable:
+      typeof persisted.isAvailable === 'boolean'
+        ? persisted.isAvailable
+        : seedMatch.isAvailable,
+  };
+}
+
 function upgradePersistedPages(
   persistedPages: CmsPageConfig[] | undefined,
   defaultPages: CmsPageConfig[],
@@ -608,8 +714,8 @@ function upgradePersistedPages(
     return persistedPages;
   }
 
-  // v4/v5 -> v6: preserve admin page copy edits while rewriting retired stay .jpg paths and bungalow copy
-  if (persistedVersion === 4 || persistedVersion === 5) {
+  // v4/v5/v6 -> v7: preserve admin page copy edits while rewriting retired stay .jpg paths and bungalow copy
+  if (persistedVersion >= 4 && persistedVersion < CURRENT_SEED_VERSION) {
     return persistedPages.map((page) => ({
       ...page,
       heroHeadline: replaceLegacyPropertyLabel(page.heroHeadline),
@@ -750,7 +856,9 @@ function hydratePartialCmsState(
           )
         : initial.stayProperties,
       fleetVehicles: Array.isArray(parsed.fleetVehicles)
-        ? parsed.fleetVehicles
+        ? parsed.fleetVehicles.map((v) =>
+            normalizeFleetVehicle(v, persistedVersion)
+          )
         : initial.fleetVehicles,
       pages: upgradePersistedPages(parsed.pages, initial.pages, persistedVersion),
       connectivityFibreX:
@@ -782,7 +890,10 @@ function hydratePartialCmsState(
         ? parsed.stayManualBlocks
         : [],
       carHireBookings: Array.isArray(parsed.carHireBookings)
-        ? parsed.carHireBookings
+        ? parsed.carHireBookings.map((b) => ({
+            ...b,
+            pricingMode: b.pricingMode ?? 'FIXED',
+          }))
         : [],
     },
     upgraded,

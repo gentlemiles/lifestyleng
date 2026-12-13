@@ -785,7 +785,13 @@ export async function upsertFleetVehicleCmsAction(
     hourlyRateKobo: nairaToKobo(input.hourlyRateNaira),
     dailyIntraCityRateKobo: nairaToKobo(input.dailyIntraCityRateNaira),
     airportTransferRateKobo: nairaToKobo(input.airportTransferRateNaira),
-    interStateDailyRateKobo: nairaToKobo(input.interStateDailyRateNaira),
+    airportDropoffRateKobo: nairaToKobo(input.airportDropoffRateNaira),
+    interStatePricingMode: input.interStatePricingMode,
+    interStateDailyRateKobo:
+      input.interStatePricingMode === 'DISTANCE_QUOTE' ||
+      !input.interStateDailyRateNaira
+        ? null
+        : nairaToKobo(input.interStateDailyRateNaira),
     passengerCapacity: input.passengerCapacity,
     luggageCapacity: input.luggageCapacity,
     imageUrl: input.imageUrl,

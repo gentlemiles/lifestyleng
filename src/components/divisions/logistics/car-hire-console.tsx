@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   Car,
-  Plane,
+  PlaneLanding,
+  PlaneTakeoff,
   AlertTriangle,
   MessageCircle,
   Users,
@@ -12,6 +13,7 @@ import {
   Sparkles,
   Home,
   ChevronRight,
+  Route,
 } from 'lucide-react';
 import type {
   CarHireServiceType,
@@ -20,8 +22,16 @@ import type {
 } from '@/types';
 import { formatKoboToNaira } from '@/lib/money';
 import {
+  calculateCarHireQuote,
+  formatInterstateRateLabel,
+  getVehicleAirportDropoffKobo,
+  getVehicleAirportPickupKobo,
+  isAirportPickupService,
+  isAirportService,
+  isInterstateDistanceQuote,
+} from '@/lib/car-hire-pricing';
+import {
   addDaysIso,
-  calculateCarBundleEstimate,
   diffDaysIso,
   isIsoDateString,
 } from '@/lib/stay-availability';
@@ -78,31 +88,39 @@ export function CarHireConsole({
       ? Math.max(1, Math.min(30, diffDaysIso(validPickupDate, validReturnDate)))
       : 1;
 
+  const normalizedInitialService: CarHireServiceType =
+    initialServiceType === 'AIRPORT_TRANSFER'
+      ? 'AIRPORT_PICKUP'
+      : (initialServiceType ?? 'INTRA_CITY_HIRE');
+
   const [serviceType, setServiceType] = useState<CarHireServiceType>(
-    initialServiceType ?? 'INTRA_CITY_HIRE'
+    normalizedInitialService
   );
   const [selectedVehicleId, setSelectedVehicleId] = useState(
     initialVehicleId || vehicles[0]?.id || ''
   );
   const [durationMode, setDurationMode] = useState<
     'HOURLY' | 'DAILY' | 'FIXED_TRANSFER'
-  >(initialServiceType === 'AIRPORT_TRANSFER' ? 'FIXED_TRANSFER' : 'DAILY');
+  >(isAirportService(normalizedInitialService) ? 'FIXED_TRANSFER' : 'DAILY');
   const [hoursOrDays, setHoursOrDays] = useState(computedBundleDays);
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [pickupLocation, setPickupLocation] = useState(
-    initialServiceType === 'AIRPORT_TRANSFER'
+    isAirportPickupService(normalizedInitialService)
       ? 'Nnamdi Azikiwe International Airport (ABV), Abuja'
       : isStayBundle
         ? 'House 43, Prince & Princess Estate, Kaura, Abuja'
         : 'Suite 83, H&A Plaza, Wuye, Abuja'
   );
   const [destinationLocation, setDestinationLocation] = useState(
-    initialServiceType === 'AIRPORT_TRANSFER' && isStayBundle
-      ? 'House 43, Prince & Princess Estate, Kaura, Abuja'
-      : 'Maitama, Abuja'
+    normalizedInitialService === 'AIRPORT_DROPOFF'
+      ? 'Nnamdi Azikiwe International Airport (ABV), Abuja'
+      : isAirportPickupService(normalizedInitialService) && isStayBundle
+        ? 'House 43, Prince & Princess Estate, Kaura, Abuja'
+        : 'Maitama, Abuja'
   );
   const [destinationState, setDestinationState] = useState('FCT - Abuja');
+  const [interstateRoute, setInterstateRoute] = useState('');
   const [pickupTimestamp, setPickupTimestamp] = useState(
     validPickupDate ? `${validPickupDate}T12:00` : ''
   );
@@ -110,7 +128,8 @@ export function CarHireConsole({
   const [result, setResult] = useState<{
     bookingReference: string;
     isUnderTwoHoursNotice: boolean;
-    finalEstimatedTotalKobo: number;
+    pricingMode: 'DISTANCE_QUOTE' | 'FIXED';
+    displayTotal: string;
     bundleDiscountLabel: string | null;
     whatsappBookUrl: string;
   } | null>(null);
@@ -143,23 +162,20 @@ export function CarHireConsole({
     ? evaluateCarHireLeadTime(parsedPickupDate)
     : null;
 
-  const baseRateKobo = !selectedVehicle
-    ? 0
-    : serviceType === 'AIRPORT_TRANSFER'
-      ? selectedVehicle.airportTransferRateKobo
-      : serviceType === 'INTER_STATE_CHARTER'
-        ? selectedVehicle.interStateDailyRateKobo * Math.max(1, hoursOrDays)
-        : durationMode === 'HOURLY'
-          ? selectedVehicle.hourlyRateKobo * Math.max(1, hoursOrDays)
-          : selectedVehicle.dailyIntraCityRateKobo * Math.max(1, hoursOrDays);
+  const quote = selectedVehicle
+    ? calculateCarHireQuote({
+        vehicle: selectedVehicle,
+        serviceType,
+        durationMode: isAirportService(serviceType)
+          ? 'FIXED_TRANSFER'
+          : durationMode,
+        hoursOrDays,
+        isStayBundle,
+        bundleOffer,
+      })
+    : null;
 
-  const bundleEstimate =
-    isStayBundle && bundleOffer?.enabled
-      ? calculateCarBundleEstimate({
-          baseTotalKobo: baseRateKobo,
-          bundle: bundleOffer,
-        })
-      : null;
+  const isDistanceQuote = quote?.pricingMode === 'DISTANCE_QUOTE';
 
   const pickupDateOnly =
     pickupTimestamp.length >= 10 && isIsoDateString(pickupTimestamp.slice(0, 10))
@@ -175,7 +191,29 @@ export function CarHireConsole({
 
   function handleServiceTypeChange(nextType: CarHireServiceType) {
     setServiceType(nextType);
-    if (nextType !== 'INTER_STATE_CHARTER') {
+    if (nextType === 'AIRPORT_PICKUP') {
+      setPickupLocation('Nnamdi Azikiwe International Airport (ABV), Abuja');
+      if (destinationLocation.includes('Airport (ABV)')) {
+        setDestinationLocation(
+          isStayBundle
+            ? 'House 43, Prince & Princess Estate, Kaura, Abuja'
+            : 'Maitama, Abuja'
+        );
+      }
+      setDestinationState('FCT - Abuja');
+    } else if (nextType === 'AIRPORT_DROPOFF') {
+      if (pickupLocation.includes('Airport (ABV)')) {
+        setPickupLocation(
+          isStayBundle
+            ? 'House 43, Prince & Princess Estate, Kaura, Abuja'
+            : 'Suite 83, H&A Plaza, Wuye, Abuja'
+        );
+      }
+      setDestinationLocation(
+        'Nnamdi Azikiwe International Airport (ABV), Abuja'
+      );
+      setDestinationState('FCT - Abuja');
+    } else if (nextType !== 'INTER_STATE_CHARTER') {
       setDestinationState('FCT - Abuja');
     }
   }
@@ -195,26 +233,48 @@ export function CarHireConsole({
       return;
     }
 
+    if (
+      serviceType === 'INTER_STATE_CHARTER' &&
+      interstateRoute.trim().length < 3
+    ) {
+      setErrorMsg(
+        'Enter your destination or route (e.g. Abuja to Kaduna, Jos, or Lagos).'
+      );
+      return;
+    }
+
     setIsSubmitting(true);
     try {
+      const resolvedDestination =
+        serviceType === 'INTER_STATE_CHARTER'
+          ? interstateRoute.trim()
+          : destinationLocation;
       const res = await submitCarHireBookingAction({
         vehicleId: selectedVehicle.id,
         customerName,
         customerPhone,
         serviceType,
-        durationMode:
-          serviceType === 'AIRPORT_TRANSFER' ? 'FIXED_TRANSFER' : durationMode,
-        hoursOrDays: Math.max(1, Math.min(60, Math.floor(hoursOrDays) || 1)),
+        durationMode: isAirportService(serviceType)
+          ? 'FIXED_TRANSFER'
+          : durationMode,
+        hoursOrDays: isAirportService(serviceType)
+          ? 1
+          : Math.max(1, Math.min(60, Math.floor(hoursOrDays) || 1)),
         pickupLocation,
-        destinationLocation,
+        destinationLocation: resolvedDestination,
         destinationState:
           serviceType === 'INTER_STATE_CHARTER'
-            ? destinationState
+            ? destinationState.trim() || interstateRoute.trim()
             : 'FCT - Abuja',
+        interstateRoute:
+          serviceType === 'INTER_STATE_CHARTER'
+            ? interstateRoute.trim()
+            : undefined,
         pickupTimestamp: parsedPickupDate.toISOString(),
         returnDate: validReturnDate || undefined,
-        flightNumber:
-          serviceType === 'AIRPORT_TRANSFER' ? flightNumber : undefined,
+        flightNumber: isAirportService(serviceType)
+          ? flightNumber.trim() || undefined
+          : undefined,
         isStayBundle: Boolean(isStayBundle),
         linkedStayCheckIn: validPickupDate || undefined,
         linkedStayCheckOut: validReturnDate || undefined,
@@ -294,7 +354,7 @@ export function CarHireConsole({
                   </div>
                   <div className="mt-3 space-y-1 border-t border-black/[0.06] pt-2.5 text-xs">
                     <div className="flex justify-between">
-                      <span className="text-[#44474E]">Abuja Daily:</span>
+                      <span className="text-[#44474E]">Full-Day Service:</span>
                       <span className="font-bold text-[#1B1B1D] tabular-nums">
                         {dailyRate}
                       </span>
@@ -302,7 +362,23 @@ export function CarHireConsole({
                     <div className="flex justify-between">
                       <span className="text-[#44474E]">Airport Pickup:</span>
                       <span className="font-bold text-[#1B1B1D] tabular-nums">
-                        {formatKoboToNaira(vehicle.airportTransferRateKobo)}
+                        {formatKoboToNaira(getVehicleAirportPickupKobo(vehicle))}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#44474E]">Airport Drop-off:</span>
+                      <span className="font-bold text-[#1B1B1D] tabular-nums">
+                        {formatKoboToNaira(
+                          getVehicleAirportDropoffKobo(vehicle)
+                        )}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#44474E]">Interstate:</span>
+                      <span className="font-semibold text-[#006A6A] text-right">
+                        {isInterstateDistanceQuote(vehicle)
+                          ? 'By distance'
+                          : formatInterstateRateLabel(vehicle)}
                       </span>
                     </div>
                   </div>
@@ -348,47 +424,73 @@ export function CarHireConsole({
           >
             {(
               [
-                ['INTRA_CITY_HIRE', 'Abuja City Hire', Car],
-                ['AIRPORT_TRANSFER', 'ABV Airport Transfer', Plane],
-                ['INTER_STATE_CHARTER', 'Inter-State Trip', Car],
+                ['AIRPORT_PICKUP', 'Airport Pickup', PlaneLanding],
+                ['AIRPORT_DROPOFF', 'Airport Drop-off', PlaneTakeoff],
+                ['INTRA_CITY_HIRE', 'Full-Day Service', Car],
+                ['INTER_STATE_CHARTER', 'Interstate', Route],
               ] as const
-            ).map(([typeId, label, Icon]) => (
-              <button
-                key={typeId}
-                type="button"
-                role="radio"
-                aria-checked={serviceType === typeId}
-                onClick={() => handleServiceTypeChange(typeId)}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium transition ${
-                  serviceType === typeId
-                    ? 'bg-[#001026] text-white font-semibold'
-                    : 'bg-[#F5F5F7] text-[#44474E] hover:text-[#1B1B1D]'
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5" />
-                {label}
-              </button>
-            ))}
+            ).map(([typeId, label, Icon]) => {
+              const checked =
+                serviceType === typeId ||
+                (typeId === 'AIRPORT_PICKUP' &&
+                  serviceType === 'AIRPORT_TRANSFER');
+              return (
+                <button
+                  key={typeId}
+                  type="button"
+                  role="radio"
+                  aria-checked={checked}
+                  onClick={() => handleServiceTypeChange(typeId)}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium transition ${
+                    checked
+                      ? 'bg-[#001026] text-white font-semibold'
+                      : 'bg-[#F5F5F7] text-[#44474E] hover:text-[#1B1B1D]'
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  {label}
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        {bundleEstimate ? (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-[#ECFDF5] px-4 py-3 text-xs text-[#047857]">
-            <div className="flex items-center gap-2 font-semibold">
-              <Sparkles className="h-4 w-4 shrink-0" />
-              <span>
-                {bundleEstimate.badgeText} applied for your Lifestyle Home stay
-                {validPickupDate && validReturnDate
-                  ? ` (${validPickupDate} → ${validReturnDate})`
-                  : ''}
-              </span>
+        {quote ? (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-black/[0.06] bg-[#FAFAFC] px-4 py-3 text-xs">
+            <div className="space-y-0.5">
+              {isStayBundle && bundleOffer?.enabled ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] px-2.5 py-0.5 text-[11px] font-bold text-[#047857]">
+                  <Sparkles className="h-3 w-3" />
+                  {bundleOffer.badgeLabel}
+                  {validPickupDate && validReturnDate
+                    ? ` (${validPickupDate} → ${validReturnDate})`
+                    : ''}
+                </span>
+              ) : null}
+              <p className="text-[#44474E]">
+                {isDistanceQuote
+                  ? 'Interstate pricing is calculated based on distance covered.'
+                  : `${selectedVehicle?.name} • ${
+                      isAirportPickupService(serviceType)
+                        ? 'Airport Pickup (ABV)'
+                        : serviceType === 'AIRPORT_DROPOFF'
+                          ? 'Airport Drop-off (ABV)'
+                          : durationMode === 'HOURLY'
+                            ? `${hoursOrDays} hr(s)`
+                            : `${hoursOrDays} day(s) Full-Day Service`
+                    }`}
+              </p>
             </div>
-            <span className="font-bold tabular-nums text-[#1B1B1D]">
-              Est. {formatKoboToNaira(bundleEstimate.finalTotalKobo)}
-              {bundleEstimate.discountKobo > 0
-                ? ` (saves ${formatKoboToNaira(bundleEstimate.discountKobo)})`
-                : ''}
-            </span>
+            <div className="text-right">
+              <span className="block font-display text-sm font-bold text-[#1B1B1D] tabular-nums">
+                {quote.displayTotal}
+              </span>
+              {quote.bundleDiscountKobo > 0 && quote.bundleDiscountLabel ? (
+                <span className="block text-[11px] font-semibold text-[#047857]">
+                  {quote.bundleDiscountLabel}
+                </span>
+              ) : null}
+            </div>
           </div>
         ) : null}
 
@@ -433,15 +535,30 @@ export function CarHireConsole({
             required
             className="h-11 rounded-xl border border-black/[0.1] bg-[#FAFAFC] px-3.5 text-xs"
           />
-          <input
-            type="text"
-            aria-label="Destination address or city"
-            placeholder="Destination Address or City"
-            value={destinationLocation}
-            onChange={(e) => setDestinationLocation(e.target.value)}
-            required
-            className="h-11 rounded-xl border border-black/[0.1] bg-[#FAFAFC] px-3.5 text-xs"
-          />
+          {serviceType === 'INTER_STATE_CHARTER' ? (
+            <input
+              type="text"
+              aria-label="Interstate destination or route"
+              placeholder="Destination / Route (e.g., Abuja to Jos, Kaduna, Lagos, or Enugu)"
+              value={interstateRoute}
+              onChange={(e) => {
+                setInterstateRoute(e.target.value);
+                setDestinationLocation(e.target.value);
+              }}
+              required
+              className="h-11 rounded-xl border border-[#006A6A] bg-[#FAFAFC] px-3.5 text-xs"
+            />
+          ) : (
+            <input
+              type="text"
+              aria-label="Destination address or city"
+              placeholder="Destination Address or Terminal"
+              value={destinationLocation}
+              onChange={(e) => setDestinationLocation(e.target.value)}
+              required
+              className="h-11 rounded-xl border border-black/[0.1] bg-[#FAFAFC] px-3.5 text-xs"
+            />
+          )}
           <input
             type="datetime-local"
             aria-label="Pickup date and time"
@@ -451,15 +568,29 @@ export function CarHireConsole({
             className="h-11 rounded-xl border border-black/[0.1] bg-[#FAFAFC] px-3.5 text-xs"
           />
 
-          {serviceType === 'AIRPORT_TRANSFER' ? (
+          {isAirportService(serviceType) ? (
             <input
               type="text"
               aria-label="Flight number for ABV airport transfer"
-              placeholder="Flight Number (e.g. BA083) — Required for Airport Pickup"
+              placeholder={
+                isAirportPickupService(serviceType)
+                  ? 'Flight Number (e.g. BA083) — Required for Airport Pickup'
+                  : 'Flight Number (Optional for Drop-off)'
+              }
               value={flightNumber}
               onChange={(e) => setFlightNumber(e.target.value)}
-              required
+              required={isAirportPickupService(serviceType)}
               className="h-11 rounded-xl border border-[#006A6A] bg-[#FAFAFC] px-3.5 text-xs"
+            />
+          ) : serviceType === 'INTER_STATE_CHARTER' ? (
+            <input
+              type="text"
+              aria-label="Destination state"
+              placeholder="Destination State (e.g., Kaduna, Plateau, Lagos, Enugu)"
+              value={destinationState}
+              onChange={(e) => setDestinationState(e.target.value)}
+              required
+              className="h-11 rounded-xl border border-black/[0.1] bg-[#FAFAFC] px-3.5 text-xs"
             />
           ) : (
             <div className="grid grid-cols-2 gap-2">
@@ -471,7 +602,7 @@ export function CarHireConsole({
                 }
                 className="h-11 rounded-xl border border-black/[0.1] bg-[#FAFAFC] px-3 text-xs"
               >
-                <option value="DAILY">Daily Hire</option>
+                <option value="DAILY">Full-Day Service</option>
                 <option value="HOURLY">Hourly Hire</option>
               </select>
               <input
@@ -493,18 +624,6 @@ export function CarHireConsole({
             </div>
           )}
 
-          {serviceType === 'INTER_STATE_CHARTER' ? (
-            <input
-              type="text"
-              aria-label="Destination state"
-              placeholder="Destination State (e.g. Lagos, Kaduna, Kano, Rivers)"
-              value={destinationState}
-              onChange={(e) => setDestinationState(e.target.value)}
-              required
-              className="sm:col-span-2 h-11 rounded-xl border border-black/[0.1] bg-[#FAFAFC] px-3.5 text-xs"
-            />
-          ) : null}
-
           {errorMsg ? (
             <p
               role="alert"
@@ -521,7 +640,13 @@ export function CarHireConsole({
               className="inline-flex items-center gap-2 rounded-full bg-[#10B981] px-6 py-3.5 text-xs font-bold text-white transition hover:bg-[#059669] disabled:opacity-50"
             >
               <MessageCircle className="h-4 w-4" />
-              {isSubmitting ? 'Creating Booking...' : 'BOOK A CAR ON WHATSAPP'}
+              {isSubmitting
+                ? isDistanceQuote
+                  ? 'Sending Quote Request...'
+                  : 'Creating Booking...'
+                : isDistanceQuote
+                  ? 'Request Interstate Quote'
+                  : 'BOOK A CAR ON WHATSAPP'}
             </button>
 
             {result ? (
@@ -531,8 +656,7 @@ export function CarHireConsole({
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 rounded-full bg-[#001026] px-5 py-3.5 text-xs font-semibold text-white"
               >
-                Ref {result.bookingReference} • Est.{' '}
-                {formatKoboToNaira(result.finalEstimatedTotalKobo)} • Open
+                Ref {result.bookingReference} • {result.displayTotal} • Open
                 WhatsApp
               </a>
             ) : null}

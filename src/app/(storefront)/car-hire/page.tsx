@@ -18,13 +18,15 @@ export const metadata: Metadata = {
   title:
     'Abuja Car Hire, Airport Transfers & Inter-State Travel | Lifestyle Logistics',
   description:
-    'Chauffeur-driven sedans (₦45,000/day), Prado SUVs (₦95,000/day), and HiAce vans in Abuja. Book Nnamdi Azikiwe Airport (ABV) pickups, inter-state travel across 36 states, or cargo delivery.',
+    'Chauffeur-driven sedans (₦45,000/day), SUVs (₦150,000/day, Airport Pickup ₦70,000, Drop-off ₦60,000), and HiAce vans in Abuja. Distance-quoted interstate travel across 36 states and cargo delivery.',
 };
 
 function parseServiceParam(raw?: string): CarHireServiceType | undefined {
   if (
     raw === 'INTRA_CITY_HIRE' ||
     raw === 'AIRPORT_TRANSFER' ||
+    raw === 'AIRPORT_PICKUP' ||
+    raw === 'AIRPORT_DROPOFF' ||
     raw === 'INTER_STATE_CHARTER'
   ) {
     return raw;
