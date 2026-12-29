@@ -10,7 +10,10 @@ import {
   type ActionResponse,
 } from '@/lib/validations/contracts';
 import { getAdminSession } from '@/server/auth/guards';
-import { mutateCmsStoreAtomic } from '@/server/services/cms-store';
+import {
+  invalidateCmsStoreCache,
+  mutateCmsStoreAtomic,
+} from '@/server/services/cms-store';
 import {
   addManualStayBlockAdmin,
   approveStayBookingAdmin,
@@ -41,6 +44,7 @@ async function verifyAdminAuthorized(): Promise<boolean> {
 }
 
 function revalidateBookingRoutes(): void {
+  invalidateCmsStoreCache();
   try {
     revalidatePath('/');
     revalidatePath('/stays');
@@ -50,6 +54,8 @@ function revalidateBookingRoutes(): void {
     revalidatePath('/booking-form');
     revalidatePath('/admin/stays');
     revalidatePath('/admin/logistics');
+    revalidateTag('cms-state');
+    revalidateTag('catalog');
     revalidateTag('stays-availability');
     revalidateTag('admin-car-hire');
   } catch {

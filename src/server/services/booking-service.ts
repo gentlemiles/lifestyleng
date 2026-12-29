@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { and, eq, lte } from 'drizzle-orm';
+import type postgres from 'postgres';
 import { db } from '@/lib/db';
 import {
   carHireBookings as carHireBookingsTable,
@@ -33,9 +34,10 @@ import { calculateStayQuoteKobo, formatKoboToNaira } from '@/lib/money';
 import { evaluateCarHireLeadTime, generateReferenceCode } from '@/lib/utils';
 import { WhatsAppTemplates } from '@/lib/whatsapp';
 import {
+  invalidateCmsStoreCache,
   isPostgresPersistenceEnabled,
   mutateCmsStoreAtomic,
-  readCmsStoreAsync,
+  readCmsStoreCachedWithMetaAsync,
   type CmsDatabaseState,
 } from '@/server/services/cms-store';
 import type {
@@ -49,6 +51,7 @@ import type {
 } from '@/types';
 
 function safeRevalidateStaysAndLogistics(): void {
+  invalidateCmsStoreCache();
   try {
     revalidatePath('/');
     revalidatePath('/stays');
@@ -58,6 +61,8 @@ function safeRevalidateStaysAndLogistics(): void {
     revalidatePath('/booking-form');
     revalidatePath('/admin/stays');
     revalidatePath('/admin/logistics');
+    revalidateTag('cms-state');
+    revalidateTag('catalog');
     revalidateTag('stays-availability');
     revalidateTag('admin-car-hire');
   } catch {
@@ -121,52 +126,83 @@ function mapStayStatusToDbEnum(
   }
 }
 
-async function syncStayBookingToRelationalDb(
+async function upsertStayBookingInTx(
+  tx: postgres.TransactionSql,
+  property: StayPropertyView,
   record: StayBookingRecord
 ): Promise<void> {
-  if (!isPostgresPersistenceEnabled()) return;
-  try {
-    await db
-      .insert(stayBookingsTable)
-      .values({
-        id: record.id,
-        bookingReference: record.bookingReference,
-        propertyId: record.propertyId,
-        roomId: record.unitId === WHOLE_UNIT_ID ? null : record.unitId,
-        roomName: record.unitLabel,
-        guestName: record.guestName,
-        guestEmail: record.guestEmail,
-        guestPhone: record.guestPhone,
-        bookingMode: record.bookingMode,
-        checkInDate: parseIsoDateUtc(record.checkInDate),
-        checkOutDate: parseIsoDateUtc(record.checkOutDate),
-        nightsCount: record.nightsCount,
-        guestsCount: record.guestsCount,
-        staySubtotalKobo: record.staySubtotalKobo,
-        cautionDepositKobo: record.cautionDepositKobo,
-        totalAmountKobo: record.totalAmountKobo,
-        status: mapStayStatusToDbEnum(record.status),
-        holdExpiresAt: record.holdExpiresAt
-          ? new Date(record.holdExpiresAt)
-          : null,
-        specialRequests: record.specialRequests ?? null,
-        paymentReference: record.paymentReference ?? null,
-        updatedAt: new Date(record.updatedAt),
-      })
-      .onConflictDoUpdate({
-        target: stayBookingsTable.bookingReference,
-        set: {
-          status: mapStayStatusToDbEnum(record.status),
-          holdExpiresAt: record.holdExpiresAt
-            ? new Date(record.holdExpiresAt)
-            : null,
-          paymentReference: record.paymentReference ?? null,
-          updatedAt: new Date(record.updatedAt),
-        },
-      });
-  } catch {
-    // Non-fatal if relational tables have not received the latest `pnpm db:push` yet
-  }
+  await tx`
+    INSERT INTO stay_properties (
+      id, slug, title, subtitle, category, district, estate_name, address,
+      bedrooms, bathrooms, max_guests, living_room_size_sqm, default_ensuite_size_sqm,
+      nightly_rate_kobo, weekly_rate_kobo, monthly_rate_kobo, caution_deposit_kobo,
+      about_intro, our_promise, amenity_groups, rooms, amenities, images, is_flagship, is_active
+    ) VALUES (
+      ${property.id}::uuid,
+      ${property.slug},
+      ${property.title},
+      ${property.subtitle ?? ''},
+      ${property.category ?? 'Short-Let Bungalow'},
+      ${property.district ?? 'Kaura District'},
+      ${property.estateName ?? 'Prince & Princess Estate'},
+      ${property.address ?? ''},
+      ${property.bedrooms ?? 4},
+      ${property.bathrooms ?? 4},
+      ${property.maxGuests ?? 8},
+      ${property.livingRoomSizeSqm ?? 22},
+      ${property.defaultEnsuiteSizeSqm ?? 3},
+      ${property.nightlyRateKobo ?? 24000000},
+      ${property.weeklyRateKobo ?? 150000000},
+      ${property.monthlyRateKobo ?? 520000000},
+      ${property.cautionDepositKobo ?? 5000000},
+      ${property.aboutIntro ?? ''},
+      ${property.ourPromise ?? ''},
+      ${JSON.stringify(property.amenityGroups ?? [])}::jsonb,
+      ${JSON.stringify(property.rooms ?? [])}::jsonb,
+      ${JSON.stringify(property.amenities ?? [])}::jsonb,
+      ${JSON.stringify(property.images ?? [])}::jsonb,
+      ${Boolean(property.isFlagship)},
+      true
+    )
+    ON CONFLICT DO NOTHING
+  `;
+
+  await tx`
+    INSERT INTO stay_bookings (
+      id, booking_reference, property_id, room_id, room_name,
+      guest_name, guest_email, guest_phone, booking_mode,
+      check_in_date, check_out_date, nights_count, guests_count,
+      stay_subtotal_kobo, caution_deposit_kobo, total_amount_kobo,
+      status, hold_expires_at, special_requests, payment_reference, updated_at
+    ) VALUES (
+      ${record.id}::uuid,
+      ${record.bookingReference},
+      ${record.propertyId}::uuid,
+      ${record.unitId === WHOLE_UNIT_ID ? null : record.unitId},
+      ${record.unitLabel ?? null},
+      ${record.guestName},
+      ${record.guestEmail},
+      ${record.guestPhone},
+      ${record.bookingMode}::stay_booking_mode,
+      ${parseIsoDateUtc(record.checkInDate).toISOString()}::timestamptz,
+      ${parseIsoDateUtc(record.checkOutDate).toISOString()}::timestamptz,
+      ${record.nightsCount},
+      ${record.guestsCount},
+      ${record.staySubtotalKobo},
+      ${record.cautionDepositKobo},
+      ${record.totalAmountKobo},
+      ${mapStayStatusToDbEnum(record.status)}::stay_booking_status,
+      ${record.holdExpiresAt ? new Date(record.holdExpiresAt).toISOString() : null}::timestamptz,
+      ${record.specialRequests ?? null},
+      ${record.paymentReference ?? null},
+      ${new Date(record.updatedAt).toISOString()}::timestamptz
+    )
+    ON CONFLICT (booking_reference) DO UPDATE SET
+      status = EXCLUDED.status,
+      hold_expires_at = EXCLUDED.hold_expires_at,
+      payment_reference = EXCLUDED.payment_reference,
+      updated_at = EXCLUDED.updated_at
+  `;
 }
 
 async function syncManualBlockToRelationalDb(
@@ -255,13 +291,18 @@ export interface PublicStayAvailabilityResponse {
   generatedAt: string;
 }
 
-export async function getPublicStayAvailability(params: {
+export async function getPublicStayAvailabilityWithMeta(params: {
   propertyId?: string;
   propertySlug?: string;
   unitId?: string;
   now?: Date;
-}): Promise<PublicStayAvailabilityResponse | null> {
-  const store = await readCmsStoreAsync();
+}): Promise<{
+  availability: PublicStayAvailabilityResponse;
+  cacheHit: boolean;
+  dbReadCount: number;
+} | null> {
+  const { state: store, cacheHit, dbReadCount } =
+    await readCmsStoreCachedWithMetaAsync();
   const property = resolvePropertyFromStore(store, params);
   if (!property) return null;
 
@@ -280,13 +321,27 @@ export async function getPublicStayAvailability(params: {
   );
 
   return {
-    propertyId: property.id,
-    propertySlug: property.slug,
-    unitId,
-    blockedRanges,
-    unitBlockedRanges,
-    generatedAt: now.toISOString(),
+    availability: {
+      propertyId: property.id,
+      propertySlug: property.slug,
+      unitId,
+      blockedRanges,
+      unitBlockedRanges,
+      generatedAt: now.toISOString(),
+    },
+    cacheHit,
+    dbReadCount,
   };
+}
+
+export async function getPublicStayAvailability(params: {
+  propertyId?: string;
+  propertySlug?: string;
+  unitId?: string;
+  now?: Date;
+}): Promise<PublicStayAvailabilityResponse | null> {
+  const res = await getPublicStayAvailabilityWithMeta(params);
+  return res ? res.availability : null;
 }
 
 export interface CreateStayBookingInput {
@@ -325,184 +380,205 @@ export async function createStayBookingOrHold(
   input: CreateStayBookingInput,
   now: Date = new Date()
 ): Promise<CreateStayBookingResult> {
-  const result = await mutateCmsStoreAtomic<CreateStayBookingResult>((store) => {
-    const property =
-      store.stayProperties.find((p) => p.id === input.propertyId) ??
-      SEED_STAY_PROPERTIES.find((p) => p.id === input.propertyId) ??
-      store.stayProperties[0] ??
-      SEED_STAY_PROPERTIES[0];
+  let matchedProperty: StayPropertyView | null = null;
 
-    if (!property) {
-      return {
-        ok: false,
-        status: 404,
-        code: 'ERR_NOT_FOUND',
-        message: 'Selected short-let property was not found.',
+  const result = await mutateCmsStoreAtomic<CreateStayBookingResult>(
+    (store) => {
+      const property =
+        store.stayProperties.find((p) => p.id === input.propertyId) ??
+        SEED_STAY_PROPERTIES.find((p) => p.id === input.propertyId) ??
+        store.stayProperties[0] ??
+        SEED_STAY_PROPERTIES[0];
+
+      if (!property) {
+        return {
+          ok: false,
+          status: 404,
+          code: 'ERR_NOT_FOUND',
+          message: 'Selected short-let property was not found.',
+        };
+      }
+      matchedProperty = property;
+
+      const selectedRoom = input.roomId
+        ? (property.rooms.find((r) => r.id === input.roomId) ?? null)
+        : null;
+
+      if (input.roomId && !selectedRoom) {
+        return {
+          ok: false,
+          status: 400,
+          code: 'ERR_VALIDATION_FAILED',
+          message: 'Selected room option does not exist on this property.',
+        };
+      }
+
+      const unitId = selectedRoom ? selectedRoom.id : WHOLE_UNIT_ID;
+      const unitLabel = getUnitDisplayLabel(property, unitId);
+
+      const maxGuestsAllowed = selectedRoom
+        ? selectedRoom.occupancy
+        : property.maxGuests;
+
+      if (input.guestsCount > maxGuestsAllowed) {
+        return {
+          ok: false,
+          status: 400,
+          code: 'ERR_VALIDATION_FAILED',
+          message: `Maximum capacity for ${unitLabel} is ${maxGuestsAllowed} guest(s).`,
+        };
+      }
+
+      const blockedRanges = collectPropertyBlockedRanges({
+        property,
+        bookings: store.stayBookings ?? [],
+        manualBlocks: store.stayManualBlocks ?? [],
+        now,
+      });
+
+      const conflictCheck = hasDateRangeConflict({
+        checkIn: input.checkInDate,
+        checkOut: input.checkOutDate,
+        unitId,
+        blockedRanges,
+      });
+
+      if (conflictCheck.conflict) {
+        const availableRooms =
+          unitId === WHOLE_UNIT_ID
+            ? findAvailableRoomsForRange({
+                property,
+                checkIn: input.checkInDate,
+                checkOut: input.checkOutDate,
+                blockedRanges,
+              })
+            : [];
+
+        const reasonPrefix =
+          conflictCheck.reason === 'held'
+            ? 'Another guest currently has a temporary checkout hold on these dates.'
+            : 'Selected dates overlap with an existing booking or blocked period.';
+
+        const suggestion =
+          availableRooms.length > 0
+            ? ` Individual room(s) still available for those dates: ${availableRooms
+                .map((r) => r.name)
+                .join(', ')}.`
+            : ' Please choose alternative dates.';
+
+        return {
+          ok: false,
+          status: 409,
+          code: 'ERR_STAY_DATES_UNAVAILABLE',
+          message: `${reasonPrefix}${suggestion}`,
+          suggestedRoomNames: availableRooms.map((r) => r.name),
+        };
+      }
+
+      const nightlyRateKobo = selectedRoom
+        ? selectedRoom.nightlyRateKobo
+        : property.nightlyRateKobo;
+      const weeklyRateKobo = selectedRoom
+        ? selectedRoom.nightlyRateKobo * 7
+        : property.weeklyRateKobo;
+      const monthlyRateKobo = selectedRoom
+        ? selectedRoom.nightlyRateKobo * 28
+        : property.monthlyRateKobo;
+
+      const quote = calculateStayQuoteKobo({
+        checkInDate: input.checkInDate,
+        checkOutDate: input.checkOutDate,
+        bookingMode: input.bookingMode,
+        nightlyRateKobo,
+        weeklyRateKobo,
+        monthlyRateKobo,
+        cautionDepositKobo: property.cautionDepositKobo,
+      });
+
+      const paymentProvider = input.paymentProvider ?? 'WHATSAPP_INQUIRY';
+      const isPaystackHold = paymentProvider === 'PAYSTACK';
+      const bookingReference = generateReferenceCode('STAY');
+      const paymentReference = isPaystackHold
+        ? `PSTK_${bookingReference}`
+        : null;
+      const holdExpiresAt = isPaystackHold
+        ? new Date(now.getTime() + STAY_PAYMENT_HOLD_MS).toISOString()
+        : null;
+      const nowIso = now.toISOString();
+
+      const booking: StayBookingRecord = {
+        id: crypto.randomUUID(),
+        bookingReference,
+        propertyId: property.id,
+        propertyTitle: property.title,
+        unitId,
+        unitLabel,
+        guestName: input.guestName,
+        guestEmail: input.guestEmail,
+        guestPhone: input.guestPhone,
+        bookingMode: input.bookingMode,
+        checkInDate: input.checkInDate,
+        checkOutDate: input.checkOutDate,
+        nightsCount: quote.nightsCount,
+        guestsCount: input.guestsCount,
+        staySubtotalKobo: quote.staySubtotalKobo,
+        cautionDepositKobo: quote.cautionDepositKobo,
+        totalAmountKobo: quote.totalAmountKobo,
+        status: isPaystackHold ? 'pending_payment' : 'pending_approval',
+        paymentProvider,
+        paymentReference,
+        holdExpiresAt,
+        specialRequests: input.specialRequests,
+        createdAt: nowIso,
+        updatedAt: nowIso,
       };
-    }
 
-    const selectedRoom = input.roomId
-      ? (property.rooms.find((r) => r.id === input.roomId) ?? null)
-      : null;
+      store.stayBookings = [booking, ...(store.stayBookings ?? [])];
 
-    if (input.roomId && !selectedRoom) {
-      return {
-        ok: false,
-        status: 400,
-        code: 'ERR_VALIDATION_FAILED',
-        message: 'Selected room option does not exist on this property.',
-      };
-    }
+      const propertyDescriptor = selectedRoom
+        ? `${property.title} — ${selectedRoom.name} (${property.estateName}, ${property.district})`
+        : `${property.title} (${property.estateName}, ${property.district})`;
 
-    const unitId = selectedRoom ? selectedRoom.id : WHOLE_UNIT_ID;
-    const unitLabel = getUnitDisplayLabel(property, unitId);
-
-    const maxGuestsAllowed = selectedRoom
-      ? selectedRoom.occupancy
-      : property.maxGuests;
-
-    if (input.guestsCount > maxGuestsAllowed) {
-      return {
-        ok: false,
-        status: 400,
-        code: 'ERR_VALIDATION_FAILED',
-        message: `Maximum capacity for ${unitLabel} is ${maxGuestsAllowed} guest(s).`,
-      };
-    }
-
-    const blockedRanges = collectPropertyBlockedRanges({
-      property,
-      bookings: store.stayBookings ?? [],
-      manualBlocks: store.stayManualBlocks ?? [],
-      now,
-    });
-
-    const conflictCheck = hasDateRangeConflict({
-      checkIn: input.checkInDate,
-      checkOut: input.checkOutDate,
-      unitId,
-      blockedRanges,
-    });
-
-    if (conflictCheck.conflict) {
-      const availableRooms =
-        unitId === WHOLE_UNIT_ID
-          ? findAvailableRoomsForRange({
-              property,
-              checkIn: input.checkInDate,
-              checkOut: input.checkOutDate,
-              blockedRanges,
-            })
-          : [];
-
-      const reasonPrefix =
-        conflictCheck.reason === 'held'
-          ? 'Another guest currently has a temporary checkout hold on these dates.'
-          : 'Selected dates overlap with an existing booking or blocked period.';
-
-      const suggestion =
-        availableRooms.length > 0
-          ? ` Individual room(s) still available for those dates: ${availableRooms
-              .map((r) => r.name)
-              .join(', ')}.`
-          : ' Please choose alternative dates.';
+      const whatsappConfirmUrl = WhatsAppTemplates.stayReservation({
+        ref: bookingReference,
+        property: propertyDescriptor,
+        mode:
+          input.bookingMode === 'FURNISHED_ACCOMMODATION'
+            ? `Extended Furnished Stay (${quote.appliedTier})`
+            : `Short-Let Stay (${quote.nightsCount} nights)`,
+        checkIn: input.checkInDate,
+        checkOut: input.checkOutDate,
+        guests: input.guestsCount,
+        totalFormatted: formatKoboToNaira(quote.totalAmountKobo),
+      });
 
       return {
-        ok: false,
-        status: 409,
-        code: 'ERR_STAY_DATES_UNAVAILABLE',
-        message: `${reasonPrefix}${suggestion}`,
-        suggestedRoomNames: availableRooms.map((r) => r.name),
+        ok: true,
+        booking,
+        whatsappConfirmUrl,
+        holdMinutes: isPaystackHold ? 20 : null,
       };
+    },
+    {
+      propertyLockId: input.propertyId,
+      strictPostgres: true,
+      fastRejectOnFreshSnapshot: true,
+      shouldPersist: (outcome) => outcome.ok,
+      onCommittedTx: async (tx, outcome) => {
+        if (outcome.ok && matchedProperty) {
+          try {
+            await tx.savepoint(async (sp) => {
+              await upsertStayBookingInTx(sp, matchedProperty!, outcome.booking);
+            });
+          } catch (err) {
+            console.error('[stay_bookings] relational sync failed inside savepoint:', err);
+          }
+        }
+      },
     }
-
-    const nightlyRateKobo = selectedRoom
-      ? selectedRoom.nightlyRateKobo
-      : property.nightlyRateKobo;
-    const weeklyRateKobo = selectedRoom
-      ? selectedRoom.nightlyRateKobo * 7
-      : property.weeklyRateKobo;
-    const monthlyRateKobo = selectedRoom
-      ? selectedRoom.nightlyRateKobo * 28
-      : property.monthlyRateKobo;
-
-    const quote = calculateStayQuoteKobo({
-      checkInDate: input.checkInDate,
-      checkOutDate: input.checkOutDate,
-      bookingMode: input.bookingMode,
-      nightlyRateKobo,
-      weeklyRateKobo,
-      monthlyRateKobo,
-      cautionDepositKobo: property.cautionDepositKobo,
-    });
-
-    const paymentProvider = input.paymentProvider ?? 'WHATSAPP_INQUIRY';
-    const isPaystackHold = paymentProvider === 'PAYSTACK';
-    const bookingReference = generateReferenceCode('STAY');
-    const paymentReference = isPaystackHold
-      ? `PSTK_${bookingReference}`
-      : null;
-    const holdExpiresAt = isPaystackHold
-      ? new Date(now.getTime() + STAY_PAYMENT_HOLD_MS).toISOString()
-      : null;
-    const nowIso = now.toISOString();
-
-    const booking: StayBookingRecord = {
-      id: crypto.randomUUID(),
-      bookingReference,
-      propertyId: property.id,
-      propertyTitle: property.title,
-      unitId,
-      unitLabel,
-      guestName: input.guestName,
-      guestEmail: input.guestEmail,
-      guestPhone: input.guestPhone,
-      bookingMode: input.bookingMode,
-      checkInDate: input.checkInDate,
-      checkOutDate: input.checkOutDate,
-      nightsCount: quote.nightsCount,
-      guestsCount: input.guestsCount,
-      staySubtotalKobo: quote.staySubtotalKobo,
-      cautionDepositKobo: quote.cautionDepositKobo,
-      totalAmountKobo: quote.totalAmountKobo,
-      status: isPaystackHold ? 'pending_payment' : 'pending_approval',
-      paymentProvider,
-      paymentReference,
-      holdExpiresAt,
-      specialRequests: input.specialRequests,
-      createdAt: nowIso,
-      updatedAt: nowIso,
-    };
-
-    store.stayBookings = [booking, ...(store.stayBookings ?? [])];
-
-    const propertyDescriptor = selectedRoom
-      ? `${property.title} — ${selectedRoom.name} (${property.estateName}, ${property.district})`
-      : `${property.title} (${property.estateName}, ${property.district})`;
-
-    const whatsappConfirmUrl = WhatsAppTemplates.stayReservation({
-      ref: bookingReference,
-      property: propertyDescriptor,
-      mode:
-        input.bookingMode === 'FURNISHED_ACCOMMODATION'
-          ? `Extended Furnished Stay (${quote.appliedTier})`
-          : `Short-Let Stay (${quote.nightsCount} nights)`,
-      checkIn: input.checkInDate,
-      checkOut: input.checkOutDate,
-      guests: input.guestsCount,
-      totalFormatted: formatKoboToNaira(quote.totalAmountKobo),
-    });
-
-    return {
-      ok: true,
-      booking,
-      whatsappConfirmUrl,
-      holdMinutes: isPaystackHold ? 20 : null,
-    };
-  });
+  );
 
   if (result.ok) {
-    await syncStayBookingToRelationalDb(result.booking);
     safeRevalidateStaysAndLogistics();
   }
 
@@ -566,10 +642,26 @@ export async function confirmStayPaymentByReference(params: {
     store.stayBookings = bookings;
 
     return { found: true, promoted: true, booking: updated };
+  }, {
+    strictPostgres: true,
+    shouldPersist: (res) => res.promoted,
+    onCommittedTx: async (tx, res, nextState) => {
+      if (!res.promoted || !res.booking) return;
+      const prop = resolvePropertyFromStore(nextState, {
+        propertyId: res.booking.propertyId,
+      });
+      if (!prop) return;
+      try {
+        await tx.savepoint(async (sp) => {
+          await upsertStayBookingInTx(sp, prop, res.booking!);
+        });
+      } catch {
+        // Non-fatal if relational schema is pending `pnpm db:push`
+      }
+    },
   });
 
   if (outcome.booking && outcome.promoted) {
-    await syncStayBookingToRelationalDb(outcome.booking);
     safeRevalidateStaysAndLogistics();
   }
 
@@ -600,9 +692,25 @@ export async function releaseExpiredStayHolds(
 
     store.stayBookings = bookings;
     return count;
+  }, {
+    strictPostgres: true,
+    shouldPersist: (count) => count > 0,
+    onCommittedTx: async (tx) => {
+      try {
+        await tx.savepoint(async (sp) => {
+          await sp`
+            UPDATE stay_bookings
+            SET status = 'EXPIRED', updated_at = ${now.toISOString()}::timestamptz
+            WHERE status = 'PENDING_PAYMENT' AND hold_expires_at <= ${now.toISOString()}::timestamptz
+          `;
+        });
+      } catch {
+        // Non-fatal if relational schema is pending `pnpm db:push`
+      }
+    },
   });
 
-  if (isPostgresPersistenceEnabled()) {
+  if (releasedStayHolds === 0 && isPostgresPersistenceEnabled()) {
     try {
       await db
         .update(stayBookingsTable)
@@ -697,10 +805,26 @@ export async function approveStayBookingAdmin(
     bookings[idx] = approved;
     store.stayBookings = bookings;
     return { ok: true, booking: approved };
+  }, {
+    strictPostgres: true,
+    shouldPersist: (res) => res.ok,
+    onCommittedTx: async (tx, res, nextState) => {
+      if (!res.ok) return;
+      const prop = resolvePropertyFromStore(nextState, {
+        propertyId: res.booking.propertyId,
+      });
+      if (!prop) return;
+      try {
+        await tx.savepoint(async (sp) => {
+          await upsertStayBookingInTx(sp, prop, res.booking);
+        });
+      } catch {
+        // Non-fatal if relational schema is pending `pnpm db:push`
+      }
+    },
   });
 
   if (outcome.ok) {
-    await syncStayBookingToRelationalDb(outcome.booking);
     safeRevalidateStaysAndLogistics();
   }
 
@@ -736,10 +860,26 @@ export async function rejectOrCancelStayBookingAdmin(
     bookings[idx] = cancelled;
     store.stayBookings = bookings;
     return { ok: true, booking: cancelled };
+  }, {
+    strictPostgres: true,
+    shouldPersist: (res) => res.ok,
+    onCommittedTx: async (tx, res, nextState) => {
+      if (!res.ok) return;
+      const prop = resolvePropertyFromStore(nextState, {
+        propertyId: res.booking.propertyId,
+      });
+      if (!prop) return;
+      try {
+        await tx.savepoint(async (sp) => {
+          await upsertStayBookingInTx(sp, prop, res.booking);
+        });
+      } catch {
+        // Non-fatal if relational schema is pending `pnpm db:push`
+      }
+    },
   });
 
   if (outcome.ok) {
-    await syncStayBookingToRelationalDb(outcome.booking);
     safeRevalidateStaysAndLogistics();
   }
 

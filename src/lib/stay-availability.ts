@@ -33,9 +33,17 @@ export interface PublicBlockedRange {
   expiresAt?: string;
 }
 
+const WHOLE_UNIT_ALIASES = new Set([
+  'WHOLE',
+  'WHOLE-BUNGALOW',
+  'WHOLE_BUNGALOW',
+  'WHOLE-APARTMENT',
+  'WHOLE_APARTMENT',
+]);
+
 export function normalizeStayUnitId(unitId?: string | null): string {
   const trimmed = unitId?.trim();
-  if (!trimmed || trimmed.toUpperCase() === WHOLE_UNIT_ID) {
+  if (!trimmed || WHOLE_UNIT_ALIASES.has(trimmed.toUpperCase())) {
     return WHOLE_UNIT_ID;
   }
   return trimmed;

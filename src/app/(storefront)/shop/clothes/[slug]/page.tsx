@@ -7,7 +7,7 @@ import { buildEntityMetadata } from '@/lib/seo-metadata';
 import { getFashionProductPath } from '@/lib/share-url';
 import { ProductDetailClient } from '@/components/divisions/fashion/product-detail-client';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 120;
 
 export async function generateMetadata({
   params,

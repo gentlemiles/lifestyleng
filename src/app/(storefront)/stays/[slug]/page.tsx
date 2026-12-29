@@ -13,7 +13,7 @@ import { getStayPropertyPath } from '@/lib/share-url';
 import { ApartmentDetailSection } from '@/components/divisions/homes/apartment-detail-section';
 import { ShareButton } from '@/components/shared/share-button';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 120;
 
 export async function generateMetadata({
   params,
@@ -47,14 +47,11 @@ export async function generateMetadata({
 
 export default async function StayPropertyDetailPage({
   params,
-  searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ checkIn?: string; checkOut?: string }>;
 }) {
-  const [{ slug }, sp, fleetVehicles, bundleOffer] = await Promise.all([
+  const [{ slug }, fleetVehicles, bundleOffer] = await Promise.all([
     params,
-    searchParams,
     getFleetVehiclesCatalog(),
     getStayCarBundleOffer(),
   ]);
@@ -101,8 +98,6 @@ export default async function StayPropertyDetailPage({
         property={property}
         fleetVehicles={fleetVehicles}
         bundleOffer={bundleOffer}
-        initialCheckIn={sp.checkIn}
-        initialCheckOut={sp.checkOut}
       />
     </div>
   );

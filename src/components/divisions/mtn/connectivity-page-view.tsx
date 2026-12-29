@@ -27,10 +27,10 @@ export interface ConnectivitySearchParams {
 }
 
 export async function buildConnectivityHubMetadata(params: {
-  searchParams: Promise<ConnectivitySearchParams>;
+  searchParams?: Promise<ConnectivitySearchParams>;
   canonicalPath: '/connectivity' | '/mtn-services/fibrex';
 }): Promise<Metadata> {
-  const sp = await params.searchParams;
+  const sp = params.searchParams ? await params.searchParams : {};
   const itemSlug = (sp.item ?? sp.device ?? sp.sku ?? '').trim();
 
   if (itemSlug) {

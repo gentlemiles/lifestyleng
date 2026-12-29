@@ -15,7 +15,7 @@ import { ShareButton } from '@/components/shared/share-button';
 import { formatKoboToNaira } from '@/lib/money';
 import { getStayPropertyPath } from '@/lib/share-url';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 120;
 
 export const metadata: Metadata = {
   title: 'Lifestyle Home — 4-Bedroom Bungalow & Furnished Stays in Kaura, Abuja',
@@ -23,20 +23,14 @@ export const metadata: Metadata = {
     'Book our 4-Bedroom Bungalow at House 43, 1st Crescent, Off Drive 2, Prince & Princess Estate, First gate, opposite Kaura Market, Kaura District, Abuja — rent individual rooms from ₦60,000/night or the whole bungalow at ₦240,000/night.',
 };
 
-export default async function StaysHubPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ checkIn?: string; checkOut?: string }>;
-}) {
+export default async function StaysHubPage() {
   const [
-    sp,
     properties,
     stayCategories,
     pageConfig,
     fleetVehicles,
     bundleOffer,
   ] = await Promise.all([
-    searchParams,
     getStayPropertiesCatalog(),
     getStayCategoriesCatalog(),
     getStorefrontPageConfig('/stays'),
@@ -120,8 +114,6 @@ export default async function StaysHubPage({
           property={flagship}
           fleetVehicles={fleetVehicles}
           bundleOffer={bundleOffer}
-          initialCheckIn={sp.checkIn}
-          initialCheckOut={sp.checkOut}
         />
       ) : null}
 

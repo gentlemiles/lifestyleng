@@ -7,6 +7,9 @@ import { checkRateLimit } from '@/server/services/rate-limit';
 export const dynamic = 'force-dynamic';
 
 function isLivePaystackConfigured(): boolean {
+  if (process.env.ALLOW_LOAD_WRITES === 'true') {
+    return false;
+  }
   const configuredMode = process.env.NEXT_PUBLIC_PAYMENT_MODE
     ?.trim()
     .toLowerCase();
@@ -19,9 +22,19 @@ function isLivePaystackConfigured(): boolean {
   );
 }
 
+function getClientRateKey(req: Request): string {
+  const loadTestVu = req.headers.get('x-load-test-vu')?.trim();
+  if (process.env.ALLOW_LOAD_WRITES === 'true' && loadTestVu) {
+    return `api:stays:checkout:vu:${loadTestVu}`;
+  }
+  const forwarded = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
+  const realIp = req.headers.get('x-real-ip')?.trim();
+  return `api:stays:checkout:${forwarded || realIp || 'local'}`;
+}
+
 export async function POST(req: Request): Promise<NextResponse> {
   const rate = checkRateLimit({
-    bucketKey: 'api:stays:checkout',
+    bucketKey: getClientRateKey(req),
     maxRequests: 12,
     windowMs: 5 * 60 * 1000,
   });
@@ -31,7 +44,7 @@ export async function POST(req: Request): Promise<NextResponse> {
         error: 'Too many checkout attempts. Please wait a few minutes.',
         code: 'ERR_RATE_LIMITED',
       },
-      { status: 429 }
+      { status: 429, headers: { 'Cache-Control': 'no-store' } }
     );
   }
 
@@ -41,7 +54,7 @@ export async function POST(req: Request): Promise<NextResponse> {
   } catch {
     return NextResponse.json(
       { error: 'Invalid JSON request body.', code: 'ERR_VALIDATION_FAILED' },
-      { status: 400 }
+      { status: 400, headers: { 'Cache-Control': 'no-store' } }
     );
   }
 
@@ -54,14 +67,25 @@ export async function POST(req: Request): Promise<NextResponse> {
         code: 'ERR_VALIDATION_FAILED',
         fieldErrors: parsed.error.flatten().fieldErrors,
       },
-      { status: 400 }
+      { status: 400, headers: { 'Cache-Control': 'no-store' } }
     );
   }
 
-  const created = await createStayBookingOrHold({
-    ...parsed.data,
-    paymentProvider: 'PAYSTACK',
-  });
+  let created;
+  try {
+    created = await createStayBookingOrHold({
+      ...parsed.data,
+      paymentProvider: 'PAYSTACK',
+    });
+  } catch {
+    return NextResponse.json(
+      {
+        error: 'Database busy while locking dates. Please retry shortly.',
+        code: 'ERR_INTERNAL_SERVER',
+      },
+      { status: 503, headers: { 'Cache-Control': 'no-store' } }
+    );
+  }
 
   if (!created.ok) {
     return NextResponse.json(
@@ -70,7 +94,7 @@ export async function POST(req: Request): Promise<NextResponse> {
         code: created.code,
         suggestedRoomNames: created.suggestedRoomNames,
       },
-      { status: created.status }
+      { status: created.status, headers: { 'Cache-Control': 'no-store' } }
     );
   }
 
@@ -138,7 +162,7 @@ export async function POST(req: Request): Promise<NextResponse> {
               paymentMode: 'LIVE',
               whatsappConfirmUrl,
             },
-            { status: 200 }
+            { status: 200, headers: { 'Cache-Control': 'no-store' } }
           );
         }
       }
@@ -160,6 +184,6 @@ export async function POST(req: Request): Promise<NextResponse> {
       paymentMode: 'SANDBOX',
       whatsappConfirmUrl,
     },
-    { status: 200 }
+    { status: 200, headers: { 'Cache-Control': 'no-store' } }
   );
 }

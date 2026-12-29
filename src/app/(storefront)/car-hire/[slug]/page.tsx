@@ -22,7 +22,7 @@ import { buildWhatsAppUrl } from '@/lib/whatsapp';
 import { CarHireConsole } from '@/components/divisions/logistics/car-hire-console';
 import { ShareButton } from '@/components/shared/share-button';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 120;
 
 export async function generateMetadata({
   params,
@@ -62,24 +62,15 @@ export async function generateMetadata({
 
 export default async function FleetVehicleDetailPage({
   params,
-  searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{
-    pickupDate?: string;
-    returnDate?: string;
-    from?: string;
-    bundle?: string;
-  }>;
 }) {
-  const [{ slug }, sp, allVehicles, bundleOffer] = await Promise.all([
+  const [{ slug }, allVehicles, bundleOffer] = await Promise.all([
     params,
-    searchParams,
     getFleetVehiclesCatalog(),
     getStayCarBundleOffer(),
   ]);
   const vehicle = await getFleetVehicleBySlug(slug);
-  const isStayBundle = sp.bundle === '1' || sp.from === 'stays';
 
   if (!vehicle) {
     notFound();
@@ -214,9 +205,6 @@ export default async function FleetVehicleDetailPage({
         <CarHireConsole
           vehicles={allVehicles}
           initialVehicleId={vehicle.id}
-          initialPickupDate={sp.pickupDate}
-          initialReturnDate={sp.returnDate}
-          isStayBundle={isStayBundle}
           bundleOffer={bundleOffer}
           hideVehicleGrid
         />

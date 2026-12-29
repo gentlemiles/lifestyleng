@@ -1,5 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { revalidateTag, unstable_cache } from 'next/cache';
+import type postgres from 'postgres';
 import { sql } from '@/lib/db';
 import {
   SEED_FLEET_VEHICLES,
@@ -945,8 +947,40 @@ export function writeCmsStore(nextState: CmsDatabaseState): void {
 const DEFAULT_LOCAL_PG_URL =
   'postgresql://lifestyleng:local_dev_password@localhost:5432/lifestyleng_core';
 const CMS_STATE_ROW_ID = 'primary';
+const CMS_CACHE_TTL_MS = 120_000;
+const CMS_FRESH_REJECT_WINDOW_MS = 1_500;
+const CMS_GLOBAL_LOCK_KEY = 'lifestyleng:cms_state:primary';
 
 let pgSchemaEnsured = false;
+let cmsDbReadCount = 0;
+let memoryCache: { state: CmsDatabaseState; expiresAtMs: number } | null = null;
+let inFlightRead: Promise<CmsDatabaseState> | null = null;
+let lastAuthoritativeSnapshot: {
+  state: CmsDatabaseState;
+  capturedAtMs: number;
+} | null = null;
+let pgWriteQueue: Promise<void> = Promise.resolve();
+
+export function getCmsDbReadCount(): number {
+  return cmsDbReadCount;
+}
+
+export function resetCmsDbReadCount(): void {
+  cmsDbReadCount = 0;
+}
+
+export function invalidateCmsStoreCache(): void {
+  memoryCache = null;
+  inFlightRead = null;
+  lastAuthoritativeSnapshot = null;
+  try {
+    revalidateTag('cms-state');
+    revalidateTag('catalog');
+    revalidateTag('stays-availability');
+  } catch {
+    // No-op outside Next.js request store (e.g. Vitest or build scripts)
+  }
+}
 
 export function isPostgresPersistenceEnabled(): boolean {
   if (process.env.VITEST === 'true' || process.env.NODE_ENV === 'test') {
@@ -971,10 +1005,11 @@ async function ensureCmsStateTable(): Promise<void> {
   pgSchemaEnsured = true;
 }
 
-export async function readCmsStoreAsync(): Promise<CmsDatabaseState> {
+async function loadCmsStoreDirectAsync(): Promise<CmsDatabaseState> {
   if (isPostgresPersistenceEnabled()) {
     try {
       await ensureCmsStateTable();
+      cmsDbReadCount += 1;
       const rows = await sql<{ payload: Partial<CmsDatabaseState> }[]>`
         SELECT payload FROM cms_state WHERE id = ${CMS_STATE_ROW_ID} LIMIT 1
       `;
@@ -998,6 +1033,71 @@ export async function readCmsStoreAsync(): Promise<CmsDatabaseState> {
   return readCmsStore();
 }
 
+const getNextCachedCmsStore = unstable_cache(
+  async (): Promise<CmsDatabaseState> => loadCmsStoreDirectAsync(),
+  ['cms-state-primary'],
+  {
+    revalidate: 120,
+    tags: ['cms-state', 'catalog'],
+  }
+);
+
+export async function readCmsStoreAsync(): Promise<CmsDatabaseState> {
+  return loadCmsStoreDirectAsync();
+}
+
+export async function readCmsStoreCachedWithMetaAsync(): Promise<{
+  state: CmsDatabaseState;
+  cacheHit: boolean;
+  dbReadCount: number;
+}> {
+  if (process.env.VITEST === 'true' || process.env.NODE_ENV === 'test') {
+    const state = readCmsStore();
+    return { state, cacheHit: false, dbReadCount: cmsDbReadCount };
+  }
+
+  const now = Date.now();
+  if (memoryCache && memoryCache.expiresAtMs > now) {
+    return {
+      state: memoryCache.state,
+      cacheHit: true,
+      dbReadCount: cmsDbReadCount,
+    };
+  }
+
+  const readsBefore = cmsDbReadCount;
+  if (!inFlightRead) {
+    inFlightRead = (async () => {
+      try {
+        try {
+          return await getNextCachedCmsStore();
+        } catch {
+          return await loadCmsStoreDirectAsync();
+        }
+      } finally {
+        inFlightRead = null;
+      }
+    })();
+  }
+
+  const state = await inFlightRead;
+  memoryCache = {
+    state,
+    expiresAtMs: Date.now() + CMS_CACHE_TTL_MS,
+  };
+
+  return {
+    state,
+    cacheHit: cmsDbReadCount === readsBefore,
+    dbReadCount: cmsDbReadCount,
+  };
+}
+
+export async function readCmsStoreCachedAsync(): Promise<CmsDatabaseState> {
+  const { state } = await readCmsStoreCachedWithMetaAsync();
+  return state;
+}
+
 export async function writeCmsStoreAsync(
   nextState: CmsDatabaseState
 ): Promise<void> {
@@ -1015,6 +1115,7 @@ export async function writeCmsStoreAsync(
         ON CONFLICT (id)
         DO UPDATE SET payload = EXCLUDED.payload, updated_at = NOW()
       `;
+      invalidateCmsStoreCache();
       return;
     } catch {
       // Fall through to local file store if Postgres write fails
@@ -1022,21 +1123,90 @@ export async function writeCmsStoreAsync(
   }
 
   writeCmsStore(payload);
+  invalidateCmsStoreCache();
 }
 
 let localMutationQueue: Promise<void> = Promise.resolve();
 
+export interface AtomicCmsMutationOptions<T> {
+  lockKey?: string;
+  propertyLockId?: string;
+  strictPostgres?: boolean;
+  fastRejectOnFreshSnapshot?: boolean;
+  shouldPersist?: (value: T) => boolean;
+  onCommittedTx?: (
+    tx: postgres.TransactionSql,
+    value: T,
+    state: CmsDatabaseState
+  ) => Promise<void>;
+}
+
 export async function mutateCmsStoreAtomic<T>(
-  mutator: (state: CmsDatabaseState) => Promise<T> | T
+  mutator: (state: CmsDatabaseState) => Promise<T> | T,
+  options: AtomicCmsMutationOptions<T> = {}
 ): Promise<T> {
   if (isPostgresPersistenceEnabled()) {
+    let releasePgQueue: () => void = () => {};
+    const prevPg = pgWriteQueue;
+    pgWriteQueue = new Promise<void>((resolve) => {
+      releasePgQueue = resolve;
+    });
+
+    await prevPg;
     try {
+      // Fast-reject burst losers against an authoritative Postgres snapshot committed moments ago.
+      // Approvals/writes NEVER use this path; they always acquire the Postgres advisory lock below.
+      if (
+        options.fastRejectOnFreshSnapshot &&
+        options.shouldPersist &&
+        lastAuthoritativeSnapshot &&
+        Date.now() - lastAuthoritativeSnapshot.capturedAtMs <
+          CMS_FRESH_REJECT_WINDOW_MS
+      ) {
+        const candidate = await mutator(
+          structuredClone(lastAuthoritativeSnapshot.state)
+        );
+        if (!options.shouldPersist(candidate)) {
+          return candidate;
+        }
+      }
+
       await ensureCmsStateTable();
-      const captured: { value: T }[] = [];
+      const lockKey = options.lockKey ?? CMS_GLOBAL_LOCK_KEY;
+      const propertyLockId = options.propertyLockId ?? null;
+      const captured: {
+        value: T;
+        persisted: boolean;
+        authoritativeState: CmsDatabaseState;
+      }[] = [];
+
       await sql.begin(async (tx) => {
-        const rows = await tx<{ payload: Partial<CmsDatabaseState> }[]>`
-          SELECT payload FROM cms_state WHERE id = ${CMS_STATE_ROW_ID} FOR UPDATE
-        `;
+        // Single-round-trip advisory lock(s) + row FOR UPDATE lock
+        const rows = propertyLockId
+          ? await tx<{ payload: Partial<CmsDatabaseState> }[]>`
+              WITH locks AS MATERIALIZED (
+                SELECT
+                  pg_advisory_xact_lock(hashtext(${lockKey})) AS l1,
+                  pg_advisory_xact_lock(
+                    hashtext('lifestyleng:stay_property'),
+                    hashtext(${propertyLockId})
+                  ) AS l2
+              )
+              SELECT c.payload
+              FROM cms_state c, locks
+              WHERE c.id = ${CMS_STATE_ROW_ID}
+              FOR UPDATE OF c
+            `
+          : await tx<{ payload: Partial<CmsDatabaseState> }[]>`
+              WITH locks AS MATERIALIZED (
+                SELECT pg_advisory_xact_lock(hashtext(${lockKey})) AS l1
+              )
+              SELECT c.payload
+              FROM cms_state c, locks
+              WHERE c.id = ${CMS_STATE_ROW_ID}
+              FOR UPDATE OF c
+            `;
+
         const row = rows[0];
         const state =
           row && row.payload
@@ -1044,25 +1214,53 @@ export async function mutateCmsStoreAtomic<T>(
             : createInitialState();
 
         const value = await mutator(state);
+        const persist = options.shouldPersist
+          ? options.shouldPersist(value)
+          : true;
 
         const nextPayload: CmsDatabaseState = {
           ...state,
           seedVersion: state.seedVersion ?? CURRENT_SEED_VERSION,
         };
-        await tx`
-          INSERT INTO cms_state (id, payload, updated_at)
-          VALUES (${CMS_STATE_ROW_ID}, ${JSON.stringify(nextPayload)}::jsonb, NOW())
-          ON CONFLICT (id)
-          DO UPDATE SET payload = EXCLUDED.payload, updated_at = NOW()
-        `;
-        captured.push({ value });
+
+        if (persist) {
+          await tx`
+            INSERT INTO cms_state (id, payload, updated_at)
+            VALUES (${CMS_STATE_ROW_ID}, ${JSON.stringify(nextPayload)}::jsonb, NOW())
+            ON CONFLICT (id)
+            DO UPDATE SET payload = EXCLUDED.payload, updated_at = NOW()
+          `;
+
+          if (options.onCommittedTx) {
+            await options.onCommittedTx(tx, value, nextPayload);
+          }
+        }
+
+        captured.push({
+          value,
+          persisted: persist,
+          authoritativeState: nextPayload,
+        });
       });
+
       const entry = captured[0];
       if (entry) {
+        if (entry.persisted) {
+          invalidateCmsStoreCache();
+        }
+        lastAuthoritativeSnapshot = {
+          state: entry.authoritativeState,
+          capturedAtMs: Date.now(),
+        };
         return entry.value;
       }
-    } catch {
-      // Fall through to local mutex store if Postgres is temporarily unreachable
+    } catch (err) {
+      if (options.strictPostgres) {
+        throw err;
+      }
+      // Non-transactional fallback only when strictPostgres is not requested
+    } finally {
+      releasePgQueue();
     }
   }
 
@@ -1076,7 +1274,11 @@ export async function mutateCmsStoreAtomic<T>(
   try {
     const state = readCmsStore();
     const result = await mutator(state);
-    writeCmsStore(state);
+    const persist = options.shouldPersist ? options.shouldPersist(result) : true;
+    if (persist) {
+      writeCmsStore(state);
+      invalidateCmsStoreCache();
+    }
     return result;
   } finally {
     releaseQueue();

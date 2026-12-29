@@ -13,7 +13,7 @@ import { HomeProductShelf } from '@/components/storefront/home-product-shelf';
 import { ShareButton } from '@/components/shared/share-button';
 import { getFleetVehiclePath, getStayPropertyPath } from '@/lib/share-url';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 120;
 
 const DEFAULT_HERO_BRANCH_CARDS = [
   {

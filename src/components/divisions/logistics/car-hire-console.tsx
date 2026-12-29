@@ -88,6 +88,10 @@ export function CarHireConsole({
       ? Math.max(1, Math.min(30, diffDaysIso(validPickupDate, validReturnDate)))
       : 1;
 
+  const [bundleActive, setBundleActive] = useState(isStayBundle);
+  const [linkedPickupDate, setLinkedPickupDate] = useState(validPickupDate);
+  const [linkedReturnDate, setLinkedReturnDate] = useState(validReturnDate);
+
   const normalizedInitialService: CarHireServiceType =
     initialServiceType === 'AIRPORT_TRANSFER'
       ? 'AIRPORT_PICKUP'
@@ -137,11 +141,78 @@ export function CarHireConsole({
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    const fourHoursAhead = new Date(Date.now() + 4 * 60 * 60 * 1000);
-    setPickupTimestamp(
-      (prev) => prev || formatLocalDateTimeInput(fourHoursAhead)
-    );
-  }, []);
+    const params = new URLSearchParams(window.location.search);
+    const qPickup = params.get('pickupDate')?.trim() ?? '';
+    const qReturn = params.get('returnDate')?.trim() ?? '';
+    const qService = params.get('service')?.trim() ?? '';
+    const qVehicle = params.get('vehicle')?.trim() ?? '';
+    const qBundle =
+      params.get('from') === 'stays' || params.get('bundle') === '1';
+
+    if (qBundle && !isStayBundle) {
+      setBundleActive(true);
+    }
+
+    if (qService && !initialServiceType) {
+      const normalized =
+        qService === 'AIRPORT_TRANSFER' ? 'AIRPORT_PICKUP' : qService;
+      if (
+        normalized === 'AIRPORT_PICKUP' ||
+        normalized === 'AIRPORT_DROPOFF' ||
+        normalized === 'INTRA_CITY_HIRE' ||
+        normalized === 'INTER_STATE_CHARTER'
+      ) {
+        setServiceType(normalized);
+        if (isAirportService(normalized)) {
+          setDurationMode('FIXED_TRANSFER');
+        }
+        if (normalized === 'AIRPORT_PICKUP') {
+          setPickupLocation('Nnamdi Azikiwe International Airport (ABV), Abuja');
+          if (qBundle) {
+            setDestinationLocation(
+              'House 43, Prince & Princess Estate, Kaura, Abuja'
+            );
+          }
+        } else if (normalized === 'AIRPORT_DROPOFF') {
+          setDestinationLocation(
+            'Nnamdi Azikiwe International Airport (ABV), Abuja'
+          );
+          if (qBundle) {
+            setPickupLocation(
+              'House 43, Prince & Princess Estate, Kaura, Abuja'
+            );
+          }
+        } else if (qBundle) {
+          setPickupLocation('House 43, Prince & Princess Estate, Kaura, Abuja');
+        }
+      }
+    } else if (qBundle && !isStayBundle) {
+      setPickupLocation('House 43, Prince & Princess Estate, Kaura, Abuja');
+    }
+
+    if (qVehicle && !initialVehicleId) {
+      const matched = vehicles.find(
+        (v) => v.id === qVehicle || v.slug === qVehicle
+      );
+      if (matched) {
+        setSelectedVehicleId(matched.id);
+      }
+    }
+
+    if (qPickup && isIsoDateString(qPickup) && !validPickupDate) {
+      setLinkedPickupDate(qPickup);
+      setPickupTimestamp(`${qPickup}T12:00`);
+      if (qReturn && isIsoDateString(qReturn) && qReturn > qPickup) {
+        setLinkedReturnDate(qReturn);
+        setHoursOrDays(Math.max(1, Math.min(30, diffDaysIso(qPickup, qReturn))));
+      }
+    } else {
+      const fourHoursAhead = new Date(Date.now() + 4 * 60 * 60 * 1000);
+      setPickupTimestamp(
+        (prev) => prev || formatLocalDateTimeInput(fourHoursAhead)
+      );
+    }
+  }, [initialServiceType, initialVehicleId, isStayBundle, validPickupDate, vehicles]);
 
   useEffect(() => {
     if (
@@ -170,7 +241,7 @@ export function CarHireConsole({
           ? 'FIXED_TRANSFER'
           : durationMode,
         hoursOrDays,
-        isStayBundle,
+        isStayBundle: bundleActive,
         bundleOffer,
       })
     : null;
@@ -180,9 +251,9 @@ export function CarHireConsole({
   const pickupDateOnly =
     pickupTimestamp.length >= 10 && isIsoDateString(pickupTimestamp.slice(0, 10))
       ? pickupTimestamp.slice(0, 10)
-      : validPickupDate;
+      : linkedPickupDate;
   const reciprocalCheckOut =
-    validReturnDate ||
+    linkedReturnDate ||
     (pickupDateOnly ? addDaysIso(pickupDateOnly, Math.max(1, hoursOrDays)) : '');
   const staysCrossParams = new URLSearchParams({
     ...(pickupDateOnly ? { checkIn: pickupDateOnly } : {}),
@@ -195,7 +266,7 @@ export function CarHireConsole({
       setPickupLocation('Nnamdi Azikiwe International Airport (ABV), Abuja');
       if (destinationLocation.includes('Airport (ABV)')) {
         setDestinationLocation(
-          isStayBundle
+          bundleActive
             ? 'House 43, Prince & Princess Estate, Kaura, Abuja'
             : 'Maitama, Abuja'
         );
@@ -204,7 +275,7 @@ export function CarHireConsole({
     } else if (nextType === 'AIRPORT_DROPOFF') {
       if (pickupLocation.includes('Airport (ABV)')) {
         setPickupLocation(
-          isStayBundle
+          bundleActive
             ? 'House 43, Prince & Princess Estate, Kaura, Abuja'
             : 'Suite 83, H&A Plaza, Wuye, Abuja'
         );
@@ -271,13 +342,13 @@ export function CarHireConsole({
             ? interstateRoute.trim()
             : undefined,
         pickupTimestamp: parsedPickupDate.toISOString(),
-        returnDate: validReturnDate || undefined,
+        returnDate: linkedReturnDate || undefined,
         flightNumber: isAirportService(serviceType)
           ? flightNumber.trim() || undefined
           : undefined,
-        isStayBundle: Boolean(isStayBundle),
-        linkedStayCheckIn: validPickupDate || undefined,
-        linkedStayCheckOut: validReturnDate || undefined,
+        isStayBundle: Boolean(bundleActive),
+        linkedStayCheckIn: linkedPickupDate || undefined,
+        linkedStayCheckOut: linkedReturnDate || undefined,
       });
 
       if (res.error) {
@@ -458,12 +529,12 @@ export function CarHireConsole({
         {quote ? (
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-black/[0.06] bg-[#FAFAFC] px-4 py-3 text-xs">
             <div className="space-y-0.5">
-              {isStayBundle && bundleOffer?.enabled ? (
+              {bundleActive && bundleOffer?.enabled ? (
                 <span className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] px-2.5 py-0.5 text-[11px] font-bold text-[#047857]">
                   <Sparkles className="h-3 w-3" />
                   {bundleOffer.badgeLabel}
-                  {validPickupDate && validReturnDate
-                    ? ` (${validPickupDate} → ${validReturnDate})`
+                  {linkedPickupDate && linkedReturnDate
+                    ? ` (${linkedPickupDate} → ${linkedReturnDate})`
                     : ''}
                 </span>
               ) : null}

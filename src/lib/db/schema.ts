@@ -142,24 +142,28 @@ export const products = pgTable(
   (t) => [index('idx_products_division_subpillar').on(t.division, t.subPillar)]
 );
 
-export const productVariants = pgTable('product_variants', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  productId: uuid('product_id')
-    .references(() => products.id, { onDelete: 'cascade' })
-    .notNull(),
-  sku: text('sku').notNull().unique(),
-  title: text('title').notNull(),
-  size: text('size'),
-  shoeSizeEu: integer('shoe_size_eu'),
-  colorName: text('color_name'),
-  colorHex: text('color_hex'),
-  materialFinish: text('material_finish'),
-  priceKobo: integer('price_kobo').notNull(),
-  compareAtPriceKobo: integer('compare_at_price_kobo'),
-  weightGrams: integer('weight_grams').default(500).notNull(),
-  isActive: boolean('is_active').default(true).notNull(),
-  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-});
+export const productVariants = pgTable(
+  'product_variants',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    productId: uuid('product_id')
+      .references(() => products.id, { onDelete: 'cascade' })
+      .notNull(),
+    sku: text('sku').notNull().unique(),
+    title: text('title').notNull(),
+    size: text('size'),
+    shoeSizeEu: integer('shoe_size_eu'),
+    colorName: text('color_name'),
+    colorHex: text('color_hex'),
+    materialFinish: text('material_finish'),
+    priceKobo: integer('price_kobo').notNull(),
+    compareAtPriceKobo: integer('compare_at_price_kobo'),
+    weightGrams: integer('weight_grams').default(500).notNull(),
+    isActive: boolean('is_active').default(true).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index('idx_product_variants_product_id').on(t.productId)]
+);
 
 export const inventoryLevels = pgTable('inventory_levels', {
   id: uuid('id').defaultRandom().primaryKey(),
@@ -204,75 +208,94 @@ export const cartItems = pgTable(
   (t) => [uniqueIndex('unq_cart_variant').on(t.cartId, t.variantId)]
 );
 
-export const orders = pgTable('orders', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  orderNumber: text('order_number').notNull().unique(),
-  userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
-  customerEmail: text('customer_email').notNull(),
-  customerPhone: text('customer_phone').notNull(),
-  customerName: text('customer_name').notNull(),
-  status: orderStatusEnum('status').default('PENDING_PAYMENT').notNull(),
-  fulfillmentType: fulfillmentTypeEnum('fulfillment_type').notNull(),
-  shippingAddress: jsonb('shipping_address').$type<{
-    streetAddress?: string;
-    districtOrCity?: string;
-    state?: string;
-    landmark?: string;
-  }>(),
-  subtotalKobo: integer('subtotal_kobo').notNull(),
-  deliveryFeeKobo: integer('delivery_fee_kobo').default(0).notNull(),
-  totalAmountKobo: integer('total_amount_kobo').notNull(),
-  paymentProvider: text('payment_provider').default('PAYSTACK').notNull(),
-  paymentReference: text('payment_reference').unique(),
-  reservationExpiresAt: timestamp('reservation_expires_at', {
-    withTimezone: true,
-  }).notNull(),
-  paidAt: timestamp('paid_at', { withTimezone: true }),
-  deliveredAt: timestamp('delivered_at', { withTimezone: true }),
-  pickedUpAt: timestamp('picked_up_at', { withTimezone: true }),
-  returnPolicyAcknowledged: boolean('return_policy_acknowledged')
-    .default(true)
-    .notNull(),
-  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
-});
+export const orders = pgTable(
+  'orders',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    orderNumber: text('order_number').notNull().unique(),
+    userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
+    customerEmail: text('customer_email').notNull(),
+    customerPhone: text('customer_phone').notNull(),
+    customerName: text('customer_name').notNull(),
+    status: orderStatusEnum('status').default('PENDING_PAYMENT').notNull(),
+    fulfillmentType: fulfillmentTypeEnum('fulfillment_type').notNull(),
+    shippingAddress: jsonb('shipping_address').$type<{
+      streetAddress?: string;
+      districtOrCity?: string;
+      state?: string;
+      landmark?: string;
+    }>(),
+    subtotalKobo: integer('subtotal_kobo').notNull(),
+    deliveryFeeKobo: integer('delivery_fee_kobo').default(0).notNull(),
+    totalAmountKobo: integer('total_amount_kobo').notNull(),
+    paymentProvider: text('payment_provider').default('PAYSTACK').notNull(),
+    paymentReference: text('payment_reference').unique(),
+    reservationExpiresAt: timestamp('reservation_expires_at', {
+      withTimezone: true,
+    }).notNull(),
+    paidAt: timestamp('paid_at', { withTimezone: true }),
+    deliveredAt: timestamp('delivered_at', { withTimezone: true }),
+    pickedUpAt: timestamp('picked_up_at', { withTimezone: true }),
+    returnPolicyAcknowledged: boolean('return_policy_acknowledged')
+      .default(true)
+      .notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index('idx_orders_status_created').on(t.status, t.createdAt),
+    index('idx_orders_status_reservation').on(t.status, t.reservationExpiresAt),
+    index('idx_orders_user_created').on(t.userId, t.createdAt),
+  ]
+);
 
-export const orderItems = pgTable('order_items', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  orderId: uuid('order_id')
-    .references(() => orders.id, { onDelete: 'cascade' })
-    .notNull(),
-  variantId: uuid('variant_id')
-    .references(() => productVariants.id, { onDelete: 'restrict' })
-    .notNull(),
-  skuSnapshot: text('sku_snapshot').notNull(),
-  titleSnapshot: text('title_snapshot').notNull(),
-  variantTitleSnapshot: text('variant_title_snapshot').notNull(),
-  quantity: integer('quantity').notNull(),
-  unitPriceKobo: integer('unit_price_kobo').notNull(),
-  totalPriceKobo: integer('total_price_kobo').notNull(),
-});
+export const orderItems = pgTable(
+  'order_items',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    orderId: uuid('order_id')
+      .references(() => orders.id, { onDelete: 'cascade' })
+      .notNull(),
+    variantId: uuid('variant_id')
+      .references(() => productVariants.id, { onDelete: 'restrict' })
+      .notNull(),
+    skuSnapshot: text('sku_snapshot').notNull(),
+    titleSnapshot: text('title_snapshot').notNull(),
+    variantTitleSnapshot: text('variant_title_snapshot').notNull(),
+    quantity: integer('quantity').notNull(),
+    unitPriceKobo: integer('unit_price_kobo').notNull(),
+    totalPriceKobo: integer('total_price_kobo').notNull(),
+  },
+  (t) => [index('idx_order_items_order_id').on(t.orderId)]
+);
 
-export const returnRequests = pgTable('return_requests', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  orderId: uuid('order_id')
-    .references(() => orders.id, { onDelete: 'cascade' })
-    .notNull(),
-  userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
-  reason: text('reason').notNull(),
-  conditionNotes: text('condition_notes').notNull(),
-  evidenceUrls: jsonb('evidence_urls').$type<string[]>().default([]).notNull(),
-  status: returnStatusEnum('status').default('PENDING_INSPECTION').notNull(),
-  receiptTimestamp: timestamp('receipt_timestamp', {
-    withTimezone: true,
-  }).notNull(),
-  filedAt: timestamp('filed_at', { withTimezone: true }).defaultNow().notNull(),
-  remainingHoursWhenFiled: doublePrecision(
-    'remaining_hours_when_filed'
-  ).notNull(),
-  inspectedByAdminId: uuid('inspected_by_admin_id').references(() => users.id),
-  resolvedAt: timestamp('resolved_at', { withTimezone: true }),
-});
+export const returnRequests = pgTable(
+  'return_requests',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    orderId: uuid('order_id')
+      .references(() => orders.id, { onDelete: 'cascade' })
+      .notNull(),
+    userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
+    reason: text('reason').notNull(),
+    conditionNotes: text('condition_notes').notNull(),
+    evidenceUrls: jsonb('evidence_urls').$type<string[]>().default([]).notNull(),
+    status: returnStatusEnum('status').default('PENDING_INSPECTION').notNull(),
+    receiptTimestamp: timestamp('receipt_timestamp', {
+      withTimezone: true,
+    }).notNull(),
+    filedAt: timestamp('filed_at', { withTimezone: true }).defaultNow().notNull(),
+    remainingHoursWhenFiled: doublePrecision(
+      'remaining_hours_when_filed'
+    ).notNull(),
+    inspectedByAdminId: uuid('inspected_by_admin_id').references(() => users.id),
+    resolvedAt: timestamp('resolved_at', { withTimezone: true }),
+  },
+  (t) => [
+    index('idx_return_requests_order_id').on(t.orderId),
+    index('idx_return_requests_status_filed').on(t.status, t.filedAt),
+  ]
+);
 
 // --- 4. LIFESTYLE HOME (/stays) ---
 export const stayProperties = pgTable('stay_properties', {
@@ -323,51 +346,77 @@ export const stayProperties = pgTable('stay_properties', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 });
 
-export const stayBookings = pgTable('stay_bookings', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  bookingReference: text('booking_reference').notNull().unique(),
-  propertyId: uuid('property_id')
-    .references(() => stayProperties.id, { onDelete: 'restrict' })
-    .notNull(),
-  roomId: text('room_id'),
-  roomName: text('room_name'),
-  userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
-  guestName: text('guest_name').notNull(),
-  guestEmail: text('guest_email').notNull(),
-  guestPhone: text('guest_phone').notNull(),
-  bookingMode: stayBookingModeEnum('booking_mode').default('SHORT_LET').notNull(),
-  checkInDate: timestamp('check_in_date', { withTimezone: true }).notNull(),
-  checkOutDate: timestamp('check_out_date', { withTimezone: true }).notNull(),
-  nightsCount: integer('nights_count').notNull(),
-  guestsCount: integer('guests_count').notNull(),
-  staySubtotalKobo: integer('stay_subtotal_kobo').notNull(),
-  cautionDepositKobo: integer('caution_deposit_kobo').notNull(),
-  totalAmountKobo: integer('total_amount_kobo').notNull(),
-  status: stayBookingStatusEnum('status')
-    .default('PENDING_APPROVAL')
-    .notNull(),
-  holdExpiresAt: timestamp('hold_expires_at', { withTimezone: true }),
-  specialRequests: text('special_requests'),
-  paymentReference: text('payment_reference'),
-  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
-});
+export const stayBookings = pgTable(
+  'stay_bookings',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    bookingReference: text('booking_reference').notNull().unique(),
+    propertyId: uuid('property_id')
+      .references(() => stayProperties.id, { onDelete: 'restrict' })
+      .notNull(),
+    roomId: text('room_id'),
+    roomName: text('room_name'),
+    userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
+    guestName: text('guest_name').notNull(),
+    guestEmail: text('guest_email').notNull(),
+    guestPhone: text('guest_phone').notNull(),
+    bookingMode: stayBookingModeEnum('booking_mode').default('SHORT_LET').notNull(),
+    checkInDate: timestamp('check_in_date', { withTimezone: true }).notNull(),
+    checkOutDate: timestamp('check_out_date', { withTimezone: true }).notNull(),
+    nightsCount: integer('nights_count').notNull(),
+    guestsCount: integer('guests_count').notNull(),
+    staySubtotalKobo: integer('stay_subtotal_kobo').notNull(),
+    cautionDepositKobo: integer('caution_deposit_kobo').notNull(),
+    totalAmountKobo: integer('total_amount_kobo').notNull(),
+    status: stayBookingStatusEnum('status')
+      .default('PENDING_APPROVAL')
+      .notNull(),
+    holdExpiresAt: timestamp('hold_expires_at', { withTimezone: true }),
+    specialRequests: text('special_requests'),
+    paymentReference: text('payment_reference'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index('idx_stay_bookings_unit_dates').on(
+      t.propertyId,
+      t.roomId,
+      t.status,
+      t.checkInDate,
+      t.checkOutDate
+    ),
+    index('idx_stay_bookings_status_hold').on(t.status, t.holdExpiresAt),
+    index('idx_stay_bookings_payment_ref').on(t.paymentReference),
+    index('idx_stay_bookings_status_created').on(t.status, t.createdAt),
+  ]
+);
 
-export const stayBlockedDates = pgTable('stay_blocked_dates', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  propertyId: uuid('property_id')
-    .references(() => stayProperties.id, { onDelete: 'cascade' })
-    .notNull(),
-  roomId: text('room_id'),
-  bookingId: uuid('booking_id').references(() => stayBookings.id, {
-    onDelete: 'cascade',
-  }),
-  startDate: timestamp('start_date', { withTimezone: true }).notNull(),
-  endDate: timestamp('end_date', { withTimezone: true }).notNull(),
-  reason: text('reason').default('GUEST_RESERVATION').notNull(),
-  note: text('note'),
-  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-});
+export const stayBlockedDates = pgTable(
+  'stay_blocked_dates',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    propertyId: uuid('property_id')
+      .references(() => stayProperties.id, { onDelete: 'cascade' })
+      .notNull(),
+    roomId: text('room_id'),
+    bookingId: uuid('booking_id').references(() => stayBookings.id, {
+      onDelete: 'cascade',
+    }),
+    startDate: timestamp('start_date', { withTimezone: true }).notNull(),
+    endDate: timestamp('end_date', { withTimezone: true }).notNull(),
+    reason: text('reason').default('GUEST_RESERVATION').notNull(),
+    note: text('note'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index('idx_stay_blocked_property_dates').on(
+      t.propertyId,
+      t.roomId,
+      t.startDate,
+      t.endDate
+    ),
+  ]
+);
 
 export const propertyManagementRequests = pgTable(
   'property_management_requests',
@@ -411,38 +460,45 @@ export const fleetVehicles = pgTable('fleet_vehicles', {
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });
 
-export const carHireBookings = pgTable('car_hire_bookings', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  bookingReference: text('booking_reference').notNull().unique(),
-  vehicleId: uuid('vehicle_id')
-    .references(() => fleetVehicles.id, { onDelete: 'restrict' })
-    .notNull(),
-  userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
-  customerName: text('customer_name').notNull(),
-  customerPhone: text('customer_phone').notNull(),
-  customerEmail: text('customer_email'),
-  serviceType: carHireServiceTypeEnum('service_type').notNull(),
-  durationMode: text('duration_mode').notNull(),
-  hoursOrDays: integer('hours_or_days').default(1).notNull(),
-  pickupLocation: text('pickup_location').notNull(),
-  destinationLocation: text('destination_location').notNull(),
-  destinationState: text('destination_state').default('FCT - Abuja').notNull(),
-  pickupTimestamp: timestamp('pickup_timestamp', { withTimezone: true }).notNull(),
-  flightNumber: text('flight_number'),
-  isUnderTwoHoursNotice: boolean('is_under_two_hours_notice')
-    .default(false)
-    .notNull(),
-  pricingMode: text('pricing_mode').default('FIXED').notNull(),
-  interstateRoute: text('interstate_route'),
-  estimatedTotalKobo: integer('estimated_total_kobo'),
-  isStayBundle: boolean('is_stay_bundle').default(false).notNull(),
-  linkedStayCheckIn: text('linked_stay_check_in'),
-  linkedStayCheckOut: text('linked_stay_check_out'),
-  bundleDiscountLabel: text('bundle_discount_label'),
-  status: text('status').default('PENDING_DISPATCH').notNull(),
-  notes: text('notes'),
-  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-});
+export const carHireBookings = pgTable(
+  'car_hire_bookings',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    bookingReference: text('booking_reference').notNull().unique(),
+    vehicleId: uuid('vehicle_id')
+      .references(() => fleetVehicles.id, { onDelete: 'restrict' })
+      .notNull(),
+    userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
+    customerName: text('customer_name').notNull(),
+    customerPhone: text('customer_phone').notNull(),
+    customerEmail: text('customer_email'),
+    serviceType: carHireServiceTypeEnum('service_type').notNull(),
+    durationMode: text('duration_mode').notNull(),
+    hoursOrDays: integer('hours_or_days').default(1).notNull(),
+    pickupLocation: text('pickup_location').notNull(),
+    destinationLocation: text('destination_location').notNull(),
+    destinationState: text('destination_state').default('FCT - Abuja').notNull(),
+    pickupTimestamp: timestamp('pickup_timestamp', { withTimezone: true }).notNull(),
+    flightNumber: text('flight_number'),
+    isUnderTwoHoursNotice: boolean('is_under_two_hours_notice')
+      .default(false)
+      .notNull(),
+    pricingMode: text('pricing_mode').default('FIXED').notNull(),
+    interstateRoute: text('interstate_route'),
+    estimatedTotalKobo: integer('estimated_total_kobo'),
+    isStayBundle: boolean('is_stay_bundle').default(false).notNull(),
+    linkedStayCheckIn: text('linked_stay_check_in'),
+    linkedStayCheckOut: text('linked_stay_check_out'),
+    bundleDiscountLabel: text('bundle_discount_label'),
+    status: text('status').default('PENDING_DISPATCH').notNull(),
+    notes: text('notes'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index('idx_car_hire_status_created').on(t.status, t.createdAt),
+    index('idx_car_hire_vehicle_status').on(t.vehicleId, t.status),
+  ]
+);
 
 export const logisticsShipments = pgTable('logistics_shipments', {
   id: uuid('id').defaultRandom().primaryKey(),
@@ -465,26 +521,30 @@ export const logisticsShipments = pgTable('logistics_shipments', {
 });
 
 // --- 6. LIFESTYLE CONNECTIVITY (/mtn-services/fibrex) ---
-export const fibrexEnquiries = pgTable('fibrex_enquiries', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  referenceCode: text('reference_code').notNull().unique(),
-  customerName: text('customer_name').notNull(),
-  customerPhone: text('customer_phone').notNull(),
-  customerEmail: text('customer_email'),
-  abujaDistrict: text('abuja_district').notNull(),
-  estateName: text('estate_name').notNull(),
-  streetAddress: text('street_address').notNull(),
-  buildingType: text('building_type').notNull(),
-  requestType: fibrexRequestTypeEnum('request_type').notNull(),
-  preferredPlan: text('preferred_plan'),
-  preferredAppointmentDate: text('preferred_appointment_date'),
-  mtnDisclaimerAccepted: boolean('mtn_disclaimer_accepted')
-    .default(true)
-    .notNull(),
-  status: text('status').default('NEW_LEAD').notNull(),
-  adminNotes: text('admin_notes'),
-  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-});
+export const fibrexEnquiries = pgTable(
+  'fibrex_enquiries',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    referenceCode: text('reference_code').notNull().unique(),
+    customerName: text('customer_name').notNull(),
+    customerPhone: text('customer_phone').notNull(),
+    customerEmail: text('customer_email'),
+    abujaDistrict: text('abuja_district').notNull(),
+    estateName: text('estate_name').notNull(),
+    streetAddress: text('street_address').notNull(),
+    buildingType: text('building_type').notNull(),
+    requestType: fibrexRequestTypeEnum('request_type').notNull(),
+    preferredPlan: text('preferred_plan'),
+    preferredAppointmentDate: text('preferred_appointment_date'),
+    mtnDisclaimerAccepted: boolean('mtn_disclaimer_accepted')
+      .default(true)
+      .notNull(),
+    status: text('status').default('NEW_LEAD').notNull(),
+    adminNotes: text('admin_notes'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index('idx_fibrex_status_created').on(t.status, t.createdAt)]
+);
 
 export const mtnDistributionRequests = pgTable('mtn_distribution_requests', {
   id: uuid('id').defaultRandom().primaryKey(),

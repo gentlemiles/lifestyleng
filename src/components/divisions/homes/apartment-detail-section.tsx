@@ -96,6 +96,21 @@ export function ApartmentDetailSection({
     mode: StayCarDrawerMode;
   }>({ open: false, mode: 'AIRPORT_PICKUP' });
 
+  useEffect(() => {
+    if (initialCheckIn || initialCheckOut) return;
+    const params = new URLSearchParams(window.location.search);
+    const qIn = params.get('checkIn')?.trim();
+    const qOut = params.get('checkOut')?.trim();
+    if (qIn && isIsoDateString(qIn)) {
+      setCheckInDate(qIn);
+      if (qOut && isIsoDateString(qOut) && qOut > qIn) {
+        setCheckOutDate(qOut);
+      } else {
+        setCheckOutDate(addDaysIso(qIn, 3));
+      }
+    }
+  }, [initialCheckIn, initialCheckOut]);
+
   const gallery = property.images.filter(Boolean);
   const heroImage = gallery[0] ?? '';
   const collageTiles = gallery.slice(1, 5);

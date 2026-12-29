@@ -21,6 +21,7 @@ import {
 import { nairaToKobo } from '@/lib/money';
 import { getAdminSession } from '@/server/auth/guards';
 import {
+  invalidateCmsStoreCache,
   readCmsStoreAsync,
   writeCmsStoreAsync,
 } from '@/server/services/cms-store';
@@ -50,15 +51,20 @@ async function verifyAdminAuthorized(): Promise<boolean> {
 }
 
 function revalidateAllStorefrontRoutes(): void {
+  invalidateCmsStoreCache();
   try {
     revalidatePath('/', 'layout');
     revalidatePath('/');
     revalidatePath('/shop/clothes');
+    revalidatePath('/shop/clothes/[slug]', 'page');
     revalidatePath('/connectivity');
+    revalidatePath('/connectivity/[slug]', 'page');
     revalidatePath('/mtn-services');
     revalidatePath('/mtn-services/fibrex');
     revalidatePath('/stays');
+    revalidatePath('/stays/[slug]', 'page');
     revalidatePath('/car-hire');
+    revalidatePath('/car-hire/[slug]', 'page');
     revalidatePath('/about');
     revalidatePath('/contact');
     revalidatePath('/faqs');
@@ -68,8 +74,11 @@ function revalidateAllStorefrontRoutes(): void {
     revalidatePath('/admin/stays');
     revalidatePath('/admin/logistics');
     revalidatePath('/admin/mtn');
+    revalidateTag('cms-state');
+    revalidateTag('catalog');
     revalidateTag('products');
     revalidateTag('inventory');
+    revalidateTag('stays-availability');
   } catch {
     // No-op outside Next.js request context
   }

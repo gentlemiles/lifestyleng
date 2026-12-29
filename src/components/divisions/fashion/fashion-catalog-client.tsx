@@ -85,7 +85,22 @@ export function FashionCatalogClient({
 
   // Keep search and category filters in sync when navigating with query params (e.g. header search ?q=...)
   useEffect(() => {
-    setSearchQuery(initialSearchQuery.trim());
+    if (typeof window === 'undefined') return;
+    const sp = new URLSearchParams(window.location.search);
+    const q = sp.get('q')?.trim();
+    const cat = sp.get('category')?.trim();
+    const size = sp.get('size')?.trim();
+    const sort = sp.get('sort')?.trim();
+    if (q) setSearchQuery(q);
+    if (cat) setActiveTab(normalizeInitialTab(cat));
+    if (size) setSelectedSize(size);
+    if (sort) setSortOrder(normalizeInitialSort(sort));
+  }, []);
+
+  useEffect(() => {
+    if (initialSearchQuery.trim()) {
+      setSearchQuery(initialSearchQuery.trim());
+    }
   }, [initialSearchQuery]);
 
   useEffect(() => {

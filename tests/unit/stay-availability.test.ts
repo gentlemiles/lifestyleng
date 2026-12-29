@@ -8,6 +8,7 @@ import {
   getBlockedDatesForUnit,
   hasDateRangeConflict,
   isActiveStayHold,
+  normalizeStayUnitId,
   rangesOverlapHalfOpen,
   STAY_PAYMENT_HOLD_MS,
   unitsConflict,
@@ -286,5 +287,16 @@ describe('Stay Availability, Half-Open Dates, Mutual Exclusion & 20-Min Soft-Hol
     });
     expect(disabled.discountKobo).toBe(0);
     expect(disabled.badgeText).toBe('');
+  });
+
+  it('normalizes whole-bungalow query aliases to WHOLE_UNIT_ID while preserving room IDs', () => {
+    expect(normalizeStayUnitId(undefined)).toBe(WHOLE_UNIT_ID);
+    expect(normalizeStayUnitId('')).toBe(WHOLE_UNIT_ID);
+    expect(normalizeStayUnitId('whole-bungalow')).toBe(WHOLE_UNIT_ID);
+    expect(normalizeStayUnitId('WHOLE_BUNGALOW')).toBe(WHOLE_UNIT_ID);
+    expect(normalizeStayUnitId('whole')).toBe(WHOLE_UNIT_ID);
+    expect(normalizeStayUnitId('room-kaura-deluxe-1')).toBe(
+      'room-kaura-deluxe-1'
+    );
   });
 });

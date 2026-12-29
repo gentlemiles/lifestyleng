@@ -1,0 +1,81 @@
+name: Performance Regression Gate
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: perf-regression-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  k6-perf-gate:
+    name: k6 Load & Cache Regression Gate (100 VUs)
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm 11 (Hostinger parity)
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.24.0
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build Next.js production bundle
+        env:
+          NEXT_PUBLIC_APP_URL: http://127.0.0.1:3000
+          DATABASE_URL: ${{ secrets.NEON_TEST_DATABASE_URL }}
+        run: pnpm run build
+
+      - name: Install Grafana k6
+        uses: grafana/setup-k6-action@v1
+
+      - name: Start production server & run CI k6 gate
+        env:
+          PORT: 3000
+          HOSTNAME: 127.0.0.1
+          NEXT_PUBLIC_APP_URL: http://127.0.0.1:3000
+          CI_PERF_AUDIT: "1"
+          DATABASE_URL: ${{ secrets.NEON_TEST_DATABASE_URL }}
+          TARGET_URL: http://127.0.0.1:3000
+        run: |
+          mkdir -p tests/load/results
+          pnpm start > tests/load/results/next-server.log 2>&1 &
+          SERVER_PID=$!
+          trap "kill $SERVER_PID 2>/dev/null || true" EXIT
+
+          for i in $(seq 1 45); do
+            if curl -fsS http://127.0.0.1:3000/api/catalog > /dev/null 2>&1; then
+              echo "Next.js server ready after ${i}s"
+              break
+            fi
+            sleep 1
+          done
+
+          curl -fsS http://127.0.0.1:3000/api/catalog > /dev/null
+
+          k6 run \
+            --summary-export=tests/load/results/ci-perf-summary.json \
+            tests/load/ci-perf-gate.js
+
+      - name: Upload k6 performance summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: k6-ci-perf-summary
+          path: |
+            tests/load/results/ci-perf-summary.json
+            tests/load/results/next-server.log
+          retention-days: 14
