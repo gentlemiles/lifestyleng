@@ -63,6 +63,9 @@ switch (mode) {
       ...(env.K6_CLOUD_TEST_NAME
         ? ['-e', `K6_CLOUD_TEST_NAME=${env.K6_CLOUD_TEST_NAME}`]
         : []),
+      ...(env.K6_CLOUD_MULTI_REGION
+        ? ['-e', `K6_CLOUD_MULTI_REGION=${env.K6_CLOUD_MULTI_REGION}`]
+        : []),
       path.join(rootDir, 'tests/load/lifestyleng-1000vu.js'),
       ...extraArgs,
     ];

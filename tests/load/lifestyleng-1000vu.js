@@ -10,6 +10,18 @@ const CLOUD_PROJECT_ID = __ENV.K6_CLOUD_PROJECT_ID
 const CLOUD_STACK_ID = __ENV.K6_CLOUD_STACK_ID
   ? Number(__ENV.K6_CLOUD_STACK_ID)
   : undefined;
+const CLOUD_MULTI_REGION = __ENV.K6_CLOUD_MULTI_REGION === 'true';
+
+const cloudDistribution = CLOUD_MULTI_REGION
+  ? {
+      dublin: { loadZone: 'amazon:ie:dublin', percent: 50 },
+      london: { loadZone: 'amazon:gb:london', percent: 30 },
+      frankfurt: { loadZone: 'amazon:de:frankfurt', percent: 20 },
+    }
+  : {
+      // Grafana Cloud Free Forever allows 1 load zone per test; London matches Neon eu-west-2.
+      london: { loadZone: 'amazon:gb:london', percent: 100 },
+    };
 
 const contentChecksPass = new Rate('content_checks_pass');
 const cachedPageLatency = new Trend('cached_page_latency', true);
@@ -87,11 +99,7 @@ export const options = {
     ...(Number.isFinite(CLOUD_STACK_ID) ? { stackID: CLOUD_STACK_ID } : {}),
     ...(Number.isFinite(CLOUD_PROJECT_ID) ? { projectID: CLOUD_PROJECT_ID } : {}),
     name: __ENV.K6_CLOUD_TEST_NAME || 'LifestyleNG 1000-VU Distributed',
-    distribution: {
-      dublin: { loadZone: 'amazon:ie:dublin', percent: 50 },
-      london: { loadZone: 'amazon:gb:london', percent: 30 },
-      frankfurt: { loadZone: 'amazon:de:frankfurt', percent: 20 },
-    },
+    distribution: cloudDistribution,
   },
 };
 
